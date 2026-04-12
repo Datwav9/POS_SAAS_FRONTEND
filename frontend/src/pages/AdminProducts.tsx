@@ -1,0 +1,529 @@
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '../contexts/AuthContext';
+import { 
+  Plus, 
+  Pencil, 
+  Trash2, 
+  Search,
+  X,
+  Package,
+  ArrowLeft,
+  Sparkles
+} from 'lucide-react';
+import api from '../services/api';
+import toast from 'react-hot-toast';
+
+interface Product {
+  id: string;
+  name: string;
+  barcode: string;
+  price: number | string;
+  cost: number | string;
+  stock: number;
+  category: string;
+  size?: string;
+  color?: string;
+  requiresExpiry: boolean;
+  expiryDate?: string;
+  taxRate: number;
+  description?: string;
+  isActive: boolean;
+}
+
+const formatPrice = (price: number | string | undefined): string => {
+  if (price === undefined || price === null) return '0.00';
+  const num = typeof price === 'string' ? parseFloat(price) : price;
+  return isNaN(num) ? '0.00' : num.toFixed(2);
+};
+
+const AdminProducts = () => {
+  const { user } = useAuth();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
+  const [search, setSearch] = useState('');
+  const [showModal, setShowModal] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [formData, setFormData] = useState({
+    name: '',
+    barcode: '',
+    price: '',
+    cost: '',
+    stock: '',
+    category: '',
+    size: '',
+    color: '',
+    requiresExpiry: false,
+    expiryDate: '',
+    taxRate: '16',
+    description: ''
+  });
+
+  useEffect(() => {
+    loadProducts();
+  }, []);
+
+  useEffect(() => {
+    filterProducts();
+  }, [search, products]);
+
+  const loadProducts = async () => {
+    try {
+      const response = await api.get('/products');
+      setProducts(response.data);
+      setFilteredProducts(response.data);
+    } catch (error) {
+      toast.error('Error al cargar productos');
+    }
+  };
+
+  const filterProducts = () => {
+    if (!search) {
+      setFilteredProducts(products);
+    } else {
+      const filtered = products.filter(p => 
+        p.name.toLowerCase().includes(search.toLowerCase()) ||
+        p.barcode?.includes(search) ||
+        p.category?.toLowerCase().includes(search.toLowerCase())
+      );
+      setFilteredProducts(filtered);
+    }
+  };
+
+  const handleOpenModal = (product?: Product) => {
+    if (product) {
+      setEditingProduct(product);
+      setFormData({
+        name: product.name,
+        barcode: product.barcode || '',
+        price: formatPrice(product.price),
+        cost: formatPrice(product.cost),
+        stock: product.stock.toString(),
+        category: product.category || '',
+        size: product.size || '',
+        color: product.color || '',
+        requiresExpiry: product.requiresExpiry,
+        expiryDate: product.expiryDate ? product.expiryDate.split('T')[0] : '',
+        taxRate: product.taxRate.toString(),
+        description: product.description || ''
+      });
+    } else {
+      setEditingProduct(null);
+      setFormData({
+        name: '',
+        barcode: '',
+        price: '',
+        cost: '',
+        stock: '',
+        category: '',
+        size: '',
+        color: '',
+        requiresExpiry: false,
+        expiryDate: '',
+        taxRate: '16',
+        description: ''
+      });
+    }
+    setShowModal(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+
+    const productData = {
+      name: formData.name,
+      barcode: formData.barcode || null,
+      price: parseFloat(formData.price),
+      cost: parseFloat(formData.cost) || 0,
+      stock: parseInt(formData.stock),
+      category: formData.category || null,
+      size: formData.size || null,
+      color: formData.color || null,
+      requiresExpiry: formData.requiresExpiry,
+      expiryDate: formData.requiresExpiry ? formData.expiryDate : null,
+      taxRate: parseFloat(formData.taxRate),
+      description: formData.description || null,
+      isActive: true
+    };
+
+    try {
+      if (editingProduct) {
+        await api.put(`/products/${editingProduct.id}`, productData);
+        toast.success('Producto actualizado');
+      } else {
+        await api.post('/products', productData);
+        toast.success('Producto creado');
+      }
+      loadProducts();
+      setShowModal(false);
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Error al guardar producto');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleDelete = async (product: Product) => {
+    if (confirm(`¿Eliminar ${product.name}?`)) {
+      try {
+        await api.delete(`/products/${product.id}`);
+        toast.success('Producto eliminado');
+        loadProducts();
+      } catch (error) {
+        toast.error('Error al eliminar producto');
+      }
+    }
+  };
+
+  const categories = [...new Set(products.map(p => p.category).filter(Boolean))];
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
+      {/* Header Moderno */}
+      <header className="bg-white/80 backdrop-blur-sm border-b border-slate-100 sticky top-0 z-10">
+        <div className="flex justify-between items-center px-6 py-4">
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => window.location.href = '/pos'}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all duration-200"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span className="text-sm font-medium">Volver al POS</span>
+            </button>
+            <div className="bg-gradient-to-r from-indigo-500 to-purple-600 p-2 rounded-xl shadow-lg">
+              <Package className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                Administrar Productos
+              </h1>
+              <p className="text-xs text-slate-500">Gestión completa del inventario</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100">
+              <div className="w-8 h-8 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full flex items-center justify-center">
+                <span className="text-white text-sm font-bold">
+                  {user?.fullName?.charAt(0).toUpperCase()}
+                </span>
+              </div>
+              <span className="text-sm font-medium text-slate-700">{user?.fullName}</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <div className="p-6">
+        {/* Barra de herramientas */}
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-4 mb-6">
+          <div className="flex flex-col md:flex-row justify-between gap-4">
+            <div className="flex-1 relative">
+              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Buscar por nombre, código de barras o categoría..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full pl-12 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+              />
+            </div>
+            <button
+              onClick={() => handleOpenModal()}
+              className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 hover:scale-105"
+            >
+              <Plus className="w-5 h-5" />
+              <span>Nuevo Producto</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Tabla de productos */}
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-slate-200">
+              <thead className="bg-gradient-to-r from-slate-50 to-slate-100">
+                <tr>
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                    Producto
+                  </th>
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                    Código
+                  </th>
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                    Categoría
+                  </th>
+                  <th className="px-6 py-4 text-right text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                    Precio
+                  </th>
+                  <th className="px-6 py-4 text-right text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                    Costo
+                  </th>
+                  <th className="px-6 py-4 text-center text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                    Stock
+                  </th>
+                  <th className="px-6 py-4 text-right text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                    Acciones
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-slate-100">
+                {filteredProducts.map((product) => (
+                  <tr key={product.id} className="hover:bg-slate-50 transition-colors duration-200">
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center">
+                          <Package className="w-5 h-5 text-white" />
+                        </div>
+                        <div>
+                          <div className="text-sm font-medium text-slate-900">
+                            {product.name}
+                          </div>
+                          {product.size && (
+                            <div className="text-xs text-slate-500">
+                              Talla: {product.size} | Color: {product.color || 'N/A'}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
+                      {product.barcode || '—'}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className="px-2 py-1 bg-slate-100 rounded-lg text-xs text-slate-600">
+                        {product.category || 'Sin categoría'}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-right font-semibold text-indigo-600">
+                      ${formatPrice(product.price)}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-slate-600">
+                      ${formatPrice(product.cost)}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-center">
+                      <span className={`px-2 py-1 rounded-lg text-xs font-medium ${
+                        product.stock <= 5 
+                          ? 'bg-red-100 text-red-700' 
+                          : product.stock <= 10 
+                          ? 'bg-yellow-100 text-yellow-700'
+                          : 'bg-emerald-100 text-emerald-700'
+                      }`}>
+                        {product.stock} unidades
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        onClick={() => handleOpenModal(product)}
+                        className="text-indigo-600 hover:text-indigo-700 mr-3 transition-colors"
+                      >
+                        <Pencil className="w-5 h-5" />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(product)}
+                        className="text-red-500 hover:text-red-600 transition-colors"
+                      >
+                        <Trash2 className="w-5 h-5" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          
+          {filteredProducts.length === 0 && (
+            <div className="text-center py-12">
+              <Package className="w-16 h-16 text-slate-300 mx-auto mb-4" />
+              <p className="text-slate-500">No se encontraron productos</p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Modal de producto - Moderno */}
+      {showModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full my-8 animate-in fade-in zoom-in duration-300">
+            <div className="flex justify-between items-center p-6 border-b border-slate-100">
+              <div>
+                <h2 className="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                  {editingProduct ? 'Editar Producto' : 'Nuevo Producto'}
+                </h2>
+                <p className="text-sm text-slate-500 mt-1">
+                  {editingProduct ? 'Modifica los datos del producto' : 'Agrega un nuevo producto al inventario'}
+                </p>
+              </div>
+              <button
+                onClick={() => setShowModal(false)}
+                className="p-2 rounded-lg hover:bg-slate-100 transition-all duration-200"
+              >
+                <X className="w-5 h-5 text-slate-500" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="p-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Nombre *</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.name}
+                    onChange={(e) => setFormData({...formData, name: e.target.value})}
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Código de barras</label>
+                  <input
+                    type="text"
+                    value={formData.barcode}
+                    onChange={(e) => setFormData({...formData, barcode: e.target.value})}
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Categoría</label>
+                  <input
+                    type="text"
+                    list="categories"
+                    value={formData.category}
+                    onChange={(e) => setFormData({...formData, category: e.target.value})}
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                  />
+                  <datalist id="categories">
+                    {categories.map(cat => <option key={cat} value={cat} />)}
+                  </datalist>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Precio *</label>
+                  <input
+                    type="number"
+                    required
+                    step="0.01"
+                    value={formData.price}
+                    onChange={(e) => setFormData({...formData, price: e.target.value})}
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Costo</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={formData.cost}
+                    onChange={(e) => setFormData({...formData, cost: e.target.value})}
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Stock inicial *</label>
+                  <input
+                    type="number"
+                    required
+                    value={formData.stock}
+                    onChange={(e) => setFormData({...formData, stock: e.target.value})}
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Talla (Ropa)</label>
+                  <input
+                    type="text"
+                    placeholder="S, M, L, XL, 28, 30, 32..."
+                    value={formData.size}
+                    onChange={(e) => setFormData({...formData, size: e.target.value})}
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Color (Ropa)</label>
+                  <input
+                    type="text"
+                    placeholder="Rojo, Azul, Negro..."
+                    value={formData.color}
+                    onChange={(e) => setFormData({...formData, color: e.target.value})}
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">IVA (%)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={formData.taxRate}
+                    onChange={(e) => setFormData({...formData, taxRate: e.target.value})}
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                  />
+                </div>
+
+                <div className="md:col-span-2">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.requiresExpiry}
+                      onChange={(e) => setFormData({...formData, requiresExpiry: e.target.checked})}
+                      className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    />
+                    <span className="text-sm font-medium text-slate-700">Producto con fecha de caducidad</span>
+                  </label>
+                </div>
+
+                {formData.requiresExpiry && (
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">Fecha de caducidad</label>
+                    <input
+                      type="date"
+                      value={formData.expiryDate}
+                      onChange={(e) => setFormData({...formData, expiryDate: e.target.value})}
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                    />
+                  </div>
+                )}
+
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Descripción</label>
+                  <textarea
+                    rows={3}
+                    value={formData.description}
+                    onChange={(e) => setFormData({...formData, description: e.target.value})}
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setShowModal(false)}
+                  className="px-5 py-2.5 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition-all duration-200"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="px-5 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 disabled:opacity-50"
+                >
+                  {isLoading ? 'Guardando...' : (editingProduct ? 'Actualizar' : 'Crear')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default AdminProducts;
