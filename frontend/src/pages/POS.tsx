@@ -13,11 +13,16 @@ import {
   X,
   Settings,
   Search,
-  Sparkles,
+  Users,
   LayoutDashboard,
+  User,
+  Printer
 } from "lucide-react";
 import api from "../services/api";
 import toast from "react-hot-toast";
+import CustomerSelector from "../components/CustomerSelector";
+import PrintService from "../services/printService";
+import TicketPreview from "../components/TicketPreview";
 
 interface Product {
   id: string;
@@ -26,6 +31,16 @@ interface Product {
   price: number;
   stock: number;
   category?: string;
+}
+
+interface Customer {
+  id: string;
+  name: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  creditLimit: number;
+  currentCredit: number;
 }
 
 const POS = () => {
@@ -44,10 +59,11 @@ const POS = () => {
   const [categories, setCategories] = useState<string[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<
-    "cash" | "card" | "transfer"
-  >("cash");
+  const [paymentMethod, setPaymentMethod] = useState<"cash" | "card" | "transfer" | "credit">("cash");
   const [cashAmount, setCashAmount] = useState<number | null>(null);
+  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+  const [showTicketPreview, setShowTicketPreview] = useState(false);
+  const [lastSaleData, setLastSaleData] = useState<any>(null);
 
   useEffect(() => {
     loadProducts();
@@ -60,7 +76,7 @@ const POS = () => {
 
       const uniqueCategories = [
         ...new Set(
-          response.data.map((p: Product) => p.category).filter(Boolean),
+          response.data.map((p: Product) => p.category).filter(Boolean)
         ),
       ];
       setCategories(uniqueCategories as string[]);
@@ -106,7 +122,35 @@ const POS = () => {
   const tax = total * 0.16;
   const grandTotal = total + tax;
 
+const formatPrice = (price: number | string | undefined): string => {
+  if (price === undefined || price === null) return '0.00';
+  const num = typeof price === 'string' ? parseFloat(price) : price;
+  return isNaN(num) ? '0.00' : num.toFixed(2);
+};
+
+  const formatCurrency = (value: number) => {
+    return new Intl.NumberFormat('es-MX', {
+      style: 'currency',
+      currency: 'MXN',
+      minimumFractionDigits: 2
+    }).format(value);
+  };
+
   const processPayment = async () => {
+    // Validaciones
+    if (paymentMethod === "credit" && !selectedCustomer) {
+      toast.error("Seleccione un cliente para venta a crédito");
+      return;
+    }
+
+    if (paymentMethod === "credit" && selectedCustomer) {
+      const availableCredit = selectedCustomer.creditLimit - selectedCustomer.currentCredit;
+      if (availableCredit < grandTotal) {
+        toast.error(`Cliente excede límite de crédito. Disponible: ${formatCurrency(availableCredit)}`);
+        return;
+      }
+    }
+
     if (
       paymentMethod === "cash" &&
       (cashAmount === null || cashAmount < grandTotal)
@@ -128,13 +172,13 @@ const POS = () => {
         total: item.price * item.quantity * 1.16,
       })),
       paymentMethod,
+      customerId: selectedCustomer?.id || null,
       paymentDetails: {
         method: paymentMethod,
-        ...(paymentMethod === "cash" &&
-          cashAmount !== null && {
-            amount: cashAmount,
-            change: cashAmount - grandTotal,
-          }),
+        ...(paymentMethod === "cash" && cashAmount !== null && {
+          amount: cashAmount,
+          change: cashAmount - grandTotal,
+        }),
       },
       subtotal: total,
       tax: tax,
@@ -144,23 +188,60 @@ const POS = () => {
     try {
       const response = await api.post("/sales", saleData);
       toast.success(`¡Venta completada! Ticket: ${response.data.ticketNumber}`);
+      
+      // Preparar datos para el ticket
+      const ticketData = {
+  ticketNumber: response.data.ticketNumber,
+  date: new Date().toLocaleString(),
+  customerName: selectedCustomer ? `${selectedCustomer.name} ${selectedCustomer.lastName || ''}` : 'Mostrador',
+  items: cart.map((item) => ({
+    name: item.name,
+    quantity: Number(item.quantity),  // Asegurar número
+    price: Number(item.price),        // Asegurar número
+    total: Number(item.price * item.quantity), // Asegurar número
+  })),
+  subtotal: Number(total),           // Asegurar número
+  tax: Number(tax),                  // Asegurar número
+  total: Number(grandTotal),         // Asegurar número
+  paymentMethod: paymentMethod === 'cash' ? 'EFECTIVO' : 
+                 paymentMethod === 'card' ? 'TARJETA' :
+                 paymentMethod === 'transfer' ? 'TRANSFERENCIA' : 'CRÉDITO',
+  cashReceived: paymentMethod === 'cash' && cashAmount !== null ? Number(cashAmount) : undefined,
+  change: paymentMethod === 'cash' && cashAmount !== null ? Number(cashAmount - grandTotal) : undefined,
+  seller: user?.fullName || 'N/A',
+};
+      
+      setLastSaleData(ticketData);
+      setShowTicketPreview(true);
+      
       clearCart();
       setShowPaymentModal(false);
       setCashAmount(null);
+      setSelectedCustomer(null);
       loadProducts();
     } catch (error: any) {
-      toast.error(
-        error.response?.data?.message || "Error al procesar la venta",
-      );
+      toast.error(error.response?.data?.message || "Error al procesar la venta");
     } finally {
       setIsProcessing(false);
     }
   };
 
-  const formatPrice = (price: number | string): string => {
-    const num = typeof price === "string" ? parseFloat(price) : price;
-    return isNaN(num) ? "0.00" : num.toFixed(2);
-  };
+const handlePrintTicket = async () => {
+  if (lastSaleData) {
+    try {
+      // Mostrar loading
+      toast.loading('Enviando a impresora...', { id: 'print' });
+      
+      await PrintService.printTicket(lastSaleData);
+      
+      toast.success('Ticket impreso correctamente', { id: 'print' });
+      setShowTicketPreview(false);
+    } catch (error) {
+      console.error('Error al imprimir:', error);
+      toast.error('Error al imprimir. Verifica la impresora.', { id: 'print' });
+    }
+  }
+};
 
   return (
     <div className="h-screen flex flex-col bg-gradient-to-br from-slate-50 to-slate-100">
@@ -181,35 +262,62 @@ const POS = () => {
 
           <div className="flex items-center gap-3">
             {user?.role !== "cajero" && (
-              <button
-                onClick={() => (window.location.href = "/admin/products")}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all duration-200"
-              >
-                <Settings className="w-4 h-4" />
-                <span className="text-sm font-medium">Admin</span>
-              </button>
+              <>
+                <button
+                  onClick={() => window.location.href = "/dashboard"}
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-cyan-100 text-cyan-700 hover:bg-cyan-200 transition-all duration-200"
+                  title="Dashboard"
+                >
+                  <LayoutDashboard className="w-4 h-4" />
+                  <span className="text-sm font-medium hidden sm:inline">Dashboard</span>
+                </button>
+                <button
+                  onClick={() => window.location.href = "/admin/products"}
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all duration-200"
+                  title="Administrar Productos"
+                >
+                  <Settings className="w-4 h-4" />
+                  <span className="text-sm font-medium hidden sm:inline">Admin</span>
+                </button>
+                <button
+                  onClick={() => window.location.href = "/customers"}
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-100 text-purple-700 hover:bg-purple-200 transition-all duration-200"
+                  title="Clientes"
+                >
+                  <Users className="w-4 h-4" />
+                  <span className="text-sm font-medium hidden sm:inline">Clientes</span>
+                </button>
+              </>
             )}
             <button
-              onClick={() => (window.location.href = "/dashboard")}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-cyan-100 text-cyan-700 hover:bg-cyan-200 transition-all duration-200"
-            >
-              <LayoutDashboard className="w-4 h-4" />
-              <span className="text-sm font-medium">Dashboard</span>
-            </button>
-            <button
-              onClick={() => (window.location.href = "/cash-drawer")}
+              onClick={() => window.location.href = "/cash-drawer"}
               className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-100 text-emerald-700 hover:bg-emerald-200 transition-all duration-200"
+              title="Cierre de Caja"
             >
               <Banknote className="w-4 h-4" />
-              <span className="text-sm font-medium">Caja</span>
+              <span className="text-sm font-medium hidden sm:inline">Caja</span>
             </button>
+            <button
+  onClick={async () => {
+    try {
+      await PrintService.printTest();
+      toast.success('Prueba enviada');
+    } catch (error) {
+      toast.error('Error en prueba');
+    }
+  }}
+  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gray-100 text-gray-700"
+>
+  <Printer className="w-4 h-4" />
+  <span>Test</span>
+</button>
             <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100">
               <div className="w-8 h-8 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full flex items-center justify-center">
                 <span className="text-white text-sm font-bold">
                   {user?.fullName?.charAt(0).toUpperCase()}
                 </span>
               </div>
-              <span className="text-sm font-medium text-slate-700">
+              <span className="text-sm font-medium text-slate-700 hidden sm:inline">
                 {user?.fullName}
               </span>
             </div>
@@ -217,13 +325,14 @@ const POS = () => {
               onClick={() => {
                 if (
                   confirm(
-                    "¿Estás seguro de que quieres cerrar sesión? Asegúrate de haber cerrado la caja primero.",
+                    "¿Estás seguro de que quieres cerrar sesión? Asegúrate de haber cerrado la caja primero."
                   )
                 ) {
                   logout();
                 }
               }}
               className="p-2 rounded-xl text-red-600 hover:bg-red-50 transition-all duration-200"
+              title="Cerrar Sesión"
             >
               <LogOut className="w-5 h-5" />
             </button>
@@ -235,7 +344,7 @@ const POS = () => {
       <div className="flex-1 flex overflow-hidden p-6 gap-6">
         {/* Panel de Productos */}
         <div className="flex-1 flex flex-col gap-4 overflow-hidden">
-          {/* Barra de búsqueda moderna */}
+          {/* Barra de búsqueda */}
           <div className="relative">
             <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
             <input
@@ -444,7 +553,7 @@ const POS = () => {
         </div>
       </div>
 
-      {/* Modal de Pago Moderno */}
+      {/* Modal de Pago */}
       {showPaymentModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full animate-in fade-in zoom-in duration-300">
@@ -455,13 +564,14 @@ const POS = () => {
                     Procesar Pago
                   </h3>
                   <p className="text-sm text-slate-500 mt-1">
-                    Total a pagar: ${grandTotal.toFixed(2)}
+                    Total a pagar: {formatCurrency(grandTotal)}
                   </p>
                 </div>
                 <button
                   onClick={() => {
                     setShowPaymentModal(false);
                     setCashAmount(null);
+                    setSelectedCustomer(null);
                   }}
                   className="p-2 rounded-lg hover:bg-slate-100 transition-all duration-200"
                 >
@@ -470,11 +580,19 @@ const POS = () => {
               </div>
 
               <div className="space-y-5">
+                {/* Selector de Cliente */}
+                <CustomerSelector
+                  onSelectCustomer={setSelectedCustomer}
+                  selectedCustomer={selectedCustomer}
+                  showCreditOption={paymentMethod === "credit"}
+                />
+
+                {/* Métodos de Pago */}
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-2">
                     Método de Pago
                   </label>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-4 gap-2">
                     <button
                       onClick={() => setPaymentMethod("cash")}
                       className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl transition-all duration-200 ${
@@ -507,16 +625,41 @@ const POS = () => {
                     >
                       <span className="text-sm font-medium">Transferencia</span>
                     </button>
+                    <button
+                      onClick={() => setPaymentMethod("credit")}
+                      className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl transition-all duration-200 ${
+                        paymentMethod === "credit"
+                          ? "bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-md"
+                          : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                      }`}
+                    >
+                      <User className="w-4 h-4" />
+                      <span className="text-sm font-medium">Crédito</span>
+                    </button>
                   </div>
                 </div>
 
+                {/* Información de crédito */}
+                {paymentMethod === "credit" && selectedCustomer && (
+                  <div className="bg-amber-50 rounded-xl p-3 border border-amber-200">
+                    <p className="text-sm text-amber-800">
+                      <strong>Crédito disponible:</strong>{" "}
+                      {formatCurrency(selectedCustomer.creditLimit - selectedCustomer.currentCredit)}
+                    </p>
+                    <p className="text-xs text-amber-600 mt-1">
+                      Esta venta se cargará al crédito del cliente
+                    </p>
+                  </div>
+                )}
+
+                {/* Monto en efectivo */}
                 {paymentMethod === "cash" && (
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-2">
                       Monto Recibido
                     </label>
                     <div className="relative">
-                      <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500 font-medium">
+                      <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-500 font-medium">
                         $
                       </span>
                       <input
@@ -533,7 +676,7 @@ const POS = () => {
                         }}
                         placeholder="0.00"
                         step="0.01"
-                        className="w-full pl-8 pr-4 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                        className="w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
                         autoFocus
                       />
                     </div>
@@ -574,6 +717,7 @@ const POS = () => {
                     onClick={() => {
                       setShowPaymentModal(false);
                       setCashAmount(null);
+                      setSelectedCustomer(null);
                     }}
                     className="flex-1 py-2.5 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition-all duration-200"
                   >
@@ -584,7 +728,8 @@ const POS = () => {
                     disabled={
                       isProcessing ||
                       (paymentMethod === "cash" &&
-                        (cashAmount === null || cashAmount < grandTotal))
+                        (cashAmount === null || cashAmount < grandTotal)) ||
+                      (paymentMethod === "credit" && !selectedCustomer)
                     }
                     className="flex-1 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
@@ -602,6 +747,15 @@ const POS = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Vista previa del ticket */}
+      {showTicketPreview && lastSaleData && (
+        <TicketPreview
+          ticketData={lastSaleData}
+          onPrint={handlePrintTicket}
+          onClose={() => setShowTicketPreview(false)}
+        />
       )}
     </div>
   );

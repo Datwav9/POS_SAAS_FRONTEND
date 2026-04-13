@@ -10,6 +10,7 @@ import RequireOpenDrawer from './components/RequireOpenDrawer';
 import { useAuth } from './contexts/AuthContext';
 import Dashboard from './pages/Dashboard';
 import SalesHistory from './pages/SalesHistory';
+import Customers from './pages/Customers';
 
 const ProtectedRoute = ({ children, allowedRoles }: { children: React.ReactNode; allowedRoles?: string[] }) => {
   const { token, user, isLoading } = useAuth();
@@ -67,6 +68,11 @@ function AppRoutes() {
       <Route path="/dashboard" element={
   <ProtectedRoute allowedRoles={['admin', 'gerente']}>
     <Dashboard />
+  </ProtectedRoute>
+} />
+      <Route path="/customers" element={
+  <ProtectedRoute allowedRoles={['admin', 'gerente']}>
+    <Customers />
   </ProtectedRoute>
 } />
       <Route path="/" element={<Navigate to="/pos" />} />

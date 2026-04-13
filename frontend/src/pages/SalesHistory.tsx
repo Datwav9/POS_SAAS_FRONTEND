@@ -5,12 +5,11 @@ import {
   Search, 
   Calendar,
   Eye,
-  Download,
   Printer,
   ChevronLeft,
   ChevronRight,
-  Filter,
-  X
+  X,
+  User
 } from 'lucide-react';
 import api from '../services/api';
 import toast from 'react-hot-toast';
@@ -31,6 +30,13 @@ interface Sale {
     fullName: string;
     email: string;
   };
+  customer: {  // ← Agregar la información del cliente
+    id: string;
+    name: string;
+    lastName: string;
+    email: string;
+    phone: string;
+  } | null;
   items: SaleItem[];
 }
 
@@ -86,10 +92,12 @@ const SalesHistory = () => {
   const filterSales = () => {
     let filtered = [...sales];
 
-    // Búsqueda por ticket o usuario
+    // Búsqueda por ticket, cliente o cajero
     if (search) {
       filtered = filtered.filter(sale => 
         sale.ticketNumber.toLowerCase().includes(search.toLowerCase()) ||
+        sale.customer?.name?.toLowerCase().includes(search.toLowerCase()) ||
+        sale.customer?.lastName?.toLowerCase().includes(search.toLowerCase()) ||
         sale.user?.fullName?.toLowerCase().includes(search.toLowerCase())
       );
     }
@@ -143,7 +151,8 @@ const SalesHistory = () => {
     const methods: { [key: string]: { label: string; color: string } } = {
       cash: { label: 'Efectivo', color: 'bg-emerald-100 text-emerald-700' },
       card: { label: 'Tarjeta', color: 'bg-blue-100 text-blue-700' },
-      transfer: { label: 'Transferencia', color: 'bg-purple-100 text-purple-700' }
+      transfer: { label: 'Transferencia', color: 'bg-purple-100 text-purple-700' },
+      credit: { label: 'Crédito', color: 'bg-amber-100 text-amber-700' }
     };
     return methods[method] || { label: method, color: 'bg-gray-100 text-gray-700' };
   };
@@ -152,9 +161,15 @@ const SalesHistory = () => {
     const statuses: { [key: string]: { label: string; color: string } } = {
       completed: { label: 'Completada', color: 'bg-emerald-100 text-emerald-700' },
       cancelled: { label: 'Cancelada', color: 'bg-red-100 text-red-700' },
-      refunded: { label: 'Reembolsada', color: 'bg-yellow-100 text-yellow-700' }
+      refunded: { label: 'Reembolsada', color: 'bg-yellow-100 text-yellow-700' },
+      pending: { label: 'Pendiente', color: 'bg-orange-100 text-orange-700' }
     };
     return statuses[status] || { label: status, color: 'bg-gray-100 text-gray-700' };
+  };
+
+  const getCustomerName = (customer: Sale['customer']) => {
+    if (!customer) return 'Mostrador';
+    return `${customer.name} ${customer.lastName || ''}`.trim();
   };
 
   // Paginación
@@ -168,7 +183,6 @@ const SalesHistory = () => {
   };
 
   const handlePrintTicket = (sale: Sale) => {
-    // Aquí iría la lógica de impresión
     toast.success(`Imprimiendo ticket ${sale.ticketNumber}`);
   };
 
@@ -230,7 +244,7 @@ const SalesHistory = () => {
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input
                   type="text"
-                  placeholder="Ticket o cliente..."
+                  placeholder="Ticket, cliente o cajero..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -269,6 +283,7 @@ const SalesHistory = () => {
                 <option value="cash">Efectivo</option>
                 <option value="card">Tarjeta</option>
                 <option value="transfer">Transferencia</option>
+                <option value="credit">Crédito</option>
               </select>
             </div>
 
@@ -306,6 +321,7 @@ const SalesHistory = () => {
                   <th className="px-6 py-4 text-left text-xs font-semibold text-slate-600 uppercase">Ticket</th>
                   <th className="px-6 py-4 text-left text-xs font-semibold text-slate-600 uppercase">Fecha</th>
                   <th className="px-6 py-4 text-left text-xs font-semibold text-slate-600 uppercase">Cliente</th>
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-600 uppercase">Atendido por</th>
                   <th className="px-6 py-4 text-right text-xs font-semibold text-slate-600 uppercase">Total</th>
                   <th className="px-6 py-4 text-center text-xs font-semibold text-slate-600 uppercase">Método</th>
                   <th className="px-6 py-4 text-center text-xs font-semibold text-slate-600 uppercase">Estado</th>
@@ -326,22 +342,30 @@ const SalesHistory = () => {
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
                         {format(new Date(sale.createdAt), 'dd/MM/yyyy HH:mm', { locale: es })}
                       </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="flex items-center gap-2">
+                          <User className="w-4 h-4 text-slate-400" />
+                          <span className="text-sm font-medium text-slate-800">
+                            {getCustomerName(sale.customer)}
+                          </span>
+                        </div>
+                      </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
                         {sale.user?.fullName || 'N/A'}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right font-semibold text-indigo-600">
                         {formatCurrency(sale.total)}
-                      </td>
+                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-center">
                         <span className={`px-2 py-1 rounded-lg text-xs font-medium ${payment.color}`}>
                           {payment.label}
                         </span>
-                      </td>
+                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-center">
                         <span className={`px-2 py-1 rounded-lg text-xs font-medium ${statusLabel.color}`}>
                           {statusLabel.label}
                         </span>
-                      </td>
+                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right">
                         <button
                           onClick={() => handleViewDetails(sale)}
@@ -357,7 +381,7 @@ const SalesHistory = () => {
                         >
                           <Printer className="w-5 h-5" />
                         </button>
-                      </td>
+                       </td>
                     </tr>
                   );
                 })}
@@ -402,7 +426,7 @@ const SalesHistory = () => {
         </div>
       </div>
 
-      {/* Modal de Detalles */}
+      {/* Modal de Detalles - Actualizado con información del cliente */}
       {showDetailModal && selectedSale && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-auto">
@@ -432,6 +456,30 @@ const SalesHistory = () => {
                   <p className="text-sm text-slate-500">Atendido por</p>
                   <p className="font-medium text-slate-800">{selectedSale.user?.fullName || 'N/A'}</p>
                 </div>
+                
+                {/* Información del cliente - NUEVO */}
+                <div className="bg-indigo-50 rounded-xl p-4 col-span-2">
+                  <div className="flex items-center gap-2 mb-2">
+                    <User className="w-4 h-4 text-indigo-600" />
+                    <p className="text-sm font-semibold text-indigo-700">Cliente</p>
+                  </div>
+                  {selectedSale.customer ? (
+                    <div className="space-y-1">
+                      <p className="font-medium text-slate-800">
+                        {selectedSale.customer.name} {selectedSale.customer.lastName || ''}
+                      </p>
+                      {selectedSale.customer.email && (
+                        <p className="text-sm text-slate-600">Email: {selectedSale.customer.email}</p>
+                      )}
+                      {selectedSale.customer.phone && (
+                        <p className="text-sm text-slate-600">Teléfono: {selectedSale.customer.phone}</p>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="text-slate-600">Venta de mostrador (sin cliente registrado)</p>
+                  )}
+                </div>
+
                 <div className="bg-slate-50 rounded-xl p-4">
                   <p className="text-sm text-slate-500">Método de pago</p>
                   <p className="font-medium text-slate-800">

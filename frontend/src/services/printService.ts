@@ -1,0 +1,390 @@
+import EscPosEncoder from 'esc-pos-encoder';
+
+declare global {
+  interface USBDevice {
+    productName: string;
+    manufacturerName: string;
+    open(): Promise<void>;
+    close(): Promise<void>;
+    selectConfiguration(configurationNumber: number): Promise<void>;
+    claimInterface(interfaceNumber: number): Promise<void>;
+    releaseInterface(interfaceNumber: number): Promise<void>;
+    reset(): Promise<void>;
+    transferOut(endpointNumber: number, data: BufferSource): Promise<USBOutTransferResult>;
+    configuration: USBConfiguration | null;
+  }
+
+  interface USBConfiguration {
+    interfaces: USBInterface[];
+  }
+
+  interface USBInterface {
+    alternate: USBAlternateInterface;
+  }
+
+  interface USBAlternateInterface {
+    endpoints: USBEndpoint[];
+  }
+
+  interface USBEndpoint {
+    endpointNumber: number;
+    direction: 'in' | 'out';
+  }
+
+  interface USBOutTransferResult {
+    bytesWritten: number;
+    status: string;
+  }
+
+  interface Navigator {
+    usb: {
+      requestDevice(options: { filters: USBDeviceFilter[] }): Promise<USBDevice>;
+      getDevices(): Promise<USBDevice[]>;
+    };
+  }
+
+  interface USBDeviceFilter {
+    classCode?: number;
+    vendorId?: number;
+    productId?: number;
+  }
+}
+
+interface TicketData {
+  ticketNumber: string;
+  date: string;
+  customerName: string;
+  items: Array<{
+    name: string;
+    quantity: number;
+    price: number;
+    total: number;
+  }>;
+  subtotal: number;
+  tax: number;
+  total: number;
+  paymentMethod: string;
+  cashReceived?: number;
+  change?: number;
+  seller: string;
+}
+
+export class PrintService {
+  private static instance: PrintService;
+  private device: USBDevice | null = null;
+  private isConnected: boolean = false;
+
+  private constructor() {}
+
+  public static getInstance(): PrintService {
+    if (!PrintService.instance) {
+      PrintService.instance = new PrintService();
+    }
+    return PrintService.instance;
+  }
+
+private formatPrice(price: number | string | undefined): string {
+  if (price === undefined || price === null) return '$0.00';
+  const num = typeof price === 'string' ? parseFloat(price) : price;
+  if (isNaN(num)) return '$0.00';
+  return `$${num.toFixed(2)}`;
+}
+
+  private getPaymentMethodText(method: string): string {
+    const methods: { [key: string]: string } = {
+      cash: 'EFECTIVO',
+      card: 'TARJETA',
+      transfer: 'TRANSFERENCIA',
+      credit: 'CRÉDITO'
+    };
+    return methods[method] || method;
+  }
+
+  public isWebUSBSupported(): boolean {
+    return 'usb' in navigator;
+  }
+
+  public async getAuthorizedDevices(): Promise<USBDevice[]> {
+    try {
+      if (!this.isWebUSBSupported()) return [];
+      return await navigator.usb.getDevices();
+    } catch (error) {
+      console.error('Error al obtener dispositivos:', error);
+      return [];
+    }
+  }
+
+  public async connectPrinter(): Promise<boolean> {
+    try {
+      if (!this.isWebUSBSupported()) {
+        const message = 'WebUSB no es soportado. Usa Chrome, Edge o Brave en localhost/HTTPS.';
+        console.error(message);
+        alert('⚠️ ' + message);
+        return false;
+      }
+
+      const existingDevices = await this.getAuthorizedDevices();
+      if (existingDevices.length > 0) {
+        console.log('Dispositivos ya autorizados:', existingDevices.length);
+        this.device = existingDevices[0];
+      } else {
+        console.log('Solicitando permisos para impresora...');
+        this.device = await navigator.usb.requestDevice({
+          filters: [
+            { classCode: 7 },
+          ]
+        });
+      }
+
+      if (!this.device) {
+        console.error('No se seleccionó ninguna impresora');
+        return false;
+      }
+
+      console.log('Impresora seleccionada:', this.device.productName || 'Desconocida');
+
+      await this.device.open();
+      console.log('✅ Dispositivo abierto');
+      
+      if (this.device.configuration === null) {
+        await this.device.selectConfiguration(1);
+        console.log('✅ Configuración seleccionada');
+      }
+      
+      await this.device.claimInterface(0);
+      console.log('✅ Interfaz reclamada');
+      
+      this.isConnected = true;
+      console.log('🎉 Impresora conectada exitosamente');
+      return true;
+      
+    } catch (error) {
+      console.error('Error al conectar:', error);
+      this.isConnected = false;
+      this.device = null;
+      
+      if (error instanceof Error) {
+        let message = '';
+        if (error.message.includes('Access denied')) {
+          message = '❌ Acceso denegado. Asegúrate de:\n1. Usar localhost o HTTPS\n2. Permitir el acceso en el diálogo\n3. La impresora está conectada\n4. Cerrar otros programas que usen la impresora';
+        } else if (error.message.includes('NotFoundError')) {
+          message = '❌ No se encontró la impresora. Verifica que esté conectada.';
+        } else {
+          message = `Error: ${error.message}`;
+        }
+        alert(message);
+      }
+      return false;
+    }
+  }
+
+  public async disconnectPrinter(): Promise<void> {
+    try {
+      if (this.device) {
+        await this.device.close();
+        this.device = null;
+        this.isConnected = false;
+        console.log('Impresora desconectada');
+      }
+    } catch (error) {
+      console.error('Error al desconectar:', error);
+    }
+  }
+
+  private async sendToPrinter(data: Uint8Array): Promise<void> {
+    try {
+      if (!this.isConnected || !this.device) {
+        const connected = await this.connectPrinter();
+        if (!connected) {
+          throw new Error('No se pudo conectar a la impresora');
+        }
+      }
+
+      if (!this.device) {
+        throw new Error('Dispositivo no disponible');
+      }
+
+      try {
+        await this.device.claimInterface(0);
+      } catch (e) {
+        console.log('Interfaz ya reclamada');
+      }
+
+      const interface_ = this.device.configuration?.interfaces[0];
+      const endpoint = interface_?.alternate?.endpoints?.find(
+        e => e.direction === 'out'
+      );
+
+      if (!endpoint) {
+        throw new Error('No se encontró endpoint de salida');
+      }
+
+      // Convertir Uint8Array a ArrayBuffer de forma simple
+      const buffer = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
+      
+      const result = await this.device.transferOut(endpoint.endpointNumber, buffer);
+      console.log('✅ Datos enviados:', result.bytesWritten, 'bytes');
+      
+    } catch (error) {
+      console.error('Error al enviar:', error);
+      this.isConnected = false;
+      this.device = null;
+      throw error;
+    }
+  }
+
+public async printTicket(ticketData: TicketData): Promise<void> {
+  try {
+    const encoder = new EscPosEncoder();
+    
+    // Asegurar que los valores sean números
+    const subtotal = typeof ticketData.subtotal === 'number' ? ticketData.subtotal : parseFloat(ticketData.subtotal as any);
+    const tax = typeof ticketData.tax === 'number' ? ticketData.tax : parseFloat(ticketData.tax as any);
+    const total = typeof ticketData.total === 'number' ? ticketData.total : parseFloat(ticketData.total as any);
+    
+    encoder.initialize();
+    
+    encoder
+      .align('center')
+      .newline()
+      .text('================================')
+      .newline()
+      .bold(true)
+      .text('TIENDA POS SYSTEM')
+      .bold(false)
+      .newline()
+      .text('================================')
+      .newline()
+      .text(`Ticket: ${ticketData.ticketNumber}`)
+      .newline()
+      .text(`Fecha: ${ticketData.date}`)
+      .newline()
+      .text(`Cajero: ${ticketData.seller.substring(0, 20)}`)
+      .newline();
+    
+    if (ticketData.customerName && ticketData.customerName !== 'Mostrador') {
+      encoder
+        .text('--------------------------------')
+        .newline()
+        .text(`Cliente: ${ticketData.customerName.substring(0, 25)}`)
+        .newline();
+    }
+    
+    encoder
+      .newline()
+      .text('================================')
+      .newline()
+      .bold(true)
+      .text('PRODUCTO')
+      .align('right')
+      .text('TOTAL')
+      .bold(false)
+      .newline()
+      .text('--------------------------------');
+    
+    for (const item of ticketData.items) {
+      // Asegurar que los valores del item sean números
+      const itemPrice = typeof item.price === 'number' ? item.price : parseFloat(item.price as any);
+      const itemTotal = typeof item.total === 'number' ? item.total : parseFloat(item.total as any);
+      const itemQuantity = typeof item.quantity === 'number' ? item.quantity : parseInt(item.quantity as any);
+      
+      const name = item.name.length > 20 ? item.name.substring(0, 17) + '...' : item.name;
+      encoder
+        .newline()
+        .align('left')
+        .text(name)
+        .align('right')
+        .text(this.formatPrice(itemTotal))
+        .newline()
+        .align('left')
+        .text(`  ${itemQuantity} x ${this.formatPrice(itemPrice)}`)
+        .newline();
+    }
+    
+    encoder
+      .newline()
+      .text('================================')
+      .newline()
+      .align('right')
+      .text(`Subtotal: ${this.formatPrice(subtotal)}`)
+      .newline()
+      .text(`IVA 16%:  ${this.formatPrice(tax)}`)
+      .newline()
+      .bold(true)
+      .text(`TOTAL:    ${this.formatPrice(total)}`)
+      .bold(false)
+      .newline()
+      .text('================================');
+    
+    encoder
+      .newline()
+      .align('left')
+      .text(`Pago: ${this.getPaymentMethodText(ticketData.paymentMethod)}`)
+      .newline();
+    
+    if (ticketData.cashReceived !== undefined && ticketData.change !== undefined) {
+      const cashReceived = typeof ticketData.cashReceived === 'number' ? ticketData.cashReceived : parseFloat(ticketData.cashReceived as any);
+      const change = typeof ticketData.change === 'number' ? ticketData.change : parseFloat(ticketData.change as any);
+      encoder
+        .text(`Efectivo: ${this.formatPrice(cashReceived)}`)
+        .newline()
+        .text(`Cambio:   ${this.formatPrice(change)}`)
+        .newline();
+    }
+    
+    encoder
+      .newline()
+      .align('center')
+      .text('¡GRACIAS POR SU COMPRA!')
+      .newline()
+      .text('================================')
+      .newline()
+      .text('www.tienda.com')
+      .newline()
+      .text('Tel: 55-XXXX-XXXX')
+      .newline()
+      .text('================================')
+      .newline()
+      .newline()
+      .newline();
+    
+    encoder.cut('full');
+    
+    const data = encoder.encode();
+    await this.sendToPrinter(data);
+    
+    console.log('✅ Ticket impreso correctamente');
+    
+  } catch (error) {
+    console.error('Error al imprimir:', error);
+    throw error;
+  }
+}
+
+  public async printTest(): Promise<void> {
+    const testTicket: TicketData = {
+      ticketNumber: 'TEST-001',
+      date: new Date().toLocaleString(),
+      customerName: 'Cliente de Prueba',
+      items: [
+        { name: 'Producto prueba 1', quantity: 2, price: 100, total: 200 },
+        { name: 'Producto prueba 2', quantity: 1, price: 150, total: 150 },
+      ],
+      subtotal: 350,
+      tax: 56,
+      total: 406,
+      paymentMethod: 'cash',
+      cashReceived: 500,
+      change: 94,
+      seller: 'Admin',
+    };
+
+    await this.printTicket(testTicket);
+  }
+
+  public isPrinterConnected(): boolean {
+    return this.isConnected && this.device !== null;
+  }
+}
+
+export default PrintService.getInstance();
