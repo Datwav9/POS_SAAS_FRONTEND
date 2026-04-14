@@ -14,7 +14,8 @@ import {
     Loader2,
     Eye,
     Download,
-    ArrowLeft
+    ArrowLeft,
+    BarChart3
 } from 'lucide-react';
 import {
     LineChart,
@@ -108,13 +109,13 @@ const Dashboard = () => {
                 <div className="flex justify-between items-center px-6 py-4">
                     <div className="flex items-center gap-3">
                         <button
-              onClick={() => window.location.href = '/pos'}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all duration-200"
-              title="Volver al Punto de Venta"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span className="text-sm font-medium">Volver al POS</span>
-            </button>
+                            onClick={() => window.location.href = '/pos'}
+                            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all duration-200"
+                            title="Volver al Punto de Venta"
+                        >
+                            <ArrowLeft className="w-4 h-4" />
+                            <span className="text-sm font-medium">Volver al POS</span>
+                        </button>
                         <div className="bg-gradient-to-r from-indigo-500 to-purple-600 p-2 rounded-xl shadow-lg">
                             <TrendingUp className="w-6 h-6 text-white" />
                         </div>
@@ -125,6 +126,14 @@ const Dashboard = () => {
                             <p className="text-xs text-slate-500">Panel de control y estadísticas</p>
                         </div>
                     </div>
+
+                    <button
+                        onClick={() => window.location.href = '/reports'}
+                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-100 text-indigo-700 hover:bg-indigo-200 transition"
+                    >
+                        <BarChart3 className="w-4 h-4" />
+                        <span>Reportes</span>
+                    </button>
 
 
                     <div className="flex items-center gap-3">
@@ -139,8 +148,8 @@ const Dashboard = () => {
                                     key={range.value}
                                     onClick={() => setDateRange(range.value as any)}
                                     className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 ${dateRange === range.value
-                                            ? 'bg-white text-indigo-600 shadow-sm'
-                                            : 'text-slate-600 hover:text-slate-800'
+                                        ? 'bg-white text-indigo-600 shadow-sm'
+                                        : 'text-slate-600 hover:text-slate-800'
                                         }`}
                                 >
                                     {range.label}
