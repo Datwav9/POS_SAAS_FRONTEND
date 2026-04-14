@@ -23,6 +23,8 @@ import toast from "react-hot-toast";
 import CustomerSelector from "../components/CustomerSelector";
 import PrintService from "../services/printService";
 import TicketPreview from "../components/TicketPreview";
+import NotificationBell from '../components/NotificationBell';
+import ThemeSwitch from '../components/ThemeSwitch';
 
 interface Product {
   id: string;
@@ -263,6 +265,7 @@ const handlePrintTicket = async () => {
           <div className="flex items-center gap-3">
             {user?.role !== "cajero" && (
               <>
+                <NotificationBell />
                 <button
                   onClick={() => window.location.href = "/dashboard"}
                   className="flex items-center gap-2 px-4 py-2 rounded-xl bg-cyan-100 text-cyan-700 hover:bg-cyan-200 transition-all duration-200"

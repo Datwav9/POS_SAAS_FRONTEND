@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { Store, Mail, Lock, Sparkles } from 'lucide-react';
+import ThemeSwitch from '../components/ThemeSwitch';
 
 const Login = () => {
   const [email, setEmail] = useState('');
