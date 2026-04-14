@@ -136,12 +136,20 @@ const Dashboard = () => {
                         <span>Reportes</span>
                     </button>
                     <button
-  onClick={() => window.location.href = '/suppliers'}
-  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-100 text-emerald-700 hover:bg-emerald-200 transition"
->
-  <Truck className="w-4 h-4" />
-  <span>Proveedores</span>
-</button>
+                        onClick={() => window.location.href = '/suppliers'}
+                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-100 text-emerald-700 hover:bg-emerald-200 transition"
+                    >
+                        <Truck className="w-4 h-4" />
+                        <span>Proveedores</span>
+                    </button>
+
+                    <button
+                        onClick={() => window.location.href = '/expenses'}
+                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-100 text-rose-700 hover:bg-rose-200 transition"
+                    >
+                        <DollarSign className="w-4 h-4" />
+                        <span>Gastos</span>
+                    </button>
 
 
                     <div className="flex items-center gap-3">
