@@ -23,8 +23,7 @@ import toast from "react-hot-toast";
 import CustomerSelector from "../components/CustomerSelector";
 import PrintService from "../services/printService";
 import TicketPreview from "../components/TicketPreview";
-import NotificationBell from '../components/NotificationBell';
-import ThemeSwitch from '../components/ThemeSwitch';
+import NotificationBell from "../components/NotificationBell";
 
 interface Product {
   id: string;
@@ -32,7 +31,20 @@ interface Product {
   barcode: string;
   price: number;
   stock: number;
-  category?: string;
+  categoryId: string;
+  category?: {
+    id: string;
+    name: string;
+    icon: string;
+    color: string;
+  };
+}
+
+interface Category {
+  id: string;
+  name: string;
+  icon: string;
+  color: string;
 }
 
 interface Customer {
@@ -57,8 +69,8 @@ const POS = () => {
   } = useCart();
   const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState<string>("all");
-  const [categories, setCategories] = useState<string[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState<string>("");
+  const [categories, setCategories] = useState<Category[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "card" | "transfer" | "credit">("cash");
@@ -69,21 +81,24 @@ const POS = () => {
 
   useEffect(() => {
     loadProducts();
+    loadCategories();
   }, []);
 
   const loadProducts = async () => {
     try {
       const response = await api.get("/products");
       setProducts(response.data);
-
-      const uniqueCategories = [
-        ...new Set(
-          response.data.map((p: Product) => p.category).filter(Boolean)
-        ),
-      ];
-      setCategories(uniqueCategories as string[]);
     } catch (error) {
       toast.error("Error al cargar productos");
+    }
+  };
+
+  const loadCategories = async () => {
+    try {
+      const response = await api.get("/categories?isActive=true");
+      setCategories(response.data);
+    } catch (error) {
+      console.error("Error loading categories:", error);
     }
   };
 
@@ -116,7 +131,7 @@ const POS = () => {
       product.name.toLowerCase().includes(search.toLowerCase()) ||
       product.barcode?.includes(search);
     const matchesCategory =
-      selectedCategory === "all" || product.category === selectedCategory;
+      !selectedCategory || product.categoryId === selectedCategory;
     return matchesSearch && matchesCategory;
   });
 
@@ -124,11 +139,11 @@ const POS = () => {
   const tax = total * 0.16;
   const grandTotal = total + tax;
 
-const formatPrice = (price: number | string | undefined): string => {
-  if (price === undefined || price === null) return '0.00';
-  const num = typeof price === 'string' ? parseFloat(price) : price;
-  return isNaN(num) ? '0.00' : num.toFixed(2);
-};
+  const formatPrice = (price: number | string | undefined): string => {
+    if (price === undefined || price === null) return '0.00';
+    const num = typeof price === 'string' ? parseFloat(price) : price;
+    return isNaN(num) ? '0.00' : num.toFixed(2);
+  };
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('es-MX', {
@@ -139,7 +154,6 @@ const formatPrice = (price: number | string | undefined): string => {
   };
 
   const processPayment = async () => {
-    // Validaciones
     if (paymentMethod === "credit" && !selectedCustomer) {
       toast.error("Seleccione un cliente para venta a crédito");
       return;
@@ -191,27 +205,26 @@ const formatPrice = (price: number | string | undefined): string => {
       const response = await api.post("/sales", saleData);
       toast.success(`¡Venta completada! Ticket: ${response.data.ticketNumber}`);
       
-      // Preparar datos para el ticket
       const ticketData = {
-  ticketNumber: response.data.ticketNumber,
-  date: new Date().toLocaleString(),
-  customerName: selectedCustomer ? `${selectedCustomer.name} ${selectedCustomer.lastName || ''}` : 'Mostrador',
-  items: cart.map((item) => ({
-    name: item.name,
-    quantity: Number(item.quantity),  // Asegurar número
-    price: Number(item.price),        // Asegurar número
-    total: Number(item.price * item.quantity), // Asegurar número
-  })),
-  subtotal: Number(total),           // Asegurar número
-  tax: Number(tax),                  // Asegurar número
-  total: Number(grandTotal),         // Asegurar número
-  paymentMethod: paymentMethod === 'cash' ? 'EFECTIVO' : 
-                 paymentMethod === 'card' ? 'TARJETA' :
-                 paymentMethod === 'transfer' ? 'TRANSFERENCIA' : 'CRÉDITO',
-  cashReceived: paymentMethod === 'cash' && cashAmount !== null ? Number(cashAmount) : undefined,
-  change: paymentMethod === 'cash' && cashAmount !== null ? Number(cashAmount - grandTotal) : undefined,
-  seller: user?.fullName || 'N/A',
-};
+        ticketNumber: response.data.ticketNumber,
+        date: new Date().toLocaleString(),
+        customerName: selectedCustomer ? `${selectedCustomer.name} ${selectedCustomer.lastName || ''}` : 'Mostrador',
+        items: cart.map((item) => ({
+          name: item.name,
+          quantity: Number(item.quantity),
+          price: Number(item.price),
+          total: Number(item.price * item.quantity),
+        })),
+        subtotal: Number(total),
+        tax: Number(tax),
+        total: Number(grandTotal),
+        paymentMethod: paymentMethod === 'cash' ? 'EFECTIVO' : 
+                       paymentMethod === 'card' ? 'TARJETA' :
+                       paymentMethod === 'transfer' ? 'TRANSFERENCIA' : 'CRÉDITO',
+        cashReceived: paymentMethod === 'cash' && cashAmount !== null ? Number(cashAmount) : undefined,
+        change: paymentMethod === 'cash' && cashAmount !== null ? Number(cashAmount - grandTotal) : undefined,
+        seller: user?.fullName || 'N/A',
+      };
       
       setLastSaleData(ticketData);
       setShowTicketPreview(true);
@@ -228,22 +241,18 @@ const formatPrice = (price: number | string | undefined): string => {
     }
   };
 
-const handlePrintTicket = async () => {
-  if (lastSaleData) {
-    try {
-      // Mostrar loading
-      toast.loading('Enviando a impresora...', { id: 'print' });
-      
-      await PrintService.printTicket(lastSaleData);
-      
-      toast.success('Ticket impreso correctamente', { id: 'print' });
-      setShowTicketPreview(false);
-    } catch (error) {
-      console.error('Error al imprimir:', error);
-      toast.error('Error al imprimir. Verifica la impresora.', { id: 'print' });
+  const handlePrintTicket = async () => {
+    if (lastSaleData) {
+      try {
+        toast.loading('Enviando a impresora...', { id: 'print' });
+        await PrintService.printTicket(lastSaleData);
+        toast.success('Ticket impreso correctamente', { id: 'print' });
+        setShowTicketPreview(false);
+      } catch (error) {
+        toast.error('Error al imprimir. Verifica la impresora.', { id: 'print' });
+      }
     }
-  }
-};
+  };
 
   return (
     <div className="h-screen flex flex-col bg-gradient-to-br from-slate-50 to-slate-100">
@@ -263,9 +272,10 @@ const handlePrintTicket = async () => {
           </div>
 
           <div className="flex items-center gap-3">
+            <NotificationBell />
+            
             {user?.role !== "cajero" && (
               <>
-                <NotificationBell />
                 <button
                   onClick={() => window.location.href = "/dashboard"}
                   className="flex items-center gap-2 px-4 py-2 rounded-xl bg-cyan-100 text-cyan-700 hover:bg-cyan-200 transition-all duration-200"
@@ -300,20 +310,6 @@ const handlePrintTicket = async () => {
               <Banknote className="w-4 h-4" />
               <span className="text-sm font-medium hidden sm:inline">Caja</span>
             </button>
-            <button
-  onClick={async () => {
-    try {
-      await PrintService.printTest();
-      toast.success('Prueba enviada');
-    } catch (error) {
-      toast.error('Error en prueba');
-    }
-  }}
-  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gray-100 text-gray-700"
->
-  <Printer className="w-4 h-4" />
-  <span>Test</span>
-</button>
             <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100">
               <div className="w-8 h-8 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full flex items-center justify-center">
                 <span className="text-white text-sm font-bold">
@@ -361,13 +357,13 @@ const handlePrintTicket = async () => {
             />
           </div>
 
-          {/* Filtro de categorías */}
+          {/* Filtro de categorías con íconos */}
           {categories.length > 0 && (
             <div className="flex gap-2 overflow-x-auto pb-2">
               <button
-                onClick={() => setSelectedCategory("all")}
+                onClick={() => setSelectedCategory("")}
                 className={`px-4 py-2 rounded-xl whitespace-nowrap transition-all duration-200 ${
-                  selectedCategory === "all"
+                  !selectedCategory
                     ? "bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-md"
                     : "bg-white text-slate-700 hover:bg-slate-100 border border-slate-200"
                 }`}
@@ -376,15 +372,16 @@ const handlePrintTicket = async () => {
               </button>
               {categories.map((cat) => (
                 <button
-                  key={cat}
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`px-4 py-2 rounded-xl whitespace-nowrap transition-all duration-200 ${
-                    selectedCategory === cat
+                  key={cat.id}
+                  onClick={() => setSelectedCategory(cat.id)}
+                  className={`px-4 py-2 rounded-xl whitespace-nowrap transition-all duration-200 flex items-center gap-2 ${
+                    selectedCategory === cat.id
                       ? "bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-md"
                       : "bg-white text-slate-700 hover:bg-slate-100 border border-slate-200"
                   }`}
                 >
-                  {cat}
+                  <span className="text-lg">{cat.icon}</span>
+                  <span>{cat.name}</span>
                 </button>
               ))}
             </div>
@@ -393,45 +390,49 @@ const handlePrintTicket = async () => {
           {/* Grid de productos */}
           <div className="flex-1 overflow-auto">
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-              {filteredProducts.map((product) => (
-                <button
-                  key={product.id}
-                  onClick={() => {
-                    if (product.stock > 0) {
-                      addToCart({
-                        id: product.id,
-                        name: product.name,
-                        price: product.price,
-                        quantity: 1,
-                        stock: product.stock,
-                      });
-                      toast.success(`${product.name} agregado`);
-                    } else {
-                      toast.error("Producto sin stock");
-                    }
-                  }}
-                  disabled={product.stock === 0}
-                  className="group bg-white rounded-2xl p-4 text-left border border-slate-100 hover:shadow-xl transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <div className="bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl p-3 mb-3 group-hover:scale-110 transition-transform duration-300">
-                    <Package className="w-8 h-8 text-white mx-auto" />
-                  </div>
-                  <h3 className="font-semibold text-slate-800 text-sm mb-1 line-clamp-2">
-                    {product.name}
-                  </h3>
-                  <p className="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
-                    ${formatPrice(product.price)}
-                  </p>
-                  <p className="text-xs text-slate-500 mt-1">
-                    Stock: {product.stock}
-                    {product.category && (
-                      <span className="block text-indigo-500 mt-0.5">
-                        {product.category}
-                      </span>
+              {filteredProducts.map((product) => {
+                const category = categories.find(c => c.id === product.categoryId);
+                return (
+                  <button
+                    key={product.id}
+                    onClick={() => {
+                      if (product.stock > 0) {
+                        addToCart({
+                          id: product.id,
+                          name: product.name,
+                          price: product.price,
+                          quantity: 1,
+                          stock: product.stock,
+                        });
+                        toast.success(`${product.name} agregado`);
+                      } else {
+                        toast.error("Producto sin stock");
+                      }
+                    }}
+                    disabled={product.stock === 0}
+                    className="group bg-white rounded-2xl p-4 text-left border border-slate-100 hover:shadow-xl transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <div className="bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl p-3 mb-3 group-hover:scale-110 transition-transform duration-300">
+                      <Package className="w-8 h-8 text-white mx-auto" />
+                    </div>
+                    <h3 className="font-semibold text-slate-800 text-sm mb-1 line-clamp-2">
+                      {product.name}
+                    </h3>
+                    <p className="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                      ${formatPrice(product.price)}
+                    </p>
+                    {category && (
+                      <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
+                        <span>{category.icon}</span>
+                        <span>{category.name}</span>
+                      </p>
                     )}
-                  </p>
-                </button>
-              ))}
+                    <p className="text-xs text-slate-400 mt-1">
+                      Stock: {product.stock}
+                    </p>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -583,14 +584,12 @@ const handlePrintTicket = async () => {
               </div>
 
               <div className="space-y-5">
-                {/* Selector de Cliente */}
                 <CustomerSelector
                   onSelectCustomer={setSelectedCustomer}
                   selectedCustomer={selectedCustomer}
                   showCreditOption={paymentMethod === "credit"}
                 />
 
-                {/* Métodos de Pago */}
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-2">
                     Método de Pago
@@ -642,7 +641,6 @@ const handlePrintTicket = async () => {
                   </div>
                 </div>
 
-                {/* Información de crédito */}
                 {paymentMethod === "credit" && selectedCustomer && (
                   <div className="bg-amber-50 rounded-xl p-3 border border-amber-200">
                     <p className="text-sm text-amber-800">
@@ -655,7 +653,6 @@ const handlePrintTicket = async () => {
                   </div>
                 )}
 
-                {/* Monto en efectivo */}
                 {paymentMethod === "cash" && (
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-2">

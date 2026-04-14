@@ -12,6 +12,7 @@ import Dashboard from './pages/Dashboard';
 import SalesHistory from './pages/SalesHistory';
 import Customers from './pages/Customers';
 import Notifications from './pages/Notifications';
+import Categories from './pages/Categories';
 
 const ProtectedRoute = ({ children, allowedRoles }: { children: React.ReactNode; allowedRoles?: string[] }) => {
   const { token, user, isLoading } = useAuth();
@@ -79,6 +80,11 @@ function AppRoutes() {
       <Route path="/customers" element={
   <ProtectedRoute allowedRoles={['admin', 'gerente']}>
     <Customers />
+  </ProtectedRoute>
+} />
+<Route path="/categories" element={
+  <ProtectedRoute allowedRoles={['admin', 'gerente']}>
+    <Categories />
   </ProtectedRoute>
 } />
       <Route path="/" element={<Navigate to="/pos" />} />

@@ -8,7 +8,7 @@ import {
   X,
   Package,
   ArrowLeft,
-  Sparkles
+  Layers
 } from 'lucide-react';
 import api from '../services/api';
 import toast from 'react-hot-toast';
@@ -20,7 +20,13 @@ interface Product {
   price: number | string;
   cost: number | string;
   stock: number;
-  category: string;
+  categoryId: string;
+  category?: {
+    id: string;
+    name: string;
+    icon: string;
+    color: string;
+  };
   size?: string;
   color?: string;
   requiresExpiry: boolean;
@@ -28,6 +34,13 @@ interface Product {
   taxRate: number;
   description?: string;
   isActive: boolean;
+}
+
+interface Category {
+  id: string;
+  name: string;
+  icon: string;
+  color: string;
 }
 
 const formatPrice = (price: number | string | undefined): string => {
@@ -40,6 +53,7 @@ const AdminProducts = () => {
   const { user } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [search, setSearch] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -50,7 +64,7 @@ const AdminProducts = () => {
     price: '',
     cost: '',
     stock: '',
-    category: '',
+    categoryId: '',
     size: '',
     color: '',
     requiresExpiry: false,
@@ -61,6 +75,7 @@ const AdminProducts = () => {
 
   useEffect(() => {
     loadProducts();
+    loadCategories();
   }, []);
 
   useEffect(() => {
@@ -77,6 +92,15 @@ const AdminProducts = () => {
     }
   };
 
+  const loadCategories = async () => {
+    try {
+      const response = await api.get('/categories?isActive=true');
+      setCategories(response.data);
+    } catch (error) {
+      console.error('Error loading categories:', error);
+    }
+  };
+
   const filterProducts = () => {
     if (!search) {
       setFilteredProducts(products);
@@ -84,7 +108,7 @@ const AdminProducts = () => {
       const filtered = products.filter(p => 
         p.name.toLowerCase().includes(search.toLowerCase()) ||
         p.barcode?.includes(search) ||
-        p.category?.toLowerCase().includes(search.toLowerCase())
+        p.category?.name?.toLowerCase().includes(search.toLowerCase())
       );
       setFilteredProducts(filtered);
     }
@@ -99,7 +123,7 @@ const AdminProducts = () => {
         price: formatPrice(product.price),
         cost: formatPrice(product.cost),
         stock: product.stock.toString(),
-        category: product.category || '',
+        categoryId: product.categoryId || '',
         size: product.size || '',
         color: product.color || '',
         requiresExpiry: product.requiresExpiry,
@@ -115,7 +139,7 @@ const AdminProducts = () => {
         price: '',
         cost: '',
         stock: '',
-        category: '',
+        categoryId: '',
         size: '',
         color: '',
         requiresExpiry: false,
@@ -137,7 +161,7 @@ const AdminProducts = () => {
       price: parseFloat(formData.price),
       cost: parseFloat(formData.cost) || 0,
       stock: parseInt(formData.stock),
-      category: formData.category || null,
+      categoryId: formData.categoryId || null,
       size: formData.size || null,
       color: formData.color || null,
       requiresExpiry: formData.requiresExpiry,
@@ -176,11 +200,13 @@ const AdminProducts = () => {
     }
   };
 
-  const categories = [...new Set(products.map(p => p.category).filter(Boolean))];
+  const getCategoryInfo = (categoryId: string) => {
+    return categories.find(c => c.id === categoryId);
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
-      {/* Header Moderno */}
+      {/* Header */}
       <header className="bg-white/80 backdrop-blur-sm border-b border-slate-100 sticky top-0 z-10">
         <div className="flex justify-between items-center px-6 py-4">
           <div className="flex items-center gap-4">
@@ -202,6 +228,13 @@ const AdminProducts = () => {
             </div>
           </div>
           <div className="flex items-center gap-3">
+            <button
+              onClick={() => window.location.href = '/categories'}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-100 text-teal-700 hover:bg-teal-200 transition-all duration-200"
+            >
+              <Layers className="w-4 h-4" />
+              <span className="text-sm font-medium">Categorías</span>
+            </button>
             <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100">
               <div className="w-8 h-8 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full flex items-center justify-center">
                 <span className="text-white text-sm font-bold">
@@ -226,7 +259,7 @@ const AdminProducts = () => {
                 placeholder="Buscar por nombre, código de barras o categoría..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-12 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                className="w-full pl-12 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
               />
             </div>
             <button
@@ -269,66 +302,78 @@ const AdminProducts = () => {
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-slate-100">
-                {filteredProducts.map((product) => (
-                  <tr key={product.id} className="hover:bg-slate-50 transition-colors duration-200">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center">
-                          <Package className="w-5 h-5 text-white" />
-                        </div>
-                        <div>
-                          <div className="text-sm font-medium text-slate-900">
-                            {product.name}
+                {filteredProducts.map((product) => {
+                  const category = getCategoryInfo(product.categoryId);
+                  return (
+                    <tr key={product.id} className="hover:bg-slate-50 transition-colors duration-200">
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center">
+                            <Package className="w-5 h-5 text-white" />
                           </div>
-                          {product.size && (
-                            <div className="text-xs text-slate-500">
-                              Talla: {product.size} | Color: {product.color || 'N/A'}
+                          <div>
+                            <div className="text-sm font-medium text-slate-900">
+                              {product.name}
                             </div>
-                          )}
+                            {product.size && (
+                              <div className="text-xs text-slate-500">
+                                Talla: {product.size} | Color: {product.color || 'N/A'}
+                              </div>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
-                      {product.barcode || '—'}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className="px-2 py-1 bg-slate-100 rounded-lg text-xs text-slate-600">
-                        {product.category || 'Sin categoría'}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-right font-semibold text-indigo-600">
-                      ${formatPrice(product.price)}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-slate-600">
-                      ${formatPrice(product.cost)}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <span className={`px-2 py-1 rounded-lg text-xs font-medium ${
-                        product.stock <= 5 
-                          ? 'bg-red-100 text-red-700' 
-                          : product.stock <= 10 
-                          ? 'bg-yellow-100 text-yellow-700'
-                          : 'bg-emerald-100 text-emerald-700'
-                      }`}>
-                        {product.stock} unidades
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-right">
-                      <button
-                        onClick={() => handleOpenModal(product)}
-                        className="text-indigo-600 hover:text-indigo-700 mr-3 transition-colors"
-                      >
-                        <Pencil className="w-5 h-5" />
-                      </button>
-                      <button
-                        onClick={() => handleDelete(product)}
-                        className="text-red-500 hover:text-red-600 transition-colors"
-                      >
-                        <Trash2 className="w-5 h-5" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                       </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
+                        {product.barcode || '—'}
+                       </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        {category ? (
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm">{category.icon}</span>
+                            <span className="px-2 py-1 bg-slate-100 rounded-lg text-xs text-slate-600">
+                              {category.name}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="px-2 py-1 bg-slate-100 rounded-lg text-xs text-slate-400">
+                            Sin categoría
+                          </span>
+                        )}
+                       </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-right font-semibold text-indigo-600">
+                        ${formatPrice(product.price)}
+                       </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-slate-600">
+                        ${formatPrice(product.cost)}
+                       </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-center">
+                        <span className={`px-2 py-1 rounded-lg text-xs font-medium ${
+                          product.stock <= 5 
+                            ? 'bg-red-100 text-red-700' 
+                            : product.stock <= 10 
+                            ? 'bg-yellow-100 text-yellow-700'
+                            : 'bg-emerald-100 text-emerald-700'
+                        }`}>
+                          {product.stock} unidades
+                        </span>
+                       </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-right">
+                        <button
+                          onClick={() => handleOpenModal(product)}
+                          className="text-indigo-600 hover:text-indigo-700 mr-3 transition-colors"
+                        >
+                          <Pencil className="w-5 h-5" />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(product)}
+                          className="text-red-500 hover:text-red-600 transition-colors"
+                        >
+                          <Trash2 className="w-5 h-5" />
+                        </button>
+                       </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -342,7 +387,7 @@ const AdminProducts = () => {
         </div>
       </div>
 
-      {/* Modal de producto - Moderno */}
+      {/* Modal de producto */}
       {showModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full my-8 animate-in fade-in zoom-in duration-300">
@@ -372,7 +417,7 @@ const AdminProducts = () => {
                     required
                     value={formData.name}
                     onChange={(e) => setFormData({...formData, name: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
                   />
                 </div>
 
@@ -382,22 +427,24 @@ const AdminProducts = () => {
                     type="text"
                     value={formData.barcode}
                     onChange={(e) => setFormData({...formData, barcode: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
                   />
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-2">Categoría</label>
-                  <input
-                    type="text"
-                    list="categories"
-                    value={formData.category}
-                    onChange={(e) => setFormData({...formData, category: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
-                  />
-                  <datalist id="categories">
-                    {categories.map(cat => <option key={cat} value={cat} />)}
-                  </datalist>
+                  <select
+                    value={formData.categoryId}
+                    onChange={(e) => setFormData({...formData, categoryId: e.target.value})}
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
+                  >
+                    <option value="">Sin categoría</option>
+                    {categories.map(cat => (
+                      <option key={cat.id} value={cat.id}>
+                        {cat.icon} {cat.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div>
@@ -408,7 +455,7 @@ const AdminProducts = () => {
                     step="0.01"
                     value={formData.price}
                     onChange={(e) => setFormData({...formData, price: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
                   />
                 </div>
 
@@ -419,7 +466,7 @@ const AdminProducts = () => {
                     step="0.01"
                     value={formData.cost}
                     onChange={(e) => setFormData({...formData, cost: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
                   />
                 </div>
 
@@ -430,7 +477,7 @@ const AdminProducts = () => {
                     required
                     value={formData.stock}
                     onChange={(e) => setFormData({...formData, stock: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
                   />
                 </div>
 
@@ -441,7 +488,7 @@ const AdminProducts = () => {
                     placeholder="S, M, L, XL, 28, 30, 32..."
                     value={formData.size}
                     onChange={(e) => setFormData({...formData, size: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
                   />
                 </div>
 
@@ -452,7 +499,7 @@ const AdminProducts = () => {
                     placeholder="Rojo, Azul, Negro..."
                     value={formData.color}
                     onChange={(e) => setFormData({...formData, color: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
                   />
                 </div>
 
@@ -463,7 +510,7 @@ const AdminProducts = () => {
                     step="0.01"
                     value={formData.taxRate}
                     onChange={(e) => setFormData({...formData, taxRate: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
                   />
                 </div>
 
@@ -486,7 +533,7 @@ const AdminProducts = () => {
                       type="date"
                       value={formData.expiryDate}
                       onChange={(e) => setFormData({...formData, expiryDate: e.target.value})}
-                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
                     />
                   </div>
                 )}
@@ -497,7 +544,8 @@ const AdminProducts = () => {
                     rows={3}
                     value={formData.description}
                     onChange={(e) => setFormData({...formData, description: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
+                    placeholder="Descripción del producto..."
                   />
                 </div>
               </div>
