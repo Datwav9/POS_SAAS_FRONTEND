@@ -1,45 +1,53 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Banknote } from 'lucide-react';
 
-interface RequireOpenDrawerProps {
-  children: React.ReactNode;
-}
-
-const RequireOpenDrawer: React.FC<RequireOpenDrawerProps> = ({ children }) => {
-  const { hasOpenDrawer, user, isLoading } = useAuth();
+const RequireOpenDrawer = ({ children }: { children: React.ReactNode }) => {
+  const { user, isLoading, checkDrawerStatus, hasOpenDrawer } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [checking, setChecking] = useState(true);
+
+  // Si es Super Admin, no validar caja
+  if (user?.role === 'super_admin') {
+    return <>{children}</>;
+  }
 
   useEffect(() => {
-    if (!isLoading && user && !hasOpenDrawer) {
-      navigate('/cash-drawer');
-    }
-  }, [hasOpenDrawer, isLoading, user, navigate]);
+    const verifyDrawer = async () => {
+      if (!isLoading && user) {
+        await checkDrawerStatus();
+      }
+      setChecking(false);
+    };
+    
+    verifyDrawer();
+  }, [isLoading, user]);
 
-  if (isLoading) {
+  if (isLoading || checking) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Cargando...</p>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
+          <p className="text-slate-600">Verificando caja...</p>
         </div>
       </div>
     );
   }
 
-  if (!hasOpenDrawer && user) {
+  if (!hasOpenDrawer && user && location.pathname !== '/cash-drawer') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-100">
-        <div className="bg-white rounded-lg shadow-sm p-8 max-w-md text-center">
-          <Banknote className="h-16 w-16 text-yellow-500 mx-auto mb-4" />
-          <h2 className="text-xl font-bold mb-2">Caja no abierta</h2>
-          <p className="text-gray-600 mb-4">
-            Debes abrir la caja antes de comenzar a vender
-          </p>
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="bg-white rounded-2xl shadow-sm p-8 max-w-md text-center">
+          <div className="w-20 h-20 bg-amber-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <Banknote className="w-10 h-10 text-amber-600" />
+          </div>
+          <h2 className="text-xl font-bold text-slate-800 mb-2">Caja no abierta</h2>
+          <p className="text-slate-500 mb-6">Debes abrir la caja antes de comenzar a vender</p>
           <button
             onClick={() => navigate('/cash-drawer')}
-            className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700"
+            className="bg-gradient-to-r from-indigo-500 to-purple-600 text-white px-6 py-2.5 rounded-xl font-medium hover:shadow-lg transition"
           >
             Ir a apertura de caja
           </button>

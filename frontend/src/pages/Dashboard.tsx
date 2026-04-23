@@ -151,6 +151,14 @@ const Dashboard = () => {
                         <span>Gastos</span>
                     </button>
 
+                    <button
+                        onClick={() => window.location.href = '/company/users'}
+                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-100 text-indigo-700 hover:bg-indigo-200 transition"
+                    >
+                        <Users className="w-4 h-4" />
+                        <span>Usuarios</span>
+                    </button>
+
 
                     <div className="flex items-center gap-3">
                         {/* Date Range Selector */}

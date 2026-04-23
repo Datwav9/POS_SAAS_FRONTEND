@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { 
   Plus, 
@@ -51,6 +52,7 @@ const formatPrice = (price: number | string | undefined): string => {
 
 const AdminProducts = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [products, setProducts] = useState<Product[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -211,8 +213,8 @@ const AdminProducts = () => {
         <div className="flex justify-between items-center px-6 py-4">
           <div className="flex items-center gap-4">
             <button
-              onClick={() => window.location.href = '/pos'}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all duration-200"
+              onClick={() => navigate('/pos')}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
             >
               <ArrowLeft className="w-4 h-4" />
               <span className="text-sm font-medium">Volver al POS</span>
@@ -229,8 +231,8 @@ const AdminProducts = () => {
           </div>
           <div className="flex items-center gap-3">
             <button
-              onClick={() => window.location.href = '/categories'}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-100 text-teal-700 hover:bg-teal-200 transition-all duration-200"
+              onClick={() => navigate('/categories')}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-100 text-teal-700 hover:bg-teal-200 transition"
             >
               <Layers className="w-4 h-4" />
               <span className="text-sm font-medium">Categorías</span>
@@ -325,7 +327,7 @@ const AdminProducts = () => {
                        </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
                         {product.barcode || '—'}
-                       </td>
+                        </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         {category ? (
                           <div className="flex items-center gap-2">
@@ -339,13 +341,13 @@ const AdminProducts = () => {
                             Sin categoría
                           </span>
                         )}
-                       </td>
+                        </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-right font-semibold text-indigo-600">
                         ${formatPrice(product.price)}
-                       </td>
+                        </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-slate-600">
                         ${formatPrice(product.cost)}
-                       </td>
+                        </td>
                       <td className="px-6 py-4 whitespace-nowrap text-center">
                         <span className={`px-2 py-1 rounded-lg text-xs font-medium ${
                           product.stock <= 5 
@@ -356,7 +358,7 @@ const AdminProducts = () => {
                         }`}>
                           {product.stock} unidades
                         </span>
-                       </td>
+                        </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right">
                         <button
                           onClick={() => handleOpenModal(product)}
@@ -370,7 +372,7 @@ const AdminProducts = () => {
                         >
                           <Trash2 className="w-5 h-5" />
                         </button>
-                       </td>
+                        </td>
                     </tr>
                   );
                 })}

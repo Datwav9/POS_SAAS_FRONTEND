@@ -14,8 +14,10 @@ import {
   CreditCard,
   DollarSign,
   History,
-  Eye
+  Eye,
+  RefreshCw
 } from 'lucide-react';
+import InactiveCustomersModal from '../components/InactiveCustomersModal';
 import api from '../services/api';
 import toast from 'react-hot-toast';
 
@@ -46,6 +48,7 @@ const Customers = () => {
   const [search, setSearch] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
+  const [showInactiveModal, setShowInactiveModal] = useState(false); 
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -164,17 +167,17 @@ const Customers = () => {
     }
   };
 
-  const handleDelete = async (customer: Customer) => {
-    if (confirm(`¿Eliminar a ${customer.name} ${customer.lastName || ''}?`)) {
-      try {
-        await api.delete(`/customers/${customer.id}`);
-        toast.success('Cliente eliminado');
-        loadCustomers();
-      } catch (error) {
-        toast.error('Error al eliminar cliente');
-      }
+const handleDelete = async (customer: Customer) => {
+  if (confirm(`¿Eliminar permanentemente a ${customer.name} ${customer.lastName || ''}?`)) {
+    try {
+      await api.delete(`/customers/${customer.id}`);
+      toast.success('Cliente eliminado');
+      loadCustomers(); // Recargar la lista
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Error al eliminar cliente');
     }
-  };
+  }
+};
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('es-MX', {
@@ -208,6 +211,15 @@ const Customers = () => {
             </div>
           </div>
           <div className="flex items-center gap-3">
+            {user?.role === 'admin' && (
+              <button
+                onClick={() => setShowInactiveModal(true)}
+                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-100 text-amber-700 hover:bg-amber-200 transition"
+              >
+                <RefreshCw className="w-4 h-4" />
+                <span className="text-sm font-medium">Inactivos</span>
+              </button>
+            )}
             <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100">
               <div className="w-8 h-8 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full flex items-center justify-center">
                 <span className="text-white text-sm font-bold">
@@ -538,7 +550,15 @@ const Customers = () => {
             </div>
           </div>
         </div>
+
+        
       )}
+      {/* Modal de clientes inactivos */}
+      <InactiveCustomersModal
+        isOpen={showInactiveModal}
+        onClose={() => setShowInactiveModal(false)}
+        onRestore={loadCustomers}
+      />
     </div>
   );
 };
