@@ -14,12 +14,11 @@ import {
   CreditCard,
   DollarSign,
   History,
-  Eye,
-  RefreshCw
+  Eye
 } from 'lucide-react';
-import InactiveCustomersModal from '../components/InactiveCustomersModal';
 import api from '../services/api';
 import toast from 'react-hot-toast';
+import CreditPaymentModal from '../components/CreditPaymentModal';
 
 interface Customer {
   id: string;
@@ -41,6 +40,34 @@ interface Customer {
   };
 }
 
+interface PaymentHistory {
+  id: string;
+  amount: number;
+  paymentMethod: string;
+  reference: string;
+  notes: string;
+  paymentDate: string;
+  user: { fullName: string };
+}
+
+const formatCurrency = (value: number) => {
+  return new Intl.NumberFormat('es-MX', {
+    style: 'currency',
+    currency: 'MXN',
+    minimumFractionDigits: 2
+  }).format(value);
+};
+
+const formatDate = (date: string) => {
+  return new Date(date).toLocaleDateString('es-MX', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+};
+
 const Customers = () => {
   const { user } = useAuth();
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -48,7 +75,9 @@ const Customers = () => {
   const [search, setSearch] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
-  const [showInactiveModal, setShowInactiveModal] = useState(false); 
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [showPaymentHistory, setShowPaymentHistory] = useState(false);
+  const [paymentHistory, setPaymentHistory] = useState<PaymentHistory[]>([]);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -78,6 +107,16 @@ const Customers = () => {
       setFilteredCustomers(response.data);
     } catch (error) {
       toast.error('Error al cargar clientes');
+    }
+  };
+
+  const loadPaymentHistory = async (customerId: string) => {
+    try {
+      const response = await api.get(`/credit-payments/customer/${customerId}`);
+      setPaymentHistory(response.data);
+      setShowPaymentHistory(true);
+    } catch (error) {
+      toast.error('Error al cargar historial de pagos');
     }
   };
 
@@ -167,24 +206,16 @@ const Customers = () => {
     }
   };
 
-const handleDelete = async (customer: Customer) => {
-  if (confirm(`¿Eliminar permanentemente a ${customer.name} ${customer.lastName || ''}?`)) {
-    try {
-      await api.delete(`/customers/${customer.id}`);
-      toast.success('Cliente eliminado');
-      loadCustomers(); // Recargar la lista
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Error al eliminar cliente');
+  const handleDelete = async (customer: Customer) => {
+    if (confirm(`¿Eliminar a ${customer.name} ${customer.lastName || ''}?`)) {
+      try {
+        await api.delete(`/customers/${customer.id}`);
+        toast.success('Cliente eliminado');
+        loadCustomers();
+      } catch (error) {
+        toast.error('Error al eliminar cliente');
+      }
     }
-  }
-};
-
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('es-MX', {
-      style: 'currency',
-      currency: 'MXN',
-      minimumFractionDigits: 2
-    }).format(value);
   };
 
   return (
@@ -194,11 +225,11 @@ const handleDelete = async (customer: Customer) => {
         <div className="flex justify-between items-center px-6 py-4">
           <div className="flex items-center gap-4">
             <button
-              onClick={() => window.location.href = '/pos'}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all duration-200"
+              onClick={() => window.location.href = '/dashboard'}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span className="text-sm font-medium">Volver al POS</span>
+              <span className="text-sm font-medium">Volver</span>
             </button>
             <div className="bg-gradient-to-r from-indigo-500 to-purple-600 p-2 rounded-xl shadow-lg">
               <Users className="w-6 h-6 text-white" />
@@ -211,15 +242,13 @@ const handleDelete = async (customer: Customer) => {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            {user?.role === 'admin' && (
-              <button
-                onClick={() => setShowInactiveModal(true)}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-100 text-amber-700 hover:bg-amber-200 transition"
-              >
-                <RefreshCw className="w-4 h-4" />
-                <span className="text-sm font-medium">Inactivos</span>
-              </button>
-            )}
+            <button
+              onClick={() => handleOpenModal()}
+              className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl font-medium hover:shadow-lg transition"
+            >
+              <Plus className="w-5 h-5" />
+              <span>Nuevo Cliente</span>
+            </button>
             <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100">
               <div className="w-8 h-8 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full flex items-center justify-center">
                 <span className="text-white text-sm font-bold">
@@ -234,7 +263,7 @@ const handleDelete = async (customer: Customer) => {
 
       {/* Main Content */}
       <div className="p-6">
-        {/* Barra de herramientas */}
+        {/* Barra de búsqueda */}
         <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-4 mb-6">
           <div className="flex flex-col md:flex-row justify-between gap-4">
             <div className="flex-1 relative">
@@ -247,20 +276,13 @@ const handleDelete = async (customer: Customer) => {
                 className="w-full pl-12 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
-            <button
-              onClick={() => handleOpenModal()}
-              className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200"
-            >
-              <Plus className="w-5 h-5" />
-              <span>Nuevo Cliente</span>
-            </button>
           </div>
         </div>
 
         {/* Grid de clientes */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredCustomers.map((customer) => (
-            <div key={customer.id} className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden hover:shadow-md transition-all duration-300">
+            <div key={customer.id} className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden hover:shadow-md transition">
               <div className="bg-gradient-to-r from-indigo-500 to-purple-600 p-4 text-white">
                 <div className="flex justify-between items-start">
                   <div>
@@ -323,7 +345,7 @@ const handleDelete = async (customer: Customer) => {
                   className="w-full mt-2 py-2 bg-slate-100 text-slate-700 rounded-xl hover:bg-slate-200 transition flex items-center justify-center gap-2 text-sm font-medium"
                 >
                   <Eye className="w-4 h-4" />
-                  Ver historial
+                  Ver detalles
                 </button>
               </div>
             </div>
@@ -484,11 +506,51 @@ const handleDelete = async (customer: Customer) => {
                 onClick={() => setShowDetailModal(false)}
                 className="p-2 rounded-lg hover:bg-slate-100 transition"
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5 text-slate-500" />
               </button>
             </div>
 
             <div className="p-6 space-y-6">
+              {/* Botones de acción */}
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setShowPaymentModal(true)}
+                  className="flex-1 py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition flex items-center justify-center gap-2"
+                >
+                  <CreditCard className="w-4 h-4" />
+                  Pagar Crédito
+                </button>
+                <button
+                  onClick={() => loadPaymentHistory(selectedCustomer.id)}
+                  className="flex-1 py-2.5 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition flex items-center justify-center gap-2"
+                >
+                  <History className="w-4 h-4" />
+                  Historial de Pagos
+                </button>
+              </div>
+
+              {/* Información de crédito */}
+              <div className="bg-amber-50 rounded-xl p-4 border border-amber-100">
+                <div className="flex justify-between items-center mb-2">
+                  <span className="text-sm text-slate-600">Deuda actual:</span>
+                  <span className="text-xl font-bold text-amber-700">
+                    {formatCurrency(selectedCustomer.currentCredit)}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center mb-2">
+                  <span className="text-sm text-slate-600">Límite de crédito:</span>
+                  <span className="text-sm font-medium text-slate-800">
+                    {formatCurrency(selectedCustomer.creditLimit)}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-slate-600">Crédito disponible:</span>
+                  <span className="text-sm font-medium text-emerald-600">
+                    {formatCurrency(selectedCustomer.creditLimit - selectedCustomer.currentCredit)}
+                  </span>
+                </div>
+              </div>
+
               {/* Estadísticas */}
               <div className="grid grid-cols-3 gap-4">
                 <div className="bg-indigo-50 rounded-xl p-4 text-center">
@@ -550,15 +612,85 @@ const handleDelete = async (customer: Customer) => {
             </div>
           </div>
         </div>
-
-        
       )}
-      {/* Modal de clientes inactivos */}
-      <InactiveCustomersModal
-        isOpen={showInactiveModal}
-        onClose={() => setShowInactiveModal(false)}
-        onRestore={loadCustomers}
+
+      {/* Modal de pago de crédito */}
+      <CreditPaymentModal
+        isOpen={showPaymentModal}
+        onClose={() => setShowPaymentModal(false)}
+        customerId={selectedCustomer?.id || ''}
+        customerName={`${selectedCustomer?.name} ${selectedCustomer?.lastName || ''}`}
+        currentDebt={selectedCustomer?.currentCredit || 0}
+        onSuccess={() => {
+          loadCustomers();
+          if (selectedCustomer) {
+            handleViewDetails(selectedCustomer);
+          }
+        }}
       />
+
+      {/* Modal de historial de pagos */}
+      {showPaymentHistory && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[80vh] overflow-hidden">
+            <div className="flex justify-between items-center p-6 border-b border-slate-100">
+              <div>
+                <h2 className="text-xl font-bold text-slate-800">Historial de Pagos</h2>
+                <p className="text-sm text-slate-500 mt-1">
+                  {selectedCustomer?.name} {selectedCustomer?.lastName || ''}
+                </p>
+              </div>
+              <button
+                onClick={() => setShowPaymentHistory(false)}
+                className="p-2 rounded-lg hover:bg-slate-100 transition"
+              >
+                <X className="w-5 h-5 text-slate-500" />
+              </button>
+            </div>
+            
+            <div className="overflow-y-auto p-6">
+              {paymentHistory.length === 0 ? (
+                <div className="text-center py-12">
+                  <CreditCard className="w-16 h-16 text-slate-300 mx-auto mb-4" />
+                  <p className="text-slate-500">No hay pagos registrados</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {paymentHistory.map((payment) => (
+                    <div key={payment.id} className="bg-slate-50 rounded-xl p-4">
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <p className="font-medium text-slate-800">
+                            {payment.paymentMethod === 'cash' ? 'Efectivo' :
+                             payment.paymentMethod === 'card' ? 'Tarjeta' : 'Transferencia'}
+                          </p>
+                          <p className="text-xs text-slate-500 mt-1">
+                            {formatDate(payment.paymentDate)}
+                          </p>
+                          {payment.reference && (
+                            <p className="text-xs text-slate-400 mt-1">Ref: {payment.reference}</p>
+                          )}
+                          {payment.user && (
+                            <p className="text-xs text-slate-400 mt-1">Recibido por: {payment.user.fullName}</p>
+                          )}
+                        </div>
+                        <div className="text-right">
+                          <p className="text-lg font-bold text-emerald-600">
+                            {formatCurrency(payment.amount)}
+                          </p>
+                          {payment.notes && (
+                            <p className="text-xs text-slate-400 mt-1">{payment.notes}</p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

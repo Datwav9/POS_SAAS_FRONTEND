@@ -10,7 +10,8 @@ import {
   XCircle,
   Clock,
   TrendingUp,
-  AlertCircle
+  AlertCircle,
+  Loader2
 } from 'lucide-react';
 import api from '../services/api';
 import toast from 'react-hot-toast';
@@ -23,7 +24,15 @@ interface DrawerStats {
     cash: number;
     card: number;
     transfer: number;
+    credit: number;
   };
+  creditPayments?: {
+    total: number;
+    cash: number;
+    card: number;
+    transfer: number;
+  };
+  totalCashInDrawer?: number;
 }
 
 interface ActiveDrawer {
@@ -56,29 +65,24 @@ const CashDrawer = () => {
     checkActiveDrawer();
   }, []);
 
-const checkActiveDrawer = async () => {
-  setPageLoading(true);
-  try {
-    console.log('🔍 Verificando caja activa...');
-    const response = await api.get('/cash-drawer/active');
-    console.log('📦 Respuesta completa:', response.data);
-    
-    if (response.data && response.data.drawer) {
-      const drawerData = response.data.drawer;
-      const statsData = response.data.stats;
+  const checkActiveDrawer = async () => {
+    setPageLoading(true);
+    try {
+      const response = await api.get('/cash-drawer/active');
+      console.log('📦 Respuesta caja activa:', response.data);
       
-      console.log('✅ Caja encontrada:', drawerData);
-      console.log('📊 Estadísticas:', statsData);
-      
-      setActiveDrawer({
-        id: drawerData.id,
-        initialAmount: drawerData.initialAmount,
-        expectedAmount: drawerData.expectedAmount,
-        openedAt: drawerData.openedAt,
-        status: drawerData.status
-      });
-      
-      if (statsData) {
+      if (response.data && response.data.drawer) {
+        const drawerData = response.data.drawer;
+        const statsData = response.data.stats;
+        
+        setActiveDrawer({
+          id: drawerData.id,
+          initialAmount: formatNumber(drawerData.initialAmount),
+          expectedAmount: formatNumber(drawerData.expectedAmount),
+          openedAt: drawerData.openedAt,
+          status: drawerData.status
+        });
+        
         setStats({
           totalSales: statsData.totalSales || 0,
           totalRevenue: statsData.totalRevenue || 0,
@@ -86,28 +90,30 @@ const checkActiveDrawer = async () => {
           paymentsByMethod: {
             cash: statsData.paymentsByMethod?.cash || 0,
             card: statsData.paymentsByMethod?.card || 0,
-            transfer: statsData.paymentsByMethod?.transfer || 0
-          }
+            transfer: statsData.paymentsByMethod?.transfer || 0,
+            credit: statsData.paymentsByMethod?.credit || 0
+          },
+          creditPayments: statsData.creditPayments || { total: 0, cash: 0, card: 0, transfer: 0 },
+          totalCashInDrawer: statsData.totalCashInDrawer || 0
         });
-        setActualCashAmount(statsData.expectedAmount || 0);
+        
+        setActualCashAmount(statsData.totalCashInDrawer || 0);
+      } else {
+        setActiveDrawer(null);
+        setStats(null);
       }
-    } else {
-      console.log('ℹ️ No hay caja abierta');
-      setActiveDrawer(null);
-      setStats(null);
+    } catch (error: any) {
+      console.error('Error:', error);
+      if (error.response?.status === 404) {
+        setActiveDrawer(null);
+        setStats(null);
+      } else {
+        toast.error('Error al cargar información de caja');
+      }
+    } finally {
+      setPageLoading(false);
     }
-  } catch (error: any) {
-    console.error('❌ Error:', error);
-    if (error.response?.status === 404) {
-      setActiveDrawer(null);
-      setStats(null);
-    } else {
-      toast.error('Error al cargar información de caja');
-    }
-  } finally {
-    setPageLoading(false);
-  }
-};
+  };
 
   const handleOpenDrawer = async () => {
     if (initialAmount < 0) {
@@ -117,22 +123,11 @@ const checkActiveDrawer = async () => {
 
     setIsLoading(true);
     try {
-      console.log('📤 Abriendo caja con monto:', initialAmount);
-      const response = await api.post('/cash-drawer/open', { initialAmount });
-      console.log('✅ Respuesta apertura:', response.data);
-      
+      await api.post('/cash-drawer/open', { initialAmount });
       toast.success('Caja abierta exitosamente');
-      
-      // Esperar un momento y verificar el estado de la caja
-      setTimeout(async () => {
-        if (checkDrawerStatus) {
-          await checkDrawerStatus();
-        }
-        navigate('/pos');
-      }, 500);
-      
+      if (checkDrawerStatus) await checkDrawerStatus();
+      navigate('/pos');
     } catch (error: any) {
-      console.error('❌ Error al abrir caja:', error);
       toast.error(error.response?.data?.message || 'Error al abrir caja');
     } finally {
       setIsLoading(false);
@@ -147,13 +142,11 @@ const checkActiveDrawer = async () => {
 
     setIsLoading(true);
     try {
-      console.log('📤 Cerrando caja con monto real:', actualCashAmount);
       const response = await api.post('/cash-drawer/close', {
         actualAmount: actualCashAmount,
         notes: closingNotes
       });
       
-      console.log('✅ Respuesta cierre:', response.data);
       toast.success('Caja cerrada exitosamente');
       
       const report = response.data.report?.summary;
@@ -176,7 +169,6 @@ const checkActiveDrawer = async () => {
       }, 2000);
       
     } catch (error: any) {
-      console.error('❌ Error al cerrar caja:', error);
       toast.error(error.response?.data?.message || 'Error al cerrar caja');
     } finally {
       setIsLoading(false);
@@ -196,7 +188,7 @@ const checkActiveDrawer = async () => {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
+          <Loader2 className="w-12 h-12 text-indigo-500 animate-spin mx-auto mb-4" />
           <p className="text-slate-600">Cargando...</p>
         </div>
       </div>
@@ -272,7 +264,6 @@ const checkActiveDrawer = async () => {
                       placeholder="0.00"
                       step="0.01"
                       min="0"
-                      autoFocus
                     />
                   </div>
                 </div>
@@ -284,7 +275,7 @@ const checkActiveDrawer = async () => {
                 >
                   {isLoading ? (
                     <span className="flex items-center justify-center gap-2">
-                      <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      <Loader2 className="w-5 h-5 animate-spin" />
                       Abriendo...
                     </span>
                   ) : (
@@ -338,10 +329,10 @@ const checkActiveDrawer = async () => {
             <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
               <h3 className="text-lg font-semibold text-slate-800 mb-4">Resumen de Ventas</h3>
               
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
                 <div className="bg-emerald-50 rounded-xl p-4 border border-emerald-100">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm text-slate-600">Ventas en Efectivo</span>
+                    <span className="text-sm text-slate-600">Efectivo</span>
                     <Banknote className="w-5 h-5 text-emerald-600" />
                   </div>
                   <p className="text-2xl font-bold text-emerald-700">
@@ -351,7 +342,7 @@ const checkActiveDrawer = async () => {
                 
                 <div className="bg-blue-50 rounded-xl p-4 border border-blue-100">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm text-slate-600">Ventas con Tarjeta</span>
+                    <span className="text-sm text-slate-600">Tarjeta</span>
                     <DollarSign className="w-5 h-5 text-blue-600" />
                   </div>
                   <p className="text-2xl font-bold text-blue-700">
@@ -361,26 +352,71 @@ const checkActiveDrawer = async () => {
                 
                 <div className="bg-purple-50 rounded-xl p-4 border border-purple-100">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm text-slate-600">Transferencias</span>
+                    <span className="text-sm text-slate-600">Transferencia</span>
                     <BarChart3 className="w-5 h-5 text-purple-600" />
                   </div>
                   <p className="text-2xl font-bold text-purple-700">
                     {formatCurrency(stats?.paymentsByMethod?.transfer || 0)}
                   </p>
                 </div>
+
+                <div className="bg-amber-50 rounded-xl p-4 border border-amber-100">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-sm text-slate-600">Crédito</span>
+                    <TrendingUp className="w-5 h-5 text-amber-600" />
+                  </div>
+                  <p className="text-2xl font-bold text-amber-700">
+                    {formatCurrency(stats?.paymentsByMethod?.credit || 0)}
+                  </p>
+                </div>
               </div>
+
+              {/* Cobros de crédito (Abonos a clientes) */}
+              {stats?.creditPayments && (stats.creditPayments.total > 0 || stats.creditPayments.cash > 0) && (
+                <div className="bg-purple-50 rounded-xl p-5 border border-purple-200 mb-6">
+                  <h4 className="font-semibold text-purple-800 mb-3">Cobros de Crédito (Abonos a clientes)</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="bg-white rounded-xl p-3 border border-purple-100">
+                      <p className="text-sm text-slate-600">Total Abonado</p>
+                      <p className="text-xl font-bold text-purple-600">
+                        {formatCurrency(stats.creditPayments.total || 0)}
+                      </p>
+                      <p className="text-xs text-slate-500 mt-1">Suma de todos los pagos</p>
+                    </div>
+                    <div className="bg-white rounded-xl p-3 border border-emerald-100">
+                      <p className="text-sm text-slate-600">Abonos en Efectivo</p>
+                      <p className="text-xl font-bold text-emerald-600">
+                        {formatCurrency(stats.creditPayments.cash || 0)}
+                      </p>
+                      <p className="text-xs text-slate-500 mt-1">Dinero físico recibido</p>
+                    </div>
+                    <div className="bg-white rounded-xl p-3 border border-blue-100">
+                      <p className="text-sm text-slate-600">Abonos con Tarjeta/Transferencia</p>
+                      <p className="text-xl font-bold text-blue-600">
+                        {formatCurrency((stats.creditPayments.card || 0) + (stats.creditPayments.transfer || 0))}
+                      </p>
+                      <p className="text-xs text-slate-500 mt-1">Depósitos en cuenta</p>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               <div className="bg-amber-50 rounded-xl p-5 border border-amber-100">
                 <div className="flex justify-between items-center flex-wrap gap-3">
                   <div>
-                    <p className="font-semibold text-slate-800">Monto esperado en caja</p>
+                    <p className="font-semibold text-slate-800">Monto esperado en caja (Efectivo)</p>
                     <p className="text-sm text-slate-600 mt-1">
-                      Inicial + Ventas en efectivo
+                      Inicial + Ventas en efectivo + Abonos de crédito en efectivo
                     </p>
                   </div>
                   <div className="text-right">
                     <p className="text-3xl font-bold text-amber-700">
                       {formatCurrency(activeDrawer.expectedAmount)}
+                    </p>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Inicial: {formatCurrency(activeDrawer.initialAmount)} + 
+                      Ventas: {formatCurrency(stats?.paymentsByMethod?.cash || 0)} + 
+                      Abonos: {formatCurrency(stats?.creditPayments?.cash || 0)}
                     </p>
                   </div>
                 </div>
@@ -414,11 +450,32 @@ const checkActiveDrawer = async () => {
               </div>
               
               <div className="space-y-4">
+                {/* Desglose de efectivo */}
                 <div className="bg-amber-50 p-4 rounded-xl border border-amber-100">
-                  <p className="text-sm text-slate-600 mb-2">Según el sistema:</p>
-                  <p className="text-xl font-bold text-amber-700">
-                    Debería haber: {formatCurrency(activeDrawer?.expectedAmount || 0)} en efectivo
-                  </p>
+                  <h4 className="font-semibold text-amber-800 mb-2">Desglose de efectivo</h4>
+                  <div className="space-y-2">
+                    <div className="flex justify-between">
+                      <span className="text-sm">Monto inicial en caja:</span>
+                      <span className="font-medium">{formatCurrency(activeDrawer?.initialAmount || 0)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sm">Ventas en efectivo:</span>
+                      <span className="font-medium">{formatCurrency(stats?.paymentsByMethod?.cash || 0)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sm">Abonos de crédito en efectivo:</span>
+                      <span className="font-medium text-purple-600">{formatCurrency(stats?.creditPayments?.cash || 0)}</span>
+                    </div>
+                    <div className="border-t pt-2 mt-2">
+                      <div className="flex justify-between font-bold">
+                        <span>Total esperado en efectivo:</span>
+                        <span className="text-emerald-600">{formatCurrency(stats?.totalCashInDrawer || 0)}</span>
+                      </div>
+                      <p className="text-xs text-slate-500 mt-1">
+                        Inicial + Ventas efectivo + Abonos crédito efectivo
+                      </p>
+                    </div>
+                  </div>
                 </div>
 
                 <div>
@@ -440,24 +497,29 @@ const checkActiveDrawer = async () => {
                   </div>
                   {actualCashAmount > 0 && (
                     <div className={`mt-3 p-3 rounded-xl ${
-                      actualCashAmount === activeDrawer?.expectedAmount ? 'bg-emerald-50 border border-emerald-200' : 
-                      actualCashAmount > (activeDrawer?.expectedAmount || 0) ? 'bg-amber-50 border border-amber-200' : 
+                      actualCashAmount === (stats?.totalCashInDrawer || 0) ? 'bg-emerald-50 border border-emerald-200' : 
+                      actualCashAmount > (stats?.totalCashInDrawer || 0) ? 'bg-amber-50 border border-amber-200' : 
                       'bg-red-50 border border-red-200'
                     }`}>
                       <div className="flex items-center justify-between">
                         <span className="text-sm font-medium">
-                          {actualCashAmount === activeDrawer?.expectedAmount && '✅ Monto exacto'}
-                          {actualCashAmount > (activeDrawer?.expectedAmount || 0) && '⚠️ Sobrante en caja'}
-                          {actualCashAmount < (activeDrawer?.expectedAmount || 0) && '❌ Faltante en caja'}
+                          {actualCashAmount === (stats?.totalCashInDrawer || 0) && '✅ Monto exacto'}
+                          {actualCashAmount > (stats?.totalCashInDrawer || 0) && '⚠️ Sobrante en caja'}
+                          {actualCashAmount < (stats?.totalCashInDrawer || 0) && '❌ Faltante en caja'}
                         </span>
                         <span className={`text-xl font-bold ${
-                          actualCashAmount === activeDrawer?.expectedAmount ? 'text-emerald-700' : 
-                          actualCashAmount > (activeDrawer?.expectedAmount || 0) ? 'text-amber-700' : 
+                          actualCashAmount === (stats?.totalCashInDrawer || 0) ? 'text-emerald-700' : 
+                          actualCashAmount > (stats?.totalCashInDrawer || 0) ? 'text-amber-700' : 
                           'text-red-700'
                         }`}>
-                          {formatCurrency(Math.abs(actualCashAmount - (activeDrawer?.expectedAmount || 0)))}
+                          {formatCurrency(Math.abs(actualCashAmount - (stats?.totalCashInDrawer || 0)))}
                         </span>
                       </div>
+                      {actualCashAmount < (stats?.totalCashInDrawer || 0) && (
+                        <p className="text-xs text-red-600 mt-2">
+                          ⚠️ POSIBLE ROBO O ERROR! Verifica el conteo.
+                        </p>
+                      )}
                     </div>
                   )}
                 </div>
@@ -479,7 +541,7 @@ const checkActiveDrawer = async () => {
                   <button
                     onClick={() => {
                       setShowCloseModal(false);
-                      setActualCashAmount(activeDrawer?.expectedAmount || 0);
+                      setActualCashAmount(stats?.totalCashInDrawer || 0);
                       setClosingNotes('');
                     }}
                     className="flex-1 py-3 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition"
@@ -493,7 +555,7 @@ const checkActiveDrawer = async () => {
                   >
                     {isLoading ? (
                       <span className="flex items-center justify-center gap-2">
-                        <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        <Loader2 className="w-5 h-5 animate-spin" />
                         Cerrando...
                       </span>
                     ) : (

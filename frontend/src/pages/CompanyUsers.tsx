@@ -3,7 +3,6 @@ import { useAuth } from '../contexts/AuthContext';
 import { 
   Plus, 
   Pencil, 
-  Trash2, 
   Search,
   X,
   Users,
@@ -12,7 +11,9 @@ import {
   User,
   Shield,
   CheckCircle,
-  XCircle
+  XCircle,
+  Trash2,
+  RefreshCw
 } from 'lucide-react';
 import api from '../services/api';
 import toast from 'react-hot-toast';
@@ -34,6 +35,7 @@ const CompanyUsers = () => {
   const [showModal, setShowModal] = useState(false);
   const [editingUser, setEditingUser] = useState<CompanyUser | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [showInactive, setShowInactive] = useState(false);
   const [formData, setFormData] = useState({
     email: '',
     fullName: '',
@@ -44,7 +46,7 @@ const CompanyUsers = () => {
 
   useEffect(() => {
     loadUsers();
-  }, []);
+  }, [showInactive]);
 
   useEffect(() => {
     filterUsers();
@@ -52,7 +54,9 @@ const CompanyUsers = () => {
 
   const loadUsers = async () => {
     try {
-      const response = await api.get('/company/users');
+      const params = new URLSearchParams();
+      if (showInactive) params.append('includeInactive', 'true');
+      const response = await api.get(`/company/users?${params.toString()}`);
       setUsers(response.data);
       setFilteredUsers(response.data);
     } catch (error) {
@@ -142,8 +146,8 @@ const CompanyUsers = () => {
         await api.patch(`/company/users/${userData.id}/toggle-status`);
         toast.success(`Usuario ${action}do`);
         loadUsers();
-      } catch (error) {
-        toast.error('Error al cambiar estado');
+      } catch (error: any) {
+        toast.error(error.response?.data?.message || 'Error al cambiar estado');
       }
     }
   };
@@ -192,12 +196,24 @@ const CompanyUsers = () => {
           </div>
           <div className="flex items-center gap-3">
             <button
-              onClick={() => handleOpenModal()}
-              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl hover:shadow-lg transition"
+              onClick={() => setShowInactive(!showInactive)}
+              className={`px-3 py-2 rounded-xl text-sm font-medium transition ${
+                showInactive 
+                  ? 'bg-amber-100 text-amber-700' 
+                  : 'bg-slate-100 text-slate-600'
+              }`}
             >
-              <Plus className="w-5 h-5" />
-              <span>Nuevo Usuario</span>
+              {showInactive ? '📋 Mostrando inactivos' : '👥 Solo activos'}
             </button>
+            {user?.role === 'admin' && (
+              <button
+                onClick={() => handleOpenModal()}
+                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl hover:shadow-lg transition"
+              >
+                <Plus className="w-5 h-5" />
+                <span>Nuevo Usuario</span>
+              </button>
+            )}
             <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100">
               <div className="w-8 h-8 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full flex items-center justify-center">
                 <span className="text-white text-sm font-bold">
@@ -258,39 +274,67 @@ const CompanyUsers = () => {
                           <Mail className="w-4 h-4 text-slate-400" />
                           {userData.email}
                         </div>
-                       </td>
+                        </td>
                       <td className="px-6 py-4">
                         <span className={`px-2 py-1 rounded-lg text-xs font-medium ${roleBadge.color}`}>
                           {roleBadge.label}
                         </span>
-                       </td>
+                        </td>
                       <td className="px-6 py-4 text-center">
-                        <button
-                          onClick={() => handleToggleStatus(userData)}
-                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium transition ${
-                            userData.isActive 
-                              ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' 
-                              : 'bg-red-100 text-red-700 hover:bg-red-200'
-                          }`}
-                        >
-                          {userData.isActive ? (
-                            <><CheckCircle className="w-3 h-3" /> Activo</>
-                          ) : (
-                            <><XCircle className="w-3 h-3" /> Inactivo</>
-                          )}
-                        </button>
+                        {userData.isActive ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700">
+                            <CheckCircle className="w-3 h-3" />
+                            Activo
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700">
+                            <XCircle className="w-3 h-3" />
+                            Inactivo
+                          </span>
+                        )}
                         </td>
                       <td className="px-6 py-4 text-sm text-slate-500">{formatDate(userData.createdAt)}</td>
                       <td className="px-6 py-4 text-right">
-                        <button
-                          onClick={() => handleOpenModal(userData)}
-                          className="text-indigo-600 hover:text-indigo-700 mr-3"
-                          title="Editar"
-                        >
-                          <Pencil className="w-5 h-5" />
-                        </button>
-                      </td>
-                    </tr>
+                        {/* Solo admin puede editar, desactivar/activar */}
+                        {user?.role === 'admin' && (
+                          <>
+                            <button
+                              onClick={() => handleOpenModal(userData)}
+                              className="text-indigo-600 hover:text-indigo-700 mr-3"
+                              title="Editar"
+                            >
+                              <Pencil className="w-5 h-5" />
+                            </button>
+                            {userData.isActive ? (
+                              <button
+                                onClick={() => handleToggleStatus(userData)}
+                                className="text-red-600 hover:text-red-700"
+                                title="Desactivar"
+                              >
+                                <Trash2 className="w-5 h-5" />
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => handleToggleStatus(userData)}
+                                className="text-emerald-600 hover:text-emerald-700"
+                                title="Restaurar"
+                              >
+                                <RefreshCw className="w-5 h-5" />
+                              </button>
+                            )}
+                          </>
+                        )}
+                        {user?.role === 'gerente' && userData.role === 'cajero' && (
+                          <button
+                            onClick={() => handleOpenModal(userData)}
+                            className="text-indigo-600 hover:text-indigo-700"
+                            title="Editar"
+                          >
+                            <Pencil className="w-5 h-5" />
+                          </button>
+                        )}
+                        </td>
+                     </tr>
                   );
                 })}
               </tbody>
@@ -384,8 +428,8 @@ const CompanyUsers = () => {
                   onChange={(e) => setFormData({...formData, role: e.target.value})}
                   className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 >
-                  <option value="admin">Administrador</option>
-                  <option value="gerente">Gerente</option>
+                  {user?.role === 'admin' && <option value="admin">Administrador</option>}
+                  {user?.role === 'admin' && <option value="gerente">Gerente</option>}
                   <option value="cajero">Cajero</option>
                 </select>
               </div>

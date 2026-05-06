@@ -65,18 +65,20 @@ const Dashboard = () => {
         loadDashboardData();
     }, [dateRange]);
 
-    const loadDashboardData = async () => {
-        setIsLoading(true);
-        try {
-            const response = await api.get('/dashboard/stats', { params: { range: dateRange } });
-            setData(response.data);
-        } catch (error) {
-            toast.error('Error al cargar datos del dashboard');
-            console.error(error);
-        } finally {
-            setIsLoading(false);
-        }
-    };
+const loadDashboardData = async () => {
+  setIsLoading(true);
+  try {
+    const response = await api.get('/dashboard/stats', { params: { range: dateRange } });
+    console.log('📊 Datos completos del dashboard:', response.data);
+    console.log('📊 salesByMethod:', response.data.salesByMethod);
+    setData(response.data);
+  } catch (error) {
+    toast.error('Error al cargar datos del dashboard');
+    console.error('Error al cargar datos del dashboard:', error);
+  } finally {
+    setIsLoading(false);
+  }
+};
 
     const formatCurrency = (value: number) => {
         return new Intl.NumberFormat('es-MX', {
@@ -291,27 +293,34 @@ const Dashboard = () => {
                     {/* Sales by Method Pie Chart */}
                     <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-5">
                         <h3 className="font-semibold text-slate-800 mb-4">Ventas por método de pago</h3>
-                        <ResponsiveContainer width="100%" height={300}>
-                            <PieChart>
-                                <Pie
-                                    data={data?.salesByMethod || []}
-                                    cx="50%"
-                                    cy="50%"
-                                    innerRadius={60}
-                                    outerRadius={90}
-                                    paddingAngle={5}
-                                    dataKey="value"
-                                    label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                                    labelLine={false}
-                                >
-                                    {(data?.salesByMethod || []).map((entry, index) => (
-                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                                    ))}
-                                </Pie>
-                                <Tooltip formatter={(value: number) => formatCurrency(value)} />
-                                <Legend />
-                            </PieChart>
-                        </ResponsiveContainer>
+                        {data?.salesByMethod && data.salesByMethod.length > 0 ? (
+                            <ResponsiveContainer width="100%" height={300}>
+                                <PieChart>
+                                    <Pie
+                                        data={data.salesByMethod}
+                                        cx="50%"
+                                        cy="50%"
+                                        innerRadius={60}
+                                        outerRadius={90}
+                                        paddingAngle={5}
+                                        dataKey="value"
+                                        nameKey="method"
+                                        label={({ method, percent }) => `${method} ${(percent * 100).toFixed(0)}%`}
+                                        labelLine={false}
+                                    >
+                                        {data.salesByMethod.map((entry, index) => (
+                                            <Cell key={`cell-${index}`} fill={entry.color} />
+                                        ))}
+                                    </Pie>
+                                    <Tooltip formatter={(value: number) => formatCurrency(value)} />
+                                    <Legend />
+                                </PieChart>
+                            </ResponsiveContainer>
+                        ) : (
+                            <div className="flex items-center justify-center h-[300px] text-slate-500">
+                                No hay datos de ventas
+                            </div>
+                        )}
                     </div>
                 </div>
 
