@@ -12,6 +12,8 @@
   "dependencies": {
     "@headlessui/react": "^2.2.3",
     "@heroicons/react": "^2.0.18",
+    "@stripe/react-stripe-js": "^6.3.0",
+    "@stripe/stripe-js": "^9.4.0",
     "axios": "^1.8.4",
     "date-fns": "^4.1.0",
     "esc-pos-encoder": "^3.0.0",

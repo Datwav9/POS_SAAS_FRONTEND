@@ -34,7 +34,7 @@ const LandingPage = () => {
 
   const plans = [
     {
-      name: 'Básico',
+      name: 'nonZero Start',
       price: '$299',
       period: 'mes',
       description: 'Perfecto para negocios pequeños',
@@ -47,11 +47,10 @@ const LandingPage = () => {
         'Actualizaciones incluidas'
       ],
       cta: 'Comenzar prueba',
-      popular: false,
-      color: 'from-slate-500 to-slate-600'
+      popular: false
     },
     {
-      name: 'Profesional',
+      name: 'nonZero Pro',
       price: '$599',
       period: 'mes',
       description: 'Ideal para negocios en crecimiento',
@@ -65,11 +64,10 @@ const LandingPage = () => {
         'Ventas a crédito'
       ],
       cta: 'Comenzar prueba',
-      popular: true,
-      color: 'from-indigo-500 to-purple-600'
+      popular: true
     },
     {
-      name: 'Empresarial',
+      name: 'nonZero Enterprise',
       price: '$999',
       period: 'mes',
       description: 'Para grandes operaciones',
@@ -84,8 +82,7 @@ const LandingPage = () => {
         'Backup automático'
       ],
       cta: 'Contactar ventas',
-      popular: false,
-      color: 'from-amber-500 to-orange-600'
+      popular: false
     }
   ];
 
@@ -156,51 +153,52 @@ const LandingPage = () => {
     {
       name: 'María González',
       role: 'Dueña de Tienda de Ropa',
-      content: 'El sistema ha transformado por completo la gestión de mi negocio. Ahora puedo ver mis ventas en tiempo real y controlar el inventario fácilmente.',
+      content: 'nonZero ha transformado por completo la gestión de mi negocio. El control de crédito a clientes es increíble.',
       rating: 5
     },
     {
       name: 'Carlos Rodríguez',
       role: 'Administrador de Abarrotes',
-      content: 'Excelente herramienta, muy intuitiva y con todas las funcionalidades que necesitaba. El soporte es excelente.',
+      content: 'La mejor inversión que he hecho. El soporte de Voidsoft es excelente y el sistema nunca falla.',
       rating: 5
     },
     {
       name: 'Ana Martínez',
       role: 'Gerente de Electrónicos',
-      content: 'La mejor inversión que he hecho para mi negocio. Los reportes me han ayudado a tomar mejores decisiones.',
+      content: 'Los reportes avanzados me han ayudado a tomar mejores decisiones. 100% recomendado.',
       rating: 5
     }
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100">
+    <div className="min-h-screen bg-white">
       {/* Header / Navigation */}
-      <nav className={`fixed top-0 w-full z-50 transition-all duration-300 ${scrolled ? 'bg-white/95 backdrop-blur-sm shadow-sm' : 'bg-white/80 backdrop-blur-sm'}`}>
+      <nav className={`fixed top-0 w-full z-50 transition-all duration-300 ${scrolled ? 'bg-white/95 backdrop-blur-sm shadow-sm' : 'bg-white'}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
-              <div className="bg-gradient-to-r from-indigo-500 to-purple-600 p-1.5 rounded-lg shadow-md">
-                <ShoppingCart className="w-6 h-6 text-white" />
+              <div className="bg-[#47FFC3] p-1.5 rounded-lg shadow-md">
+                <ShoppingCart className="w-6 h-6 text-black" />
               </div>
-              <span className="ml-2 text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
-                POS System
-              </span>
+              <div className="ml-2">
+                <span className="text-xl font-bold text-black">nonZero</span>
+                <span className="text-xs text-gray-400 block -mt-1">by Voidsoft</span>
+              </div>
             </div>
             
             {/* Desktop menu */}
             <div className="hidden md:flex items-center space-x-8">
-              <a href="#features" className="text-slate-600 hover:text-slate-900 transition">Características</a>
-              <a href="#pricing" className="text-slate-600 hover:text-slate-900 transition">Precios</a>
-              <a href="#testimonials" className="text-slate-600 hover:text-slate-900 transition">Testimonios</a>
-              <a href="/login" className="text-slate-600 hover:text-slate-900 transition">Iniciar sesión</a>
-              <a href="/register" className="px-5 py-2 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl hover:shadow-lg transition-all duration-200 hover:scale-105">
-                Prueba gratis
+              <a href="#features" className="text-gray-600 hover:text-black transition">Características</a>
+              <a href="#pricing" className="text-gray-600 hover:text-black transition">Precios</a>
+              <a href="#testimonials" className="text-gray-600 hover:text-black transition">Testimonios</a>
+              <a href="/login" className="text-gray-600 hover:text-black transition">Iniciar sesión</a>
+              <a href="/register" className="px-5 py-2 bg-[#47FFC3] text-black rounded-xl hover:shadow-lg transition-all duration-200 hover:scale-105 font-medium">
+                Probar nonZero
               </a>
             </div>
             
             {/* Mobile menu button */}
-            <button className="md:hidden p-2 rounded-lg hover:bg-slate-100" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+            <button className="md:hidden p-2 rounded-lg hover:bg-gray-100" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
           </div>
@@ -208,83 +206,81 @@ const LandingPage = () => {
         
         {/* Mobile menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden bg-white border-b border-slate-100 shadow-lg">
+          <div className="md:hidden bg-white border-b border-gray-100 shadow-lg">
             <div className="px-4 py-3 space-y-2">
-              <a href="#features" className="block py-2 text-slate-600 hover:text-slate-900">Características</a>
-              <a href="#pricing" className="block py-2 text-slate-600 hover:text-slate-900">Precios</a>
-              <a href="#testimonials" className="block py-2 text-slate-600 hover:text-slate-900">Testimonios</a>
-              <a href="/login" className="block py-2 text-slate-600 hover:text-slate-900">Iniciar sesión</a>
-              <a href="/register" className="block py-2 text-center text-white bg-gradient-to-r from-indigo-500 to-purple-600 rounded-xl">Prueba gratis</a>
+              <a href="#features" className="block py-2 text-gray-600 hover:text-black">Características</a>
+              <a href="#pricing" className="block py-2 text-gray-600 hover:text-black">Precios</a>
+              <a href="#testimonials" className="block py-2 text-gray-600 hover:text-black">Testimonios</a>
+              <a href="/login" className="block py-2 text-gray-600 hover:text-black">Iniciar sesión</a>
+              <a href="/register" className="block py-2 text-center bg-[#47FFC3] text-black rounded-xl font-medium">Probar nonZero</a>
             </div>
           </div>
         )}
       </nav>
 
       {/* Hero Section */}
-      <section className="pt-32 pb-20 px-4">
+      <section className="pt-32 pb-20 px-4 bg-white">
         <div className="max-w-7xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 bg-indigo-50 rounded-full px-4 py-1.5 mb-6">
-            <Zap className="w-4 h-4 text-indigo-600" />
-            <span className="text-sm font-medium text-indigo-600">El POS más moderno del mercado</span>
+          <div className="inline-flex items-center gap-2 bg-gray-100 rounded-full px-4 py-1.5 mb-6">
+            <Zap className="w-4 h-4 text-[#47FFC3]" />
+            <span className="text-sm font-medium text-gray-700">Por Voidsoft</span>
           </div>
-          <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold text-slate-900 mb-6 leading-tight">
+          <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold text-black mb-6 leading-tight">
             Gestiona tu negocio
             <br />
-            <span className="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
-              de forma inteligente
-            </span>
+            con <span className="text-[#47FFC3]">nonZero POS</span>
           </h1>
-          <p className="text-xl text-slate-600 max-w-2xl mx-auto mb-10">
+          <p className="text-xl text-gray-600 max-w-2xl mx-auto mb-10">
             El sistema de punto de venta todo en uno que necesitas para crecer. 
-            Fácil, rápido, seguro y desde cualquier lugar.
+            Fácil, rápido, seguro y desde cualquier lugar. Desarrollado por Voidsoft.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <a href="/register" className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl font-semibold hover:shadow-lg transition-all duration-200 hover:scale-105">
-              Comenzar prueba gratis <ArrowRight className="w-5 h-5" />
+            <a href="/register" className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#47FFC3] text-black rounded-xl font-semibold hover:shadow-lg transition-all duration-200 hover:scale-105">
+              Probar nonZero gratis <ArrowRight className="w-5 h-5" />
             </a>
-            <a href="#features" className="inline-flex items-center justify-center px-6 py-3 border-2 border-slate-200 rounded-xl font-semibold hover:bg-slate-50 transition-all duration-200">
+            <a href="#features" className="inline-flex items-center justify-center px-6 py-3 border-2 border-gray-200 rounded-xl font-semibold hover:bg-gray-50 transition-all duration-200">
               Ver características
             </a>
           </div>
           
           {/* Stats */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-16 pt-8 border-t border-slate-200">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-16 pt-8 border-t border-gray-200">
             <div>
-              <p className="text-3xl font-bold text-slate-900">+500</p>
-              <p className="text-slate-600">Negocios confían en nosotros</p>
+              <p className="text-3xl font-bold text-black">+500</p>
+              <p className="text-gray-600">Negocios confían en nosotros</p>
             </div>
             <div>
-              <p className="text-3xl font-bold text-slate-900">+10k</p>
-              <p className="text-slate-600">Ventas procesadas</p>
+              <p className="text-3xl font-bold text-black">+50k</p>
+              <p className="text-gray-600">Ventas procesadas</p>
             </div>
             <div>
-              <p className="text-3xl font-bold text-slate-900">24/7</p>
-              <p className="text-slate-600">Soporte dedicado</p>
+              <p className="text-3xl font-bold text-black">24/7</p>
+              <p className="text-gray-600">Soporte dedicado</p>
             </div>
           </div>
         </div>
       </section>
 
       {/* Features Section */}
-      <section id="features" className="py-20 bg-white">
+      <section id="features" className="py-20 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4">
+            <h2 className="text-3xl md:text-4xl font-bold text-black mb-4">
               Todo lo que necesitas en un solo lugar
             </h2>
-            <p className="text-lg text-slate-600 max-w-2xl mx-auto">
-              Funcionalidades diseñadas para ayudar a tu negocio a crecer y ser más eficiente
+            <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+              nonZero POS incluye todas las herramientas que tu negocio necesita para crecer
             </p>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {features.map((feature, index) => (
-              <div key={index} className="group bg-slate-50 rounded-2xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-                <div className="w-12 h-12 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center mb-4 text-white shadow-md group-hover:scale-110 transition-transform">
+              <div key={index} className="group bg-white rounded-2xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1 border border-gray-100">
+                <div className="w-12 h-12 bg-[#47FFC3] rounded-xl flex items-center justify-center mb-4 text-black shadow-md group-hover:scale-110 transition-transform">
                   {feature.icon}
                 </div>
-                <h3 className="text-xl font-semibold text-slate-800 mb-2">{feature.title}</h3>
-                <p className="text-slate-500 leading-relaxed">{feature.description}</p>
+                <h3 className="text-xl font-semibold text-black mb-2">{feature.title}</h3>
+                <p className="text-gray-500 leading-relaxed">{feature.description}</p>
               </div>
             ))}
           </div>
@@ -292,47 +288,47 @@ const LandingPage = () => {
       </section>
 
       {/* Pricing Section */}
-      <section id="pricing" className="py-20">
+      <section id="pricing" className="py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4">
-              Planes diseñados para ti
+            <h2 className="text-3xl md:text-4xl font-bold text-black mb-4">
+              Planes nonZero
             </h2>
-            <p className="text-lg text-slate-600 max-w-2xl mx-auto">
+            <p className="text-lg text-gray-600 max-w-2xl mx-auto">
               Elige el plan que mejor se adapte a tu negocio. Todos incluyen 30 días de prueba sin compromiso.
             </p>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {plans.map((plan, index) => (
-              <div key={index} className={`relative bg-white rounded-2xl shadow-lg border-2 ${plan.popular ? 'border-indigo-200 shadow-xl' : 'border-slate-100'} p-6 hover:shadow-2xl transition-all duration-300`}>
+              <div key={index} className={`relative bg-white rounded-2xl shadow-lg border-2 ${plan.popular ? 'border-[#47FFC3] shadow-xl' : 'border-gray-100'} p-6 hover:shadow-2xl transition-all duration-300`}>
                 {plan.popular && (
                   <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
-                    <span className="bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-xs font-semibold px-3 py-1 rounded-full shadow-md">
+                    <span className="bg-[#47FFC3] text-black text-xs font-semibold px-3 py-1 rounded-full shadow-md">
                       Más popular
                     </span>
                   </div>
                 )}
                 <div className="text-center mb-6">
-                  <h3 className="text-xl font-semibold text-slate-800">{plan.name}</h3>
+                  <h3 className="text-xl font-semibold text-black">{plan.name}</h3>
                   <div className="mt-4">
-                    <span className="text-4xl font-bold text-slate-900">{plan.price}</span>
-                    <span className="text-slate-500">/{plan.period}</span>
+                    <span className="text-4xl font-bold text-black">{plan.price}</span>
+                    <span className="text-gray-500">/{plan.period}</span>
                   </div>
-                  <p className="text-sm text-slate-500 mt-2">{plan.description}</p>
+                  <p className="text-sm text-gray-500 mt-2">{plan.description}</p>
                 </div>
                 
                 <ul className="space-y-3 mb-6">
                   {plan.features.map((feature, idx) => (
-                    <li key={idx} className="flex items-center gap-2 text-sm text-slate-600">
-                      <CheckCircle className="w-4 h-4 text-emerald-500 flex-shrink-0" />
+                    <li key={idx} className="flex items-center gap-2 text-sm text-gray-600">
+                      <CheckCircle className="w-4 h-4 text-[#47FFC3] flex-shrink-0" />
                       {feature}
                     </li>
                   ))}
                 </ul>
                 
-                <a href={plan.name === 'Empresarial' ? '/contact' : '/register'} 
-                   className={`block text-center py-3 rounded-xl font-semibold transition-all duration-200 ${plan.popular ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white hover:shadow-lg hover:scale-105' : 'border-2 border-slate-200 text-slate-700 hover:bg-slate-50'}`}>
+                <a href={plan.name === 'nonZero Enterprise' ? '/contact' : '/register'} 
+                   className={`block text-center py-3 rounded-xl font-semibold transition-all duration-200 ${plan.popular ? 'bg-[#47FFC3] text-black hover:shadow-lg hover:scale-105' : 'border-2 border-gray-200 text-gray-700 hover:bg-gray-50'}`}>
                   {plan.cta}
                 </a>
               </div>
@@ -342,29 +338,29 @@ const LandingPage = () => {
       </section>
 
       {/* Testimonials Section */}
-      <section id="testimonials" className="py-20 bg-white">
+      <section id="testimonials" className="py-20 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4">
+            <h2 className="text-3xl md:text-4xl font-bold text-black mb-4">
               Lo que dicen nuestros clientes
             </h2>
-            <p className="text-lg text-slate-600 max-w-2xl mx-auto">
-              No confíes solo en nuestra palabra, conoce las experiencias de quienes ya usan nuestro sistema
+            <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+              No confíes solo en nuestra palabra, conoce las experiencias de quienes ya usan nonZero
             </p>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="grid grid-cos-1 md:grid-cols-3 gap-8">
             {testimonials.map((testimonial, index) => (
-              <div key={index} className="bg-slate-50 rounded-2xl p-6 hover:shadow-lg transition-all duration-300">
+              <div key={index} className="bg-white rounded-2xl p-6 hover:shadow-lg transition-all duration-300 border border-gray-100">
                 <div className="flex gap-1 mb-4">
                   {[...Array(testimonial.rating)].map((_, i) => (
-                    <Star key={i} className="w-5 h-5 fill-amber-400 text-amber-400" />
+                    <Star key={i} className="w-5 h-5 fill-[#47FFC3] text-[#47FFC3]" />
                   ))}
                 </div>
-                <p className="text-slate-600 mb-4 italic">"{testimonial.content}"</p>
+                <p className="text-gray-600 mb-4 italic">"{testimonial.content}"</p>
                 <div>
-                  <p className="font-semibold text-slate-800">{testimonial.name}</p>
-                  <p className="text-sm text-slate-500">{testimonial.role}</p>
+                  <p className="font-semibold text-black">{testimonial.name}</p>
+                  <p className="text-sm text-gray-500">{testimonial.role}</p>
                 </div>
               </div>
             ))}
@@ -373,17 +369,17 @@ const LandingPage = () => {
       </section>
 
       {/* CTA Section */}
-      <section className="py-20 bg-gradient-to-r from-indigo-600 to-purple-600">
+      <section className="py-20 bg-black">
         <div className="max-w-4xl mx-auto text-center px-4">
           <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
             ¿Listo para llevar tu negocio al siguiente nivel?
           </h2>
-          <p className="text-lg text-indigo-100 mb-8">
-            Únete a cientos de negocios que ya confían en nosotros
+          <p className="text-lg text-gray-400 mb-8">
+            Únete a cientos de negocios que ya confían en nonZero POS by Voidsoft
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <a href="/register" className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-white text-indigo-600 rounded-xl font-semibold hover:shadow-lg transition-all duration-200 hover:scale-105">
-              Comenzar prueba gratis <ArrowRight className="w-5 h-5" />
+            <a href="/register" className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#47FFC3] text-black rounded-xl font-semibold hover:shadow-lg transition-all duration-200 hover:scale-105">
+              Probar nonZero gratis <ArrowRight className="w-5 h-5" />
             </a>
             <a href="#features" className="inline-flex items-center justify-center px-6 py-3 border-2 border-white text-white rounded-xl font-semibold hover:bg-white/10 transition-all duration-200">
               Conocer más
@@ -393,49 +389,52 @@ const LandingPage = () => {
       </section>
 
       {/* Footer */}
-      <footer className="bg-slate-900 text-white py-12">
+      <footer className="bg-black text-white py-12 border-t border-gray-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
             <div>
               <div className="flex items-center mb-4">
-                <div className="bg-gradient-to-r from-indigo-500 to-purple-600 p-1.5 rounded-lg">
-                  <ShoppingCart className="w-5 h-5 text-white" />
+                <div className="bg-[#47FFC3] p-1.5 rounded-lg">
+                  <ShoppingCart className="w-5 h-5 text-black" />
                 </div>
-                <span className="ml-2 font-bold text-white">POS System</span>
+                <div className="ml-2">
+                  <span className="font-bold text-white">nonZero</span>
+                  <span className="text-xs text-gray-500 block -mt-1">by Voidsoft</span>
+                </div>
               </div>
-              <p className="text-sm text-slate-400">El sistema de punto de venta más completo para tu negocio.</p>
+              <p className="text-sm text-gray-500">El sistema de punto de venta más completo desarrollado por Voidsoft.</p>
             </div>
             
             <div>
               <h4 className="font-semibold text-white mb-3">Producto</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
-                <li><a href="#features" className="hover:text-white transition">Características</a></li>
-                <li><a href="#pricing" className="hover:text-white transition">Precios</a></li>
-                <li><a href="/register" className="hover:text-white transition">Prueba gratis</a></li>
+              <ul className="space-y-2 text-sm text-gray-500">
+                <li><a href="#features" className="hover:text-[#47FFC3] transition">Características</a></li>
+                <li><a href="#pricing" className="hover:text-[#47FFC3] transition">Precios</a></li>
+                <li><a href="/register" className="hover:text-[#47FFC3] transition">Probar nonZero</a></li>
               </ul>
             </div>
             
             <div>
               <h4 className="font-semibold text-white mb-3">Soporte</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
-                <li><a href="#" className="hover:text-white transition">Centro de ayuda</a></li>
-                <li><a href="#" className="hover:text-white transition">Contacto</a></li>
-                <li><a href="#" className="hover:text-white transition">Documentación</a></li>
+              <ul className="space-y-2 text-sm text-gray-500">
+                <li><a href="#" className="hover:text-[#47FFC3] transition">Centro de ayuda</a></li>
+                <li><a href="#" className="hover:text-[#47FFC3] transition">Contacto</a></li>
+                <li><a href="#" className="hover:text-[#47FFC3] transition">Documentación</a></li>
               </ul>
             </div>
             
             <div>
-              <h4 className="font-semibold text-white mb-3">Legal</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
-                <li><a href="#" className="hover:text-white transition">Términos de servicio</a></li>
-                <li><a href="#" className="hover:text-white transition">Política de privacidad</a></li>
-                <li><a href="#" className="hover:text-white transition">Aviso de privacidad</a></li>
+              <h4 className="font-semibold text-white mb-3">Voidsoft</h4>
+              <ul className="space-y-2 text-sm text-gray-500">
+                <li><a href="#" className="hover:text-[#47FFC3] transition">Acerca de</a></li>
+                <li><a href="#" className="hover:text-[#47FFC3] transition">Blog</a></li>
+                <li><a href="#" className="hover:text-[#47FFC3] transition">Carreras</a></li>
               </ul>
             </div>
           </div>
           
-          <div className="border-t border-slate-800 mt-8 pt-8 text-center text-sm text-slate-400">
-            <p>&copy; 2024 POS System. Todos los derechos reservados.</p>
+          <div className="border-t border-gray-800 mt-8 pt-8 text-center text-sm text-gray-500">
+            <p>&copy; 2024 nonZero POS. Desarrollado por Voidsoft. Todos los derechos reservados.</p>
           </div>
         </div>
       </footer>
