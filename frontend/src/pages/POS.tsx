@@ -300,6 +300,14 @@ const POS = () => {
                   <Users className="w-4 h-4" />
                   <span className="text-sm font-medium hidden sm:inline">Clientes</span>
                 </button>
+                <button
+                  onClick={() => window.location.href = "/payments"}
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-100 text-teal-700 hover:bg-teal-200 transition-all duration-200"
+                  title="Pagos a Crédito"
+                >
+                  <CreditCard className="w-4 h-4" />
+                  <span className="text-sm font-medium hidden sm:inline">Pagos</span>
+                </button>
               </>
             )}
             <button

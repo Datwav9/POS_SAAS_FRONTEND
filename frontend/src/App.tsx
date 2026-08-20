@@ -17,6 +17,7 @@ import AdvancedReports from './pages/AdvancedReports';
 import Suppliers from './pages/Suppliers';
 import Purchases from './pages/Purchases';
 import Expenses from './pages/Expenses';
+import Payments from './pages/Payments';
 
 const ProtectedRoute = ({ children, allowedRoles }: { children: React.ReactNode; allowedRoles?: string[] }) => {
   const { token, user, isLoading } = useAuth();
@@ -109,6 +110,12 @@ function AppRoutes() {
 <Route path="/expenses" element={
   <ProtectedRoute allowedRoles={['admin', 'gerente']}>
     <Expenses />
+  </ProtectedRoute>
+} />
+
+<Route path="/payments" element={
+  <ProtectedRoute allowedRoles={['admin', 'gerente']}>
+    <Payments />
   </ProtectedRoute>
 } />
 

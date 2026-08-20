@@ -14,10 +14,12 @@ import {
   CreditCard,
   DollarSign,
   History,
-  Eye
+  Eye,
+  CreditCardIcon
 } from 'lucide-react';
 import api from '../services/api';
 import toast from 'react-hot-toast';
+import CustomerCreditModal from '../components/CustomerCreditModal';
 
 interface Customer {
   id: string;
@@ -46,6 +48,8 @@ const Customers = () => {
   const [search, setSearch] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
+  const [showCreditModal, setShowCreditModal] = useState(false);
+  const [selectedCustomerForCredit, setSelectedCustomerForCredit] = useState<string | null>(null);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -313,6 +317,16 @@ const Customers = () => {
                   <Eye className="w-4 h-4" />
                   Ver historial
                 </button>
+                <button
+                  onClick={() => {
+                    setSelectedCustomerForCredit(customer.id);
+                    setShowCreditModal(true);
+                  }}
+                  className="w-full mt-2 py-2 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-xl hover:shadow-lg transition flex items-center justify-center gap-2 text-sm font-medium"
+                >
+                  <CreditCardIcon className="w-4 h-4" />
+                  Pagos a Crédito
+                </button>
               </div>
             </div>
           ))}
@@ -539,6 +553,17 @@ const Customers = () => {
           </div>
         </div>
       )}
+
+      {/* Modal de crédito del cliente */}
+      <CustomerCreditModal 
+        customerId={selectedCustomerForCredit || ''} 
+        isOpen={showCreditModal} 
+        onClose={() => {
+          setShowCreditModal(false);
+          setSelectedCustomerForCredit(null);
+          loadCustomers(); // Recargar para actualizar créditos
+        }}
+      />
     </div>
   );
 };
