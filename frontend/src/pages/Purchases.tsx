@@ -62,6 +62,7 @@ const Purchases = () => {
   const [filteredPurchases, setFilteredPurchases] = useState<Purchase[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [supplierProducts, setSupplierProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [selectedPurchase, setSelectedPurchase] = useState<Purchase | null>(null);
@@ -117,6 +118,16 @@ const Purchases = () => {
     }
   };
 
+  const loadSupplierProducts = async (supplierId: string) => {
+    try {
+      const response = await api.get(`/purchases/supplier/${supplierId}/products`);
+      setSupplierProducts(response.data);
+    } catch (error) {
+      console.error('Error al cargar productos del proveedor:', error);
+      setSupplierProducts([]);
+    }
+  };
+
   const filterPurchases = () => {
     if (!search) {
       setFilteredPurchases(purchases);
@@ -144,7 +155,7 @@ const Purchases = () => {
       return;
     }
 
-    const product = products.find(p => p.id === currentItem.productId);
+    const product = supplierProducts.find(p => p.id === currentItem.productId);
     if (!product) return;
 
     const subtotal = currentItem.quantity * currentItem.unitCost;
@@ -473,7 +484,14 @@ const Purchases = () => {
                   <select
                     required
                     value={formData.supplierId}
-                    onChange={(e) => setFormData({...formData, supplierId: e.target.value})}
+                    onChange={(e) => {
+                      const supplierId = e.target.value;
+                      setFormData({...formData, supplierId});
+                      setCurrentItem({...currentItem, productId: ''});
+                      if (supplierId) {
+                        loadSupplierProducts(supplierId);
+                      }
+                    }}
                     className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   >
                     <option value="">Seleccione un proveedor</option>
@@ -504,10 +522,13 @@ const Purchases = () => {
                     <select
                       value={currentItem.productId}
                       onChange={(e) => setCurrentItem({...currentItem, productId: e.target.value})}
-                      className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      disabled={!formData.supplierId}
+                      className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-slate-100 disabled:text-slate-500"
                     >
-                      <option value="">Seleccione un producto</option>
-                      {products.map(p => (
+                      <option value="">
+                        {!formData.supplierId ? 'Seleccione proveedor primero' : 'Seleccione un producto'}
+                      </option>
+                      {(formData.supplierId ? supplierProducts : []).map(p => (
                         <option key={p.id} value={p.id}>{p.name}</option>
                       ))}
                     </select>

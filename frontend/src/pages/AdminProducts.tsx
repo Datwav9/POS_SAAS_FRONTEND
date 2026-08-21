@@ -27,6 +27,7 @@ interface Product {
     icon: string;
     color: string;
   };
+  suppliers?: Supplier[];
   size?: string;
   color?: string;
   requiresExpiry: boolean;
@@ -43,6 +44,11 @@ interface Category {
   color: string;
 }
 
+interface Supplier {
+  id: string;
+  name: string;
+}
+
 const formatPrice = (price: number | string | undefined): string => {
   if (price === undefined || price === null) return '0.00';
   const num = typeof price === 'string' ? parseFloat(price) : price;
@@ -54,6 +60,7 @@ const AdminProducts = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [search, setSearch] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -65,6 +72,7 @@ const AdminProducts = () => {
     cost: '',
     stock: '',
     categoryId: '',
+    supplierIds: [] as string[],
     size: '',
     color: '',
     requiresExpiry: false,
@@ -76,6 +84,7 @@ const AdminProducts = () => {
   useEffect(() => {
     loadProducts();
     loadCategories();
+    loadSuppliers();
   }, []);
 
   useEffect(() => {
@@ -98,6 +107,15 @@ const AdminProducts = () => {
       setCategories(response.data);
     } catch (error) {
       console.error('Error loading categories:', error);
+    }
+  };
+
+  const loadSuppliers = async () => {
+    try {
+      const response = await api.get('/suppliers?isActive=true');
+      setSuppliers(response.data);
+    } catch (error) {
+      console.error('Error loading suppliers:', error);
     }
   };
 
@@ -124,6 +142,7 @@ const AdminProducts = () => {
         cost: formatPrice(product.cost),
         stock: product.stock.toString(),
         categoryId: product.categoryId || '',
+        supplierIds: product.suppliers?.map(s => s.id) || [],
         size: product.size || '',
         color: product.color || '',
         requiresExpiry: product.requiresExpiry,
@@ -140,6 +159,7 @@ const AdminProducts = () => {
         cost: '',
         stock: '',
         categoryId: '',
+        supplierIds: [],
         size: '',
         color: '',
         requiresExpiry: false,
@@ -162,6 +182,7 @@ const AdminProducts = () => {
       cost: parseFloat(formData.cost) || 0,
       stock: parseInt(formData.stock),
       categoryId: formData.categoryId || null,
+      supplierIds: formData.supplierIds,
       size: formData.size || null,
       color: formData.color || null,
       requiresExpiry: formData.requiresExpiry,
@@ -445,6 +466,26 @@ const AdminProducts = () => {
                       </option>
                     ))}
                   </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Proveedores</label>
+                  <select
+                    multiple
+                    value={formData.supplierIds}
+                    onChange={(e) => {
+                      const selected = Array.from(e.target.selectedOptions, option => option.value);
+                      setFormData({...formData, supplierIds: selected});
+                    }}
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200 min-h-[100px]"
+                  >
+                    {suppliers.map(supp => (
+                      <option key={supp.id} value={supp.id}>
+                        {supp.name}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-xs text-slate-500 mt-1">Usa Ctrl+Click para seleccionar múltiples proveedores</p>
                 </div>
 
                 <div>
