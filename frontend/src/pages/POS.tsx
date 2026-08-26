@@ -16,7 +16,8 @@ import {
   Users,
   LayoutDashboard,
   User,
-  Printer
+  Printer,
+  Pencil
 } from "lucide-react";
 import api from "../services/api";
 import toast from "react-hot-toast";
@@ -64,6 +65,7 @@ const POS = () => {
     addToCart,
     removeFromCart,
     updateQuantity,
+    updatePrice,
     clearCart,
     getTotal,
   } = useCart();
@@ -78,6 +80,8 @@ const POS = () => {
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [showTicketPreview, setShowTicketPreview] = useState(false);
   const [lastSaleData, setLastSaleData] = useState<any>(null);
+  const [editingItemId, setEditingItemId] = useState<string | null>(null);
+  const [editingPrice, setEditingPrice] = useState<string>("");
 
   useEffect(() => {
     loadProducts();
@@ -291,6 +295,14 @@ const POS = () => {
                 >
                   <Settings className="w-4 h-4" />
                   <span className="text-sm font-medium hidden sm:inline">Admin</span>
+                </button>
+                <button
+                  onClick={() => window.location.href = "/ticket-config"}
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-orange-100 text-orange-700 hover:bg-orange-200 transition-all duration-200"
+                  title="Configurar Tickets"
+                >
+                  <Settings className="w-4 h-4" />
+                  <span className="text-sm font-medium hidden sm:inline">Tickets</span>
                 </button>
                 <button
                   onClick={() => window.location.href = "/customers"}
@@ -512,12 +524,24 @@ const POS = () => {
                           <Plus className="w-4 h-4 text-slate-600" />
                         </button>
                       </div>
-                      <button
-                        onClick={() => removeFromCart(item.id)}
-                        className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 transition-all duration-200"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => {
+                            setEditingItemId(item.id);
+                            setEditingPrice(item.price.toString());
+                          }}
+                          className="p-1.5 rounded-lg text-blue-500 hover:bg-blue-50 transition-all duration-200"
+                          title="Editar precio"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => removeFromCart(item.id)}
+                          className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 transition-all duration-200"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))
@@ -764,6 +788,75 @@ const POS = () => {
           onPrint={handlePrintTicket}
           onClose={() => setShowTicketPreview(false)}
         />
+      )}
+
+      {/* Modal Editar Precio */}
+      {editingItemId && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full animate-in fade-in zoom-in duration-300">
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-6">
+                <h3 className="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                  Editar Precio
+                </h3>
+                <button
+                  onClick={() => setEditingItemId(null)}
+                  className="p-2 rounded-lg hover:bg-slate-100 transition-all duration-200"
+                >
+                  <X className="w-5 h-5 text-slate-500" />
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">
+                    Nuevo Precio
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-500 font-medium">
+                      $
+                    </span>
+                    <input
+                      type="number"
+                      value={editingPrice}
+                      onChange={(e) => setEditingPrice(e.target.value)}
+                      onFocus={(e) => e.target.select()}
+                      placeholder="0.00"
+                      step="0.01"
+                      min="0"
+                      className="w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                      autoFocus
+                    />
+                  </div>
+                </div>
+
+                <div className="flex gap-3 pt-4 border-t border-slate-100">
+                  <button
+                    onClick={() => setEditingItemId(null)}
+                    className="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition-all duration-200"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    onClick={() => {
+                      const newPrice = parseFloat(editingPrice);
+                      if (!isNaN(newPrice) && newPrice >= 0) {
+                        updatePrice(editingItemId, newPrice);
+                        toast.success('Precio actualizado');
+                        setEditingItemId(null);
+                      } else {
+                        toast.error('Ingresa un precio válido');
+                      }
+                    }}
+                    className="flex-1 px-4 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200"
+                  >
+                    Guardar
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

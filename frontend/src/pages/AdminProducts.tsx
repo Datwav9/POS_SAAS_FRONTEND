@@ -8,7 +8,9 @@ import {
   X,
   Package,
   ArrowLeft,
-  Layers
+  Layers,
+  Barcode,
+  Download
 } from 'lucide-react';
 import api from '../services/api';
 import toast from 'react-hot-toast';
@@ -28,8 +30,8 @@ interface Product {
     color: string;
   };
   suppliers?: Supplier[];
-  size?: string;
-  color?: string;
+  partNumber?: string;
+  brand?: string;
   requiresExpiry: boolean;
   expiryDate?: string;
   taxRate: number;
@@ -65,6 +67,9 @@ const AdminProducts = () => {
   const [showModal, setShowModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [showBarcodeModal, setShowBarcodeModal] = useState(false);
+  const [generatedBarcode, setGeneratedBarcode] = useState<string>('');
+  const [isGeneratingBarcode, setIsGeneratingBarcode] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     barcode: '',
@@ -73,8 +78,8 @@ const AdminProducts = () => {
     stock: '',
     categoryId: '',
     supplierIds: [] as string[],
-    size: '',
-    color: '',
+    partNumber: '',
+    brand: '',
     requiresExpiry: false,
     expiryDate: '',
     taxRate: '16',
@@ -143,8 +148,8 @@ const AdminProducts = () => {
         stock: product.stock.toString(),
         categoryId: product.categoryId || '',
         supplierIds: product.suppliers?.map(s => s.id) || [],
-        size: product.size || '',
-        color: product.color || '',
+        partNumber: product.partNumber || '',
+        brand: product.brand || '',
         requiresExpiry: product.requiresExpiry,
         expiryDate: product.expiryDate ? product.expiryDate.split('T')[0] : '',
         taxRate: product.taxRate.toString(),
@@ -160,8 +165,8 @@ const AdminProducts = () => {
         stock: '',
         categoryId: '',
         supplierIds: [],
-        size: '',
-        color: '',
+        partNumber: '',
+        brand: '',
         requiresExpiry: false,
         expiryDate: '',
         taxRate: '16',
@@ -183,8 +188,8 @@ const AdminProducts = () => {
       stock: parseInt(formData.stock),
       categoryId: formData.categoryId || null,
       supplierIds: formData.supplierIds,
-      size: formData.size || null,
-      color: formData.color || null,
+      partNumber: formData.partNumber || null,
+      brand: formData.brand || null,
       requiresExpiry: formData.requiresExpiry,
       expiryDate: formData.requiresExpiry ? formData.expiryDate : null,
       taxRate: parseFloat(formData.taxRate),
@@ -219,6 +224,108 @@ const AdminProducts = () => {
         toast.error('Error al eliminar producto');
       }
     }
+  };
+
+  const handleGenerateBarcode = async () => {
+    if (!editingProduct) return;
+
+    setIsGeneratingBarcode(true);
+    try {
+      const response = await api.patch(`/products/${editingProduct.id}/barcode/generate`);
+      const newBarcode = response.data.product.barcode;
+      setGeneratedBarcode(newBarcode);
+      setFormData({ ...formData, barcode: newBarcode });
+      setEditingProduct(response.data.product);
+      setShowBarcodeModal(true);
+
+      // Renderizar el código de barras en el modal
+      setTimeout(() => {
+        import('jsbarcode').then(({ default: JsBarcode }) => {
+          const barcodeElement = document.getElementById('barcode-svg');
+          if (barcodeElement) {
+            JsBarcode(barcodeElement, newBarcode, {
+              format: 'CODE128',
+              width: 2,
+              height: 100,
+              displayValue: false
+            });
+          }
+        });
+      }, 100);
+
+      // Recargar la tabla de productos
+      await loadProducts();
+      toast.success('Código de barras generado correctamente');
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Error al generar código de barras');
+    } finally {
+      setIsGeneratingBarcode(false);
+    }
+  };
+
+  const handleDownloadBarcode = () => {
+    if (!generatedBarcode) return;
+
+    import('jsbarcode').then(({ default: JsBarcode }) => {
+      const canvas = document.createElement('canvas');
+      
+      JsBarcode(canvas, generatedBarcode, {
+        format: 'CODE128',
+        width: 2,
+        height: 100,
+        displayValue: true,
+        fontSize: 16
+      });
+
+      const link = document.createElement('a');
+      link.href = canvas.toDataURL('image/png');
+      link.download = `barcode-${generatedBarcode}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      toast.success('Código de barras descargado');
+    });
+  };
+
+  const handlePrintBarcode = () => {
+    if (!generatedBarcode) return;
+
+    import('jsbarcode').then(({ default: JsBarcode }) => {
+      const printWindow = window.open('', '', 'height=400,width=600');
+      if (!printWindow) return;
+
+      const canvas = document.createElement('canvas');
+      JsBarcode(canvas, generatedBarcode, {
+        format: 'CODE128',
+        width: 3,
+        height: 150,
+        displayValue: true,
+        fontSize: 20
+      });
+
+      const imgData = canvas.toDataURL('image/png');
+      const productName = editingProduct?.name || 'Producto';
+      const content = `
+        <html>
+          <head><title>Imprimir Código de Barras</title></head>
+          <body style="text-align: center; padding: 20px; font-family: Arial;">
+            <h2>Etiqueta de Producto</h2>
+            <p style="font-size: 16px; margin: 20px 0;"><strong>${productName}</strong></p>
+            <img src="${imgData}" style="max-width: 100%; height: auto;">
+            <p style="margin-top: 20px; font-size: 14px; color: #666;">
+              Código: ${generatedBarcode}
+            </p>
+          </body>
+        </html>
+      `;
+      
+      printWindow.document.write(content);
+      printWindow.document.close();
+      printWindow.print();
+      
+      toast.success('Enviado a impresora');
+    });
   };
 
   const getCategoryInfo = (categoryId: string) => {
@@ -336,9 +443,11 @@ const AdminProducts = () => {
                             <div className="text-sm font-medium text-slate-900">
                               {product.name}
                             </div>
-                            {product.size && (
+                            {(product.partNumber || product.brand) && (
                               <div className="text-xs text-slate-500">
-                                Talla: {product.size} | Color: {product.color || 'N/A'}
+                                {product.partNumber && `Parte: ${product.partNumber}`}
+                                {product.partNumber && product.brand && ' | '}
+                                {product.brand && `Marca: ${product.brand}`}
                               </div>
                             )}
                           </div>
@@ -442,17 +551,31 @@ const AdminProducts = () => {
                   />
                 </div>
 
-                <div>
+                <div className="md:col-span-2">
                   <label className="block text-sm font-medium text-slate-700 mb-2">Código de barras</label>
-                  <input
-                    type="text"
-                    value={formData.barcode}
-                    onChange={(e) => setFormData({...formData, barcode: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
-                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={formData.barcode}
+                      onChange={(e) => setFormData({...formData, barcode: e.target.value})}
+                      className="flex-1 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
+                    />
+                    {!formData.barcode && (
+                      <button
+                        type="button"
+                        onClick={handleGenerateBarcode}
+                        disabled={isGeneratingBarcode || !editingProduct}
+                        title={!editingProduct ? 'Guarda el producto primero para generar barcode' : ''}
+                        className="px-4 py-2.5 bg-indigo-100 text-indigo-700 rounded-xl font-medium hover:bg-indigo-200 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 whitespace-nowrap"
+                      >
+                        <Barcode className="w-4 h-4" />
+                        {isGeneratingBarcode ? 'Generando...' : 'Generar'}
+                      </button>
+                    )}
+                  </div>
                 </div>
 
-                <div>
+                <div className="md:col-span-2">
                   <label className="block text-sm font-medium text-slate-700 mb-2">Categoría</label>
                   <select
                     value={formData.categoryId}
@@ -468,7 +591,7 @@ const AdminProducts = () => {
                   </select>
                 </div>
 
-                <div>
+                <div className="md:col-span-2">
                   <label className="block text-sm font-medium text-slate-700 mb-2">Proveedores</label>
                   <select
                     multiple
@@ -523,23 +646,23 @@ const AdminProducts = () => {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Talla (Ropa)</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Número de Parte</label>
                   <input
                     type="text"
-                    placeholder="S, M, L, XL, 28, 30, 32..."
-                    value={formData.size}
-                    onChange={(e) => setFormData({...formData, size: e.target.value})}
+                     placeholder="Código de pieza, referencia..."
+                    value={formData.partNumber}
+                    onChange={(e) => setFormData({...formData, partNumber: e.target.value})}
                     className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Color (Ropa)</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Marca</label>
                   <input
                     type="text"
-                    placeholder="Rojo, Azul, Negro..."
-                    value={formData.color}
-                    onChange={(e) => setFormData({...formData, color: e.target.value})}
+                    placeholder="Fabricante, marca..."
+                    value={formData.brand}
+                    onChange={(e) => setFormData({...formData, brand: e.target.value})}
                     className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
                   />
                 </div>
@@ -608,6 +731,52 @@ const AdminProducts = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de código de barras generado */}
+      {showBarcodeModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full animate-in fade-in zoom-in duration-300">
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-lg font-bold text-slate-800">Código de Barras Generado</h2>
+                <button
+                  onClick={() => setShowBarcodeModal(false)}
+                  className="p-2 rounded-lg hover:bg-slate-100 transition-all duration-200"
+                >
+                  <X className="w-5 h-5 text-slate-500" />
+                </button>
+              </div>
+
+              <div className="bg-slate-50 p-6 rounded-xl flex flex-col items-center gap-4 my-4">
+                <svg id="barcode-svg" style={{ maxWidth: '100%' }}></svg>
+                <p className="text-center text-slate-600 font-mono text-sm">{generatedBarcode}</p>
+              </div>
+
+              <div className="flex gap-3 justify-end">
+                <button
+                  onClick={handleDownloadBarcode}
+                  className="px-4 py-2 bg-blue-100 text-blue-700 rounded-xl font-medium hover:bg-blue-200 transition-all duration-200 flex items-center gap-2"
+                >
+                  <Download className="w-4 h-4" />
+                  Descargar
+                </button>
+                <button
+                  onClick={handlePrintBarcode}
+                  className="px-4 py-2 bg-indigo-500 text-white rounded-xl font-medium hover:bg-indigo-600 transition-all duration-200"
+                >
+                  Imprimir
+                </button>
+                <button
+                  onClick={() => setShowBarcodeModal(false)}
+                  className="px-4 py-2 bg-slate-200 text-slate-700 rounded-xl font-medium hover:bg-slate-300 transition-all duration-200"
+                >
+                  Cerrar
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

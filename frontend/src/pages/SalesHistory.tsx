@@ -6,6 +6,7 @@ import {
   Calendar,
   Eye,
   Printer,
+  Download,
   ChevronLeft,
   ChevronRight,
   X,
@@ -15,6 +16,8 @@ import api from '../services/api';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import PrintService from '../services/printService';
+import TicketPreview from '../components/TicketPreview';
 
 interface Sale {
   id: string;
@@ -58,6 +61,7 @@ const SalesHistory = () => {
   const [search, setSearch] = useState('');
   const [selectedSale, setSelectedSale] = useState<Sale | null>(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
+  const [showTicketPreview, setShowTicketPreview] = useState(false);
   
   // Filtros
   const [startDate, setStartDate] = useState('');
@@ -182,8 +186,40 @@ const SalesHistory = () => {
     setShowDetailModal(true);
   };
 
-  const handlePrintTicket = (sale: Sale) => {
-    toast.success(`Imprimiendo ticket ${sale.ticketNumber}`);
+  const handleDownloadPDF = (sale: Sale) => {
+    setSelectedSale(sale);
+    setTimeout(() => {
+      setShowTicketPreview(true);
+    }, 50);
+  };
+
+  const handlePrintTicket = async (sale: Sale) => {
+    try {
+      const ticketData = {
+        ticketNumber: sale.ticketNumber,
+        date: format(new Date(sale.createdAt), 'dd/MM/yyyy HH:mm:ss', { locale: es }),
+        customerName: sale.customer ? `${sale.customer.name} ${sale.customer.lastName || ''}` : 'Mostrador',
+        customerPhone: sale.customer?.phone || '',
+        customerEmail: sale.customer?.email || '',
+        items: sale.items.map(item => ({
+          name: item.productName,
+          quantity: item.quantity,
+          price: item.unitPrice,
+          total: item.total
+        })),
+        subtotal: sale.subtotal,
+        tax: sale.tax,
+        total: sale.total,
+        paymentMethod: sale.paymentMethod,
+        seller: sale.user?.fullName || 'N/A'
+      };
+      
+      toast.loading('Enviando a impresora...', { id: 'print' });
+      await PrintService.printTicket(ticketData);
+      toast.success('Ticket impreso correctamente', { id: 'print' });
+    } catch (error) {
+      toast.error('Error al imprimir. Verifica la impresora.', { id: 'print' });
+    }
   };
 
   if (isLoading) {
@@ -374,13 +410,6 @@ const SalesHistory = () => {
                         >
                           <Eye className="w-5 h-5" />
                         </button>
-                        <button
-                          onClick={() => handlePrintTicket(sale)}
-                          className="text-slate-600 hover:text-slate-700 transition-colors"
-                          title="Imprimir ticket"
-                        >
-                          <Printer className="w-5 h-5" />
-                        </button>
                        </td>
                     </tr>
                   );
@@ -533,11 +562,18 @@ const SalesHistory = () => {
               {/* Botones */}
               <div className="flex gap-3 pt-4">
                 <button
+                  onClick={() => handleDownloadPDF(selectedSale)}
+                  className="flex-1 py-2.5 bg-blue-100 text-blue-700 rounded-xl font-medium hover:bg-blue-200 transition flex items-center justify-center gap-2"
+                >
+                  <Download className="w-4 h-4" />
+                  Descargar PDF
+                </button>
+                <button
                   onClick={() => handlePrintTicket(selectedSale)}
-                  className="flex-1 py-2.5 bg-slate-100 text-slate-700 rounded-xl font-medium hover:bg-slate-200 transition flex items-center justify-center gap-2"
+                  className="flex-1 py-2.5 bg-green-100 text-green-700 rounded-xl font-medium hover:bg-green-200 transition flex items-center justify-center gap-2"
                 >
                   <Printer className="w-4 h-4" />
-                  Imprimir ticket
+                  Imprimir
                 </button>
                 <button
                   onClick={() => setShowDetailModal(false)}
@@ -549,6 +585,35 @@ const SalesHistory = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Ticket Preview Modal */}
+      {showTicketPreview && selectedSale && (
+        <TicketPreview
+          ticketData={{
+            ticketNumber: selectedSale.ticketNumber,
+            date: format(new Date(selectedSale.createdAt), 'dd/MM/yyyy HH:mm:ss', { locale: es }),
+            customerName: selectedSale.customer ? `${selectedSale.customer.name} ${selectedSale.customer.lastName || ''}` : 'Mostrador',
+            customerPhone: selectedSale.customer?.phone || '',
+            customerEmail: selectedSale.customer?.email || '',
+            items: selectedSale.items.map(item => ({
+              name: item.productName,
+              quantity: item.quantity,
+              price: item.unitPrice,
+              total: item.total
+            })),
+            subtotal: selectedSale.subtotal,
+            tax: selectedSale.tax,
+            total: selectedSale.total,
+            paymentMethod: selectedSale.paymentMethod,
+            seller: selectedSale.user?.fullName || 'N/A'
+          }}
+          onPrint={async () => {
+           await handlePrintTicket(selectedSale);
+            setShowTicketPreview(false);
+          }}
+          onClose={() => setShowTicketPreview(false)}
+        />
       )}
     </div>
   );

@@ -50,6 +50,8 @@ interface Purchase {
   total: number;
   status: 'pending' | 'shipped' | 'completed' | 'cancelled';
   purchaseDate: string;
+  dueDate: string;
+  paymentStatus: 'pending' | 'paid' | 'overdue';
   invoiceNumber: string;
   notes: string;
   items: PurchaseItem[];
@@ -253,6 +255,16 @@ const Purchases = () => {
     }
   };
 
+  const updatePaymentStatus = async (id: string, paymentStatus: string) => {
+    try {
+      await api.put(`/purchases/${id}/payment-status`, { paymentStatus });
+      toast.success('Estatus de pago actualizado');
+      loadPurchases();
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Error al actualizar estatus de pago');
+    }
+  };
+
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'pending':
@@ -298,12 +310,83 @@ const Purchases = () => {
     }
   };
 
+  const getPaymentStatusIcon = (paymentStatus: string) => {
+    switch (paymentStatus) {
+      case 'paid':
+        return <CheckCircle className="w-4 h-4 text-emerald-500" />;
+      case 'overdue':
+        return <AlertCircle className="w-4 h-4 text-red-500" />;
+      case 'pending':
+        return <Clock className="w-4 h-4 text-yellow-500" />;
+      default:
+        return <Clock className="w-4 h-4" />;
+    }
+  };
+
+  const getPaymentStatusText = (paymentStatus: string) => {
+    switch (paymentStatus) {
+      case 'paid':
+        return 'Pagada';
+      case 'overdue':
+        return 'Vencida';
+      case 'pending':
+        return 'Por pagar';
+      default:
+        return paymentStatus;
+    }
+  };
+
+  const getPaymentStatusColor = (paymentStatus: string) => {
+    switch (paymentStatus) {
+      case 'paid':
+        return 'bg-emerald-100 text-emerald-700';
+      case 'overdue':
+        return 'bg-red-100 text-red-700';
+      case 'pending':
+        return 'bg-yellow-100 text-yellow-700';
+      default:
+        return 'bg-gray-100 text-gray-700';
+    }
+  };
+
+  const formatDate = (date: string) => {
+    return new Date(date).toLocaleDateString('es-MX', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    });
+  };
+
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('es-MX', {
       style: 'currency',
       currency: 'MXN',
       minimumFractionDigits: 2
     }).format(value);
+  };
+
+  const getAvailablePaymentStatuses = (purchase: Purchase) => {
+    const today = new Date();
+    const dueDate = new Date(purchase.dueDate);
+    const isOverdue = today > dueDate;
+
+    if (purchase.paymentStatus === 'paid') {
+      return []; // No se puede cambiar
+    } else if (purchase.paymentStatus === 'overdue') {
+      return []; // No se puede cambiar
+    } else if (purchase.paymentStatus === 'pending') {
+      // De pending solo puede ir a "paid" o "overdue" (si está vencida)
+      const options = ['paid'];
+      if (isOverdue) {
+        options.push('overdue');
+      }
+      return options;
+    }
+    return [];
+  };
+
+  const isPaymentStatusEditable = (purchase: Purchase) => {
+    return getAvailablePaymentStatuses(purchase).length > 0;
   };
 
   const { subtotal, tax, total } = calculateTotals();
@@ -382,9 +465,11 @@ const Purchases = () => {
                 <tr>
                   <th className="px-6 py-4 text-left text-xs font-semibold text-slate-600 uppercase">N° Compra</th>
                   <th className="px-6 py-4 text-left text-xs font-semibold text-slate-600 uppercase">Fecha</th>
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-600 uppercase">Vencimiento</th>
                   <th className="px-6 py-4 text-left text-xs font-semibold text-slate-600 uppercase">Proveedor</th>
                   <th className="px-6 py-4 text-right text-xs font-semibold text-slate-600 uppercase">Total</th>
                   <th className="px-6 py-4 text-center text-xs font-semibold text-slate-600 uppercase">Estado</th>
+                  <th className="px-6 py-4 text-center text-xs font-semibold text-slate-600 uppercase">Pago</th>
                   <th className="px-6 py-4 text-right text-xs font-semibold text-slate-600 uppercase">Acciones</th>
                 </tr>
               </thead>
@@ -395,7 +480,10 @@ const Purchases = () => {
                       {purchase.purchaseNumber}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
-                      {new Date(purchase.purchaseDate).toLocaleDateString()}
+                      {formatDate(purchase.purchaseDate)}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
+                      {formatDate(purchase.dueDate)}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-800">
                       {purchase.supplier?.name}
@@ -410,6 +498,24 @@ const Purchases = () => {
                           {getStatusText(purchase.status)}
                         </span>
                       </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-center">
+                      {isPaymentStatusEditable(purchase) ? (
+                        <select
+                          value={purchase.paymentStatus}
+                          onChange={(e) => updatePaymentStatus(purchase.id, e.target.value)}
+                          className={`px-2 py-1 rounded-lg text-xs font-medium border-0 cursor-pointer ${getPaymentStatusColor(purchase.paymentStatus)}`}
+                        >
+                          <option value={purchase.paymentStatus}>{getPaymentStatusText(purchase.paymentStatus)}</option>
+                          {getAvailablePaymentStatuses(purchase).map(status => (
+                            <option key={status} value={status}>{getPaymentStatusText(status)}</option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span className={`px-2 py-1 rounded-lg text-xs font-medium inline-block ${getPaymentStatusColor(purchase.paymentStatus)}`}>
+                          {getPaymentStatusText(purchase.paymentStatus)}
+                        </span>
+                      )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right">
                       <div className="flex items-center justify-end gap-2">
@@ -687,7 +793,11 @@ const Purchases = () => {
                 </div>
                 <div className="bg-slate-50 rounded-xl p-4">
                   <p className="text-sm text-slate-500">Fecha</p>
-                  <p className="font-medium text-slate-800">{new Date(selectedPurchase.purchaseDate).toLocaleDateString()}</p>
+                  <p className="font-medium text-slate-800">{formatDate(selectedPurchase.purchaseDate)}</p>
+                </div>
+                <div className="bg-slate-50 rounded-xl p-4">
+                  <p className="text-sm text-slate-500">Fecha de Vencimiento</p>
+                  <p className="font-medium text-slate-800">{formatDate(selectedPurchase.dueDate)}</p>
                 </div>
                 {selectedPurchase.invoiceNumber && (
                   <div className="bg-slate-50 rounded-xl p-4">
@@ -705,6 +815,15 @@ const Purchases = () => {
                     {getStatusIcon(selectedPurchase.status)}
                     <span className={`px-2 py-1 rounded-lg text-xs font-medium ${getStatusColor(selectedPurchase.status)}`}>
                       {getStatusText(selectedPurchase.status)}
+                    </span>
+                  </div>
+                </div>
+                <div className="bg-slate-50 rounded-xl p-4">
+                  <p className="text-sm text-slate-500">Estatus de Pago</p>
+                  <div className="flex items-center gap-2 mt-1">
+                    {getPaymentStatusIcon(selectedPurchase.paymentStatus)}
+                    <span className={`px-2 py-1 rounded-lg text-xs font-medium ${getPaymentStatusColor(selectedPurchase.paymentStatus)}`}>
+                      {getPaymentStatusText(selectedPurchase.paymentStatus)}
                     </span>
                   </div>
                 </div>
