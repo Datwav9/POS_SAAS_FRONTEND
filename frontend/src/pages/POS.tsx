@@ -305,6 +305,14 @@ const POS = () => {
                   <span className="text-sm font-medium hidden sm:inline">Tickets</span>
                 </button>
                 <button
+                  onClick={() => window.location.href = "/inventory-receipt"}
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-100 text-amber-700 hover:bg-amber-200 transition-all duration-200"
+                  title="Ingreso de Inventario"
+                >
+                  <Package className="w-4 h-4" />
+                  <span className="text-sm font-medium hidden sm:inline">Inventario</span>
+                </button>
+                <button
                   onClick={() => window.location.href = "/customers"}
                   className="flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-100 text-purple-700 hover:bg-purple-200 transition-all duration-200"
                   title="Clientes"

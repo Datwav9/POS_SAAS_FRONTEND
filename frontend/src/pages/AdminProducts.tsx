@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import api from '../services/api';
 import toast from 'react-hot-toast';
+import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
 
 interface Product {
   id: string;
@@ -70,6 +71,7 @@ const AdminProducts = () => {
   const [showBarcodeModal, setShowBarcodeModal] = useState(false);
   const [generatedBarcode, setGeneratedBarcode] = useState<string>('');
   const [isGeneratingBarcode, setIsGeneratingBarcode] = useState(false);
+  const [scannerDetected, setScannerDetected] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     barcode: '',
@@ -91,6 +93,32 @@ const AdminProducts = () => {
     loadCategories();
     loadSuppliers();
   }, []);
+
+  // Handler para el escaneo de códigos de barras
+  const handleBarcodeScanned = (barcode: string) => {
+    setFormData({ ...formData, barcode: barcode.trim() });
+    toast.success(`✓ Código de barras escaneado: ${barcode.trim()}`, {
+      duration: 2000,
+      position: 'top-center'
+    });
+  };
+
+  // Función para probar el scanner
+  const testScanner = () => {
+    toast.loading('📱 Escanea cualquier código de barras ahora...', {
+      duration: 3000,
+      position: 'top-center',
+      id: 'scanner-test'
+    });
+  };
+
+  // Hook para capturar códigos de barras (solo activo cuando el modal está abierto)
+  useBarcodeScanner(handleBarcodeScanned, {
+    minLength: 3,
+    timeout: 50,
+    enabled: showModal, // Solo escuchar cuando el modal está abierto
+    onScannerDetected: setScannerDetected // Callback cuando se detecta scanner
+  });
 
   useEffect(() => {
     filterProducts();
@@ -554,25 +582,59 @@ const AdminProducts = () => {
                 <div className="md:col-span-2">
                   <label className="block text-sm font-medium text-slate-700 mb-2">Código de barras</label>
                   <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={formData.barcode}
-                      onChange={(e) => setFormData({...formData, barcode: e.target.value})}
-                      className="flex-1 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
-                    />
+                    <div className="flex-1 relative">
+                      <input
+                        type="text"
+                        data-barcode-input="true"
+                        placeholder="Escanea un código de barras o escribelo manualmente"
+                        value={formData.barcode}
+                        onChange={(e) => setFormData({...formData, barcode: e.target.value})}
+                        className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
+                      />
+                      {scannerDetected && (
+                        <div className="absolute right-3 top-1/2 transform -translate-y-1/2 flex items-center gap-1">
+                          <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                          <span className="text-xs text-green-600 font-medium">Scanner Activo</span>
+                        </div>
+                      )}
+                    </div>
                     {!formData.barcode && (
-                      <button
-                        type="button"
-                        onClick={handleGenerateBarcode}
-                        disabled={isGeneratingBarcode || !editingProduct}
-                        title={!editingProduct ? 'Guarda el producto primero para generar barcode' : ''}
-                        className="px-4 py-2.5 bg-indigo-100 text-indigo-700 rounded-xl font-medium hover:bg-indigo-200 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 whitespace-nowrap"
-                      >
-                        <Barcode className="w-4 h-4" />
-                        {isGeneratingBarcode ? 'Generando...' : 'Generar'}
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={testScanner}
+                          title="Prueba el scanner escaneando ahora"
+                          className="px-4 py-2.5 bg-green-100 text-green-700 rounded-xl font-medium hover:bg-green-200 transition-all duration-200 flex items-center gap-2 whitespace-nowrap"
+                        >
+                          📱
+                          <span className="text-sm">Probar</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleGenerateBarcode}
+                          disabled={isGeneratingBarcode || !editingProduct}
+                          title={!editingProduct ? 'Guarda el producto primero para generar barcode' : ''}
+                          className="px-4 py-2.5 bg-indigo-100 text-indigo-700 rounded-xl font-medium hover:bg-indigo-200 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 whitespace-nowrap"
+                        >
+                          <Barcode className="w-4 h-4" />
+                          {isGeneratingBarcode ? 'Generando...' : 'Generar'}
+                        </button>
+                      </>
                     )}
                   </div>
+                  <p className="text-xs text-slate-500 mt-2 flex items-center gap-2">
+                    {scannerDetected ? (
+                      <>
+                        <span className="w-2 h-2 bg-green-500 rounded-full"></span>
+                        <span>✓ Scanner detectado - listo para escanear</span>
+                      </>
+                    ) : (
+                      <>
+                        <Barcode className="w-3 h-3" />
+                        <span>Scanner compatible - escaneará automáticamente</span>
+                      </>
+                    )}
+                  </p>
                 </div>
 
                 <div className="md:col-span-2">
