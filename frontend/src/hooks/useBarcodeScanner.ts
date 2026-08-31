@@ -90,8 +90,8 @@ export const useBarcodeScanner = (
         lastScanTimeRef.current = Date.now();
       }
 
-      // Agregar carácter al buffer
-      barcodeBufferRef.current += event.key;
+      // Agregar carácter al buffer (siempre en mayúsculas para códigos de barras)
+      barcodeBufferRef.current += event.key.toUpperCase();
 
       // Limpiar timeout anterior
       if (timeoutIdRef.current) {

@@ -3,6 +3,7 @@ import { Download, Printer } from 'lucide-react';
 import api from '../services/api';
 import ticketDownloadService from '../services/ticketDownloadService';
 import toast from 'react-hot-toast';
+import PrintService from '../services/printService';
 
 interface TicketConfig {
   logo: string;
@@ -68,16 +69,100 @@ const TicketPreview: React.FC<TicketPreviewProps> = ({ ticketData, onPrint, onCl
     return ticketData.customerName;
   };
 
-  // Función para descargar ticket como PDF
+  // HTML para impresión por navegador
+  const buildTicketHtml = () => {
+    const subtotal = typeof ticketData.subtotal === 'number' ? ticketData.subtotal : parseFloat(ticketData.subtotal || 0);
+    const tax = typeof ticketData.tax === 'number' ? ticketData.tax : parseFloat(ticketData.tax || 0);
+    const total = typeof ticketData.total === 'number' ? ticketData.total : parseFloat(ticketData.total || 0);
+    const cashReceived = ticketData.cashReceived ? (typeof ticketData.cashReceived === 'number' ? ticketData.cashReceived : parseFloat(ticketData.cashReceived)) : undefined;
+    const change = ticketData.change ? (typeof ticketData.change === 'number' ? ticketData.change : parseFloat(ticketData.change)) : undefined;
+
+    const itemsHtml = (ticketData.items || []).map((item: any) => {
+      const itemPrice = typeof item.price === 'number' ? item.price : parseFloat(item.price || 0);
+      const itemTotal = typeof item.total === 'number' ? item.total : parseFloat(item.total || 0);
+      const itemQty = typeof item.quantity === 'number' ? item.quantity : parseInt(item.quantity || 0);
+      return `<div style="margin-bottom:4px">
+  <div>${item.name || 'Producto'}</div>
+  <div style="display:flex;justify-content:space-between;padding-right:4mm">
+    <span>${itemQty} x $${itemPrice.toFixed(2)}</span>
+    <span>$${itemTotal.toFixed(2)}</span>
+  </div>
+</div>`;
+    }).join('');
+
+    return `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Ticket ${ticketData.ticketNumber || ''}</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { font-family: 'Courier New', monospace; font-size: 10px; line-height: 1.4; width: 52mm; padding: 2mm; font-weight: bold; }
+    hr { border: none; border-top: 1px dashed #000; margin: 3px 0; }
+    .center { text-align: center; }
+    .row { display: flex; gap: 4px; }
+    .logo { max-height: 50px; max-width: 48mm; display: block; margin: 0 auto 4px; }
+    @media print { @page { margin: 0; size: 58mm auto; } html, body { width: 52mm; padding: 2mm; } }
+  </style>
+</head>
+<body>
+  ${config?.logo ? `<div class="center"><img src="${config.logo}" class="logo"/></div>` : ''}
+  ${config?.companyName ? `<div class="center" style="font-size:11px">${config.companyName}</div>` : ''}
+  ${config?.companyPhone ? `<div class="center">${config.companyPhone}</div>` : ''}
+  ${config?.companyEmail ? `<div class="center">${config.companyEmail}</div>` : ''}
+  ${config?.companyAddress ? `<div class="center">${config.companyAddress}</div>` : ''}
+  <hr/>
+  ${config?.showTicketNumber ? `<div>Ticket: ${ticketData.ticketNumber || 'N/A'}</div>` : ''}
+  ${config?.showDate ? `<div>Fecha: ${ticketData.date || new Date().toLocaleString()}</div>` : ''}
+  <div>Cajero: ${ticketData.seller || 'N/A'}</div>
+  ${config?.showCustomer && ticketData.customerName && ticketData.customerName !== 'Mostrador' ? `<div>Cliente: ${ticketData.customerName}</div>` : ''}
+  <hr/>
+  <div style="display:flex;justify-content:space-between;padding-right:4mm;margin-bottom:3px"><span>PRODUCTO</span><span>TOTAL</span></div>
+  ${itemsHtml}
+  <hr/>
+  ${config?.showSubtotal ? `<div class="row"><span>Subtotal:</span><span>$${subtotal.toFixed(2)}</span></div>` : ''}
+  ${config?.showTaxBreakdown ? `<div class="row"><span>IVA 16%:</span><span>$${tax.toFixed(2)}</span></div>` : ''}
+  ${config?.showTotal ? `<div class="row" style="font-size:12px"><span>TOTAL:</span><span>$${total.toFixed(2)}</span></div>` : ''}
+  ${config?.showPaymentMethod ? `<hr/><div>Pago: ${ticketData.paymentMethod || 'EFECTIVO'}</div>` : ''}
+  ${cashReceived !== undefined && !isNaN(cashReceived) ? `<div class="row"><span>Efectivo:</span><span>$${cashReceived.toFixed(2)}</span></div><div class="row"><span>Cambio:</span><span>$${(change || 0).toFixed(2)}</span></div>` : ''}
+  ${config?.footerNote ? `<hr/><div class="center">${config.footerNote}</div>` : ''}
+  <hr/>
+  <div class="center">¡GRACIAS POR SU COMPRA!</div>
+</body>
+</html>`;
+  };
+
+  // Impresión con WebUSB, con fallback al navegador
+  const handlePrint = async () => {
+    if (PrintService.isWebUSBSupported()) {
+      try {
+        toast.loading('Enviando a impresora térmica...', { id: 'print' });
+        await PrintService.printTicket(ticketData);
+        toast.success('Ticket impreso correctamente', { id: 'print' });
+        onClose();
+        return;
+      } catch {
+        toast.dismiss('print');
+      }
+    }
+    const html = buildTicketHtml();
+    const printHtml = html.replace('</body>', `<script>window.onload=function(){window.print();setTimeout(function(){window.close();},500);};<\/script></body>`);
+    const win = window.open('', '_blank', 'width=300,height=600');
+    if (!win) {
+      toast.error('El navegador bloqueó la ventana emergente. Permite popups para este sitio.');
+      return;
+    }
+    win.document.write(printHtml);
+    win.document.close();
+  };
+
+  // Descarga PDF capturando el div de vista previa
   const handleDownloadPDF = async () => {
-    if (!config) return;
+    const ticketEl = document.getElementById('ticket-preview-content');
+    if (!ticketEl) return;
     try {
       toast.loading('Generando PDF...', { id: 'download' });
-      await ticketDownloadService.downloadTicketPDF(
-        ticketData,
-        config,
-        `ticket-${ticketData.ticketNumber || 'venta'}.pdf`
-      );
+      await ticketDownloadService.downloadTicketFromElement(ticketEl, `ticket-${ticketData.ticketNumber || 'venta'}.pdf`);
       toast.success('Ticket descargado correctamente', { id: 'download' });
     } catch (error) {
       console.error('Error al descargar:', error);
@@ -136,7 +221,7 @@ const TicketPreview: React.FC<TicketPreviewProps> = ({ ticketData, onPrint, onCl
           </div>
 
           {/* Previsualización tamaño real 58mm */}
-          <div style={ticketStyle} className="mx-auto">
+          <div id="ticket-preview-content" style={ticketStyle} className="mx-auto">
             <div className="text-center">
               {/* Logo */}
               {config?.logo && (
@@ -279,7 +364,7 @@ const TicketPreview: React.FC<TicketPreviewProps> = ({ ticketData, onPrint, onCl
               Descargar PDF
             </button>
             <button
-              onClick={onPrint}
+              onClick={handlePrint}
               className="flex-1 py-2 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl font-medium hover:shadow-lg transition flex items-center justify-center gap-2"
             >
               <Printer className="w-4 h-4" />

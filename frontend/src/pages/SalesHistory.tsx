@@ -569,7 +569,10 @@ const SalesHistory = () => {
                   Descargar PDF
                 </button>
                 <button
-                  onClick={() => handlePrintTicket(selectedSale)}
+                  onClick={() => {
+                    setShowDetailModal(false);
+                    handlePrintTicket(selectedSale);
+                  }}
                   className="flex-1 py-2.5 bg-green-100 text-green-700 rounded-xl font-medium hover:bg-green-200 transition flex items-center justify-center gap-2"
                 >
                   <Printer className="w-4 h-4" />

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { useCart } from "../contexts/CartContext";
 import {
@@ -22,9 +22,9 @@ import {
 import api from "../services/api";
 import toast from "react-hot-toast";
 import CustomerSelector from "../components/CustomerSelector";
-import PrintService from "../services/printService";
 import TicketPreview from "../components/TicketPreview";
 import NotificationBell from "../components/NotificationBell";
+import { useBarcodeScanner } from "../hooks/useBarcodeScanner";
 
 interface Product {
   id: string;
@@ -88,6 +88,32 @@ const POS = () => {
     loadCategories();
   }, []);
 
+  const handleBarcodeScan = useCallback(async (barcode: string) => {
+    try {
+      const response = await api.get(`/products/barcode/${barcode}`);
+      const product = response.data;
+      addToCart({
+        id: product.id,
+        name: product.name,
+        price: product.price,
+        quantity: 1,
+        stock: product.stock,
+      });
+      toast.success(`${product.name} agregado`);
+      setSearch("");
+    } catch (error) {
+      toast.error("Producto no encontrado");
+    }
+  }, [addToCart]);
+
+  useBarcodeScanner(handleBarcodeScan, { enabled: !showPaymentModal && !editingItemId });
+
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && search) {
+      handleBarcodeScan(search.toUpperCase());
+    }
+  };
+
   const loadProducts = async () => {
     try {
       const response = await api.get("/products");
@@ -106,29 +132,7 @@ const POS = () => {
     }
   };
 
-  const handleBarcodeScan = async (barcode: string) => {
-    try {
-      const response = await api.get(`/products/barcode/${barcode}`);
-      const product = response.data;
-      addToCart({
-        id: product.id,
-        name: product.name,
-        price: product.price,
-        quantity: 1,
-        stock: product.stock,
-      });
-      toast.success(`${product.name} agregado`);
-      setSearch("");
-    } catch (error) {
-      toast.error("Producto no encontrado");
-    }
-  };
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && search) {
-      handleBarcodeScan(search);
-    }
-  };
 
   const filteredProducts = products.filter((product) => {
     const matchesSearch =
@@ -242,19 +246,6 @@ const POS = () => {
       toast.error(error.response?.data?.message || "Error al procesar la venta");
     } finally {
       setIsProcessing(false);
-    }
-  };
-
-  const handlePrintTicket = async () => {
-    if (lastSaleData) {
-      try {
-        toast.loading('Enviando a impresora...', { id: 'print' });
-        await PrintService.printTicket(lastSaleData);
-        toast.success('Ticket impreso correctamente', { id: 'print' });
-        setShowTicketPreview(false);
-      } catch (error) {
-        toast.error('Error al imprimir. Verifica la impresora.', { id: 'print' });
-      }
     }
   };
 
@@ -793,7 +784,7 @@ const POS = () => {
       {showTicketPreview && lastSaleData && (
         <TicketPreview
           ticketData={lastSaleData}
-          onPrint={handlePrintTicket}
+          onPrint={() => {}}
           onClose={() => setShowTicketPreview(false)}
         />
       )}

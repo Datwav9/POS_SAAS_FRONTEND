@@ -226,29 +226,29 @@ export const InventoryReceipt: React.FC = () => {
                   {isScannerActive && (
                     <div className="absolute right-3 top-3 w-3 h-3 bg-green-500 rounded-full animate-pulse" />
                   )}
-                </div>
 
-                {/* Lista de productos encontrados */}
-                {products.length > 0 && (
-                  <div className="absolute top-16 left-0 right-0 bg-white border rounded-lg shadow-lg max-h-48 overflow-y-auto z-10">
-                    {products.map(product => (
-                      <button
-                        key={product.id}
-                        type="button"
-                        onClick={() => handleSelectProduct(product)}
-                        className="w-full text-left px-4 py-2 hover:bg-blue-50 border-b last:border-b-0 transition"
-                      >
-                        <div className="font-medium text-slate-900">{product.name}</div>
-                        <div className="text-sm text-slate-500">
-                          {product.barcode} {product.category && `• ${product.category.name}`}
-                        </div>
-                        <div className="text-xs text-slate-400">
-                          Stock actual: {product.stock}
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                )}
+                  {/* Lista de productos encontrados */}
+                  {products.length > 0 && (
+                    <div className="absolute top-full left-0 right-0 mt-1 bg-white border rounded-lg shadow-lg max-h-48 overflow-y-auto z-10">
+                      {products.map(product => (
+                        <button
+                          key={product.id}
+                          type="button"
+                          onClick={() => handleSelectProduct(product)}
+                          className="w-full text-left px-4 py-2 hover:bg-blue-50 border-b last:border-b-0 transition"
+                        >
+                          <div className="font-medium text-slate-900">{product.name}</div>
+                          <div className="text-sm text-slate-500">
+                            {product.barcode} {product.category && `• ${product.category.name}`}
+                          </div>
+                          <div className="text-xs text-slate-400">
+                            Stock actual: {product.stock}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Producto seleccionado */}
