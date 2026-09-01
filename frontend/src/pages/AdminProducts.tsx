@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { 
   Plus, 
@@ -71,6 +71,7 @@ const AdminProducts = () => {
   const [showBarcodeModal, setShowBarcodeModal] = useState(false);
   const [generatedBarcode, setGeneratedBarcode] = useState<string>('');
   const [isGeneratingBarcode, setIsGeneratingBarcode] = useState(false);
+  const barcodeSvgRef = useRef<SVGSVGElement>(null);
   const [scannerDetected, setScannerDetected] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
@@ -266,12 +267,11 @@ const AdminProducts = () => {
       setEditingProduct(response.data.product);
       setShowBarcodeModal(true);
 
-      // Renderizar el código de barras en el modal
+      // Renderizar el código de barras después de que el modal esté montado
       setTimeout(() => {
         import('jsbarcode').then(({ default: JsBarcode }) => {
-          const barcodeElement = document.getElementById('barcode-svg');
-          if (barcodeElement) {
-            JsBarcode(barcodeElement, newBarcode, {
+          if (barcodeSvgRef.current) {
+            JsBarcode(barcodeSvgRef.current, newBarcode, {
               format: 'CODE128',
               width: 2,
               height: 100,
@@ -279,7 +279,7 @@ const AdminProducts = () => {
             });
           }
         });
-      }, 100);
+      }, 150);
 
       // Recargar la tabla de productos
       await loadProducts();
@@ -296,7 +296,9 @@ const AdminProducts = () => {
 
     import('jsbarcode').then(({ default: JsBarcode }) => {
       const canvas = document.createElement('canvas');
-      
+      canvas.setAttribute('id', 'barcode-download-canvas');
+      document.body.appendChild(canvas);
+
       JsBarcode(canvas, generatedBarcode, {
         format: 'CODE128',
         width: 2,
@@ -308,10 +310,9 @@ const AdminProducts = () => {
       const link = document.createElement('a');
       link.href = canvas.toDataURL('image/png');
       link.download = `barcode-${generatedBarcode}.png`;
-      document.body.appendChild(link);
       link.click();
-      document.body.removeChild(link);
-      
+      document.body.removeChild(canvas);
+
       toast.success('Código de barras descargado');
     });
   };
@@ -320,10 +321,9 @@ const AdminProducts = () => {
     if (!generatedBarcode) return;
 
     import('jsbarcode').then(({ default: JsBarcode }) => {
-      const printWindow = window.open('', '', 'height=400,width=600');
-      if (!printWindow) return;
-
       const canvas = document.createElement('canvas');
+      document.body.appendChild(canvas);
+
       JsBarcode(canvas, generatedBarcode, {
         format: 'CODE128',
         width: 3,
@@ -333,25 +333,25 @@ const AdminProducts = () => {
       });
 
       const imgData = canvas.toDataURL('image/png');
+      document.body.removeChild(canvas);
+
       const productName = editingProduct?.name || 'Producto';
-      const content = `
+      const printWindow = window.open('', '', 'height=400,width=600');
+      if (!printWindow) return;
+
+      printWindow.document.write(`
         <html>
           <head><title>Imprimir Código de Barras</title></head>
-          <body style="text-align: center; padding: 20px; font-family: Arial;">
+          <body style="text-align:center;padding:20px;font-family:Arial;">
             <h2>Etiqueta de Producto</h2>
-            <p style="font-size: 16px; margin: 20px 0;"><strong>${productName}</strong></p>
-            <img src="${imgData}" style="max-width: 100%; height: auto;">
-            <p style="margin-top: 20px; font-size: 14px; color: #666;">
-              Código: ${generatedBarcode}
-            </p>
+            <p style="font-size:16px;margin:20px 0;"><strong>${productName}</strong></p>
+            <img src="${imgData}" style="max-width:100%;height:auto;">
+            <p style="margin-top:20px;font-size:14px;color:#666;">Código: ${generatedBarcode}</p>
+            <script>window.onload=function(){window.print();}<\/script>
           </body>
         </html>
-      `;
-      
-      printWindow.document.write(content);
+      `);
       printWindow.document.close();
-      printWindow.print();
-      
       toast.success('Enviado a impresora');
     });
   };
@@ -813,7 +813,7 @@ const AdminProducts = () => {
               </div>
 
               <div className="bg-slate-50 p-6 rounded-xl flex flex-col items-center gap-4 my-4">
-                <svg id="barcode-svg" style={{ maxWidth: '100%' }}></svg>
+                <svg ref={barcodeSvgRef} style={{ maxWidth: '100%' }}></svg>
                 <p className="text-center text-slate-600 font-mono text-sm">{generatedBarcode}</p>
               </div>
 

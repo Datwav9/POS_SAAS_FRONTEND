@@ -38,9 +38,9 @@ const Login = () => {
             <Store className="w-10 h-10 text-white" />
           </div>
           <h1 className="text-4xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
-            POS System
+            Refaccionaria San Pedro
           </h1>
-          <p className="text-slate-500 mt-2">Modern Point of Sale Solution</p>
+          <p className="text-slate-500 mt-2">Punto de venta</p>
         </div>
 
         <div className="card-modern p-8">
@@ -98,7 +98,7 @@ const Login = () => {
           <div className="mt-6 pt-6 border-t border-slate-100">
             <div className="flex items-center justify-center gap-2 text-sm text-slate-500">
               <Sparkles className="w-4 h-4" />
-              <span>Secure • Fast • Modern</span>
+              <span>Seguro • Rapido • Moderno</span>
             </div>
           </div>
         </div>

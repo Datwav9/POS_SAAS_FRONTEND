@@ -16,7 +16,6 @@ import {
   Users,
   LayoutDashboard,
   User,
-  Printer,
   Pencil
 } from "lucide-react";
 import api from "../services/api";
@@ -260,9 +259,9 @@ const POS = () => {
             </div>
             <div>
               <h1 className="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
-                POS System
+                Refaccionaria San Pedro
               </h1>
-              <p className="text-xs text-slate-500">Punto de Venta Moderno</p>
+              <p className="text-xs text-slate-500">Punto de Venta</p>
             </div>
           </div>
 
