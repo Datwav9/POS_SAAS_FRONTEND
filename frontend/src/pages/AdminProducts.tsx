@@ -22,6 +22,7 @@ interface Product {
   barcode: string;
   price: number | string;
   cost: number | string;
+  marginPercentage: number;
   stock: number;
   categoryId: string;
   category?: {
@@ -78,6 +79,7 @@ const AdminProducts = () => {
     barcode: '',
     price: '',
     cost: '',
+    marginPercentage: 35,
     stock: '',
     categoryId: '',
     supplierIds: [] as string[],
@@ -174,6 +176,7 @@ const AdminProducts = () => {
         barcode: product.barcode || '',
         price: formatPrice(product.price),
         cost: formatPrice(product.cost),
+        marginPercentage: product.marginPercentage || 35,
         stock: product.stock.toString(),
         categoryId: product.categoryId || '',
         supplierIds: product.suppliers?.map(s => s.id) || [],
@@ -191,6 +194,7 @@ const AdminProducts = () => {
         barcode: '',
         price: '',
         cost: '',
+        marginPercentage: 35,
         stock: '',
         categoryId: '',
         supplierIds: [],
@@ -214,6 +218,7 @@ const AdminProducts = () => {
       barcode: formData.barcode || null,
       price: parseFloat(formData.price),
       cost: parseFloat(formData.cost) || 0,
+      marginPercentage: formData.marginPercentage || 35,
       stock: parseInt(formData.stock),
       categoryId: formData.categoryId || null,
       supplierIds: formData.supplierIds,
@@ -471,6 +476,9 @@ const AdminProducts = () => {
                             <div className="text-sm font-medium text-slate-900">
                               {product.name}
                             </div>
+                            <div className="text-xs text-slate-500">
+                              Margen: {product.marginPercentage || 35}%
+                            </div>
                             {(product.partNumber || product.brand) && (
                               <div className="text-xs text-slate-500">
                                 {product.partNumber && `Parte: ${product.partNumber}`}
@@ -674,6 +682,25 @@ const AdminProducts = () => {
                 </div>
 
                 <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Costo</label>
+                  <input
+                      type="number"
+                      step="0.01"
+                      value={formData.cost}
+                      onChange={(e) => {
+                        const cost = parseFloat(e.target.value) || 0;
+                        const margin = formData.marginPercentage || 35;
+                        setFormData({
+                          ...formData,
+                          cost: e.target.value,
+                          price: (cost * (1 + margin / 100)).toString()
+                        });
+                      }}
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
+                  />
+                </div>
+
+                <div>
                   <label className="block text-sm font-medium text-slate-700 mb-2">Precio *</label>
                   <input
                     type="number"
@@ -685,14 +712,28 @@ const AdminProducts = () => {
                   />
                 </div>
 
+
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Costo</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">
+                    Margen de Ganancia (%)
+                  </label>
                   <input
                     type="number"
+                    value={formData.marginPercentage || 35}
+                    onChange={(e) => {
+                      const margin = parseFloat(e.target.value) || 35;
+                      setFormData({
+                        ...formData,
+                        marginPercentage: margin,
+                        price: formData.cost
+                          ? (parseFloat(formData.cost.toString()) * (1 + margin / 100)).toString()
+                          : formData.price
+                      });
+                    }}
                     step="0.01"
-                    value={formData.cost}
-                    onChange={(e) => setFormData({...formData, cost: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
+                    min="0"
+                    placeholder="35"
+                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
                   />
                 </div>
 

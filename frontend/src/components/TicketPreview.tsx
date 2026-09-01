@@ -11,6 +11,7 @@ interface TicketConfig {
   companyPhone: string;
   companyEmail: string;
   companyAddress: string;
+  companyRfc: string;
   showTicketNumber: boolean;
   showDate: boolean;
   showCustomer: boolean;
@@ -27,6 +28,7 @@ interface TicketConfig {
   footerNote: string;
   primaryColor: string;
   backgroundColor: string;
+  taxRate?: number | string;
 }
 
 interface TicketPreviewProps {
@@ -34,6 +36,8 @@ interface TicketPreviewProps {
   onPrint: () => void;
   onClose: () => void;
 }
+
+const DEFAULT_TAX_RATE = 0.16;
 
 const TicketPreview: React.FC<TicketPreviewProps> = ({ ticketData, onPrint, onClose }) => {
   const [config, setConfig] = useState<TicketConfig | null>(null);
@@ -61,6 +65,40 @@ const TicketPreview: React.FC<TicketPreviewProps> = ({ ticketData, onPrint, onCl
     return isNaN(num) ? '$0.00' : `$${num.toFixed(2)}`;
   };
 
+  const getTaxRate = (): number => {
+    const taxRate = typeof ticketData.taxRate === 'number'
+      ? ticketData.taxRate
+      : parseFloat(ticketData.taxRate || config?.taxRate || DEFAULT_TAX_RATE);
+    return isNaN(taxRate) ? DEFAULT_TAX_RATE : taxRate;
+  };
+
+  const getItemBreakdown = (item: any) => {
+    const quantity = typeof item.quantity === 'number' ? item.quantity : parseFloat(item.quantity || 0);
+    const unitPriceWithTax = typeof item.price === 'number' ? item.price : parseFloat(item.price || 0);
+    const taxRate = getTaxRate();
+    const unitPriceWithoutTax = unitPriceWithTax / (1 + taxRate);
+    const lineSubtotal = unitPriceWithoutTax * quantity;
+    const lineTax = lineSubtotal * taxRate;
+    const lineTotal = lineSubtotal + lineTax;
+
+    return {
+      quantity: isNaN(quantity) ? 0 : quantity,
+      unitPriceWithoutTax: isNaN(unitPriceWithoutTax) ? 0 : unitPriceWithoutTax,
+      lineSubtotal: isNaN(lineSubtotal) ? 0 : lineSubtotal,
+      lineTax: isNaN(lineTax) ? 0 : lineTax,
+      lineTotal: isNaN(lineTotal) ? 0 : lineTotal,
+    };
+  };
+
+  const getTicketTotals = () => {
+    const breakdowns = (ticketData.items || []).map((item: any) => getItemBreakdown(item));
+    const subtotal = breakdowns.reduce((sum: number, item: any) => sum + item.lineSubtotal, 0);
+    const tax = breakdowns.reduce((sum: number, item: any) => sum + item.lineTax, 0);
+    const total = breakdowns.reduce((sum: number, item: any) => sum + item.lineTotal, 0);
+
+    return { subtotal, tax, total };
+  };
+
   // Función para obtener nombre del cliente
   const getCustomerName = () => {
     if (!ticketData.customerName || ticketData.customerName === 'Mostrador') {
@@ -71,22 +109,18 @@ const TicketPreview: React.FC<TicketPreviewProps> = ({ ticketData, onPrint, onCl
 
   // HTML para impresión por navegador
   const buildTicketHtml = () => {
-    const subtotal = typeof ticketData.subtotal === 'number' ? ticketData.subtotal : parseFloat(ticketData.subtotal || 0);
-    const tax = typeof ticketData.tax === 'number' ? ticketData.tax : parseFloat(ticketData.tax || 0);
-    const total = typeof ticketData.total === 'number' ? ticketData.total : parseFloat(ticketData.total || 0);
+    const taxRate = getTaxRate();
+    const { subtotal, tax, total } = getTicketTotals();
     const cashReceived = ticketData.cashReceived ? (typeof ticketData.cashReceived === 'number' ? ticketData.cashReceived : parseFloat(ticketData.cashReceived)) : undefined;
     const change = ticketData.change ? (typeof ticketData.change === 'number' ? ticketData.change : parseFloat(ticketData.change)) : undefined;
 
     const itemsHtml = (ticketData.items || []).map((item: any) => {
-      const itemPrice = typeof item.price === 'number' ? item.price : parseFloat(item.price || 0);
-      const itemTotal = typeof item.total === 'number' ? item.total : parseFloat(item.total || 0);
-      const itemQty = typeof item.quantity === 'number' ? item.quantity : parseInt(item.quantity || 0);
+      const { quantity, unitPriceWithoutTax, lineSubtotal, lineTax, lineTotal } = getItemBreakdown(item);
       return `<div style="margin-bottom:4px">
   <div>${item.name || 'Producto'}</div>
-  <div style="display:flex;justify-content:space-between;padding-right:4mm">
-    <span>${itemQty} x $${itemPrice.toFixed(2)}</span>
-    <span>$${itemTotal.toFixed(2)}</span>
-  </div>
+  <div>${quantity} x $${unitPriceWithoutTax.toFixed(2)} = $${lineSubtotal.toFixed(2)}</div>
+  <div>IVA (${(taxRate * 100).toFixed(0)}%): $${lineTax.toFixed(2)}</div>
+  <div>Total: $${lineTotal.toFixed(2)}</div>
 </div>`;
     }).join('');
 
@@ -110,6 +144,7 @@ const TicketPreview: React.FC<TicketPreviewProps> = ({ ticketData, onPrint, onCl
   ${config?.companyName ? `<div class="center" style="font-size:11px">${config.companyName}</div>` : ''}
   ${config?.companyPhone ? `<div class="center">${config.companyPhone}</div>` : ''}
   ${config?.companyEmail ? `<div class="center">${config.companyEmail}</div>` : ''}
+  ${config?.companyRfc ? `<div class="center">RFC: ${config.companyRfc}</div>` : ''}
   ${config?.companyAddress ? `<div class="center">${config.companyAddress}</div>` : ''}
   <hr/>
   ${config?.showTicketNumber ? `<div>Ticket: ${ticketData.ticketNumber || 'N/A'}</div>` : ''}
@@ -117,11 +152,11 @@ const TicketPreview: React.FC<TicketPreviewProps> = ({ ticketData, onPrint, onCl
   <div>Cajero: ${ticketData.seller || 'N/A'}</div>
   ${config?.showCustomer && ticketData.customerName && ticketData.customerName !== 'Mostrador' ? `<div>Cliente: ${ticketData.customerName}</div>` : ''}
   <hr/>
-  <div style="display:flex;justify-content:space-between;padding-right:4mm;margin-bottom:3px"><span>PRODUCTO</span><span>TOTAL</span></div>
+  <div style="margin-bottom:3px">PRODUCTO</div>
   ${itemsHtml}
   <hr/>
   ${config?.showSubtotal ? `<div class="row"><span>Subtotal:</span><span>$${subtotal.toFixed(2)}</span></div>` : ''}
-  ${config?.showTaxBreakdown ? `<div class="row"><span>IVA 16%:</span><span>$${tax.toFixed(2)}</span></div>` : ''}
+  ${config?.showTaxBreakdown ? `<div class="row"><span>IVA Total:</span><span>$${tax.toFixed(2)}</span></div>` : ''}
   ${config?.showTotal ? `<div class="row" style="font-size:12px"><span>TOTAL:</span><span>$${total.toFixed(2)}</span></div>` : ''}
   ${config?.showPaymentMethod ? `<hr/><div>Pago: ${ticketData.paymentMethod || 'EFECTIVO'}</div>` : ''}
   ${cashReceived !== undefined && !isNaN(cashReceived) ? `<div class="row"><span>Efectivo:</span><span>$${cashReceived.toFixed(2)}</span></div><div class="row"><span>Cambio:</span><span>$${(change || 0).toFixed(2)}</span></div>` : ''}
@@ -162,7 +197,10 @@ const TicketPreview: React.FC<TicketPreviewProps> = ({ ticketData, onPrint, onCl
     if (!ticketEl) return;
     try {
       toast.loading('Generando PDF...', { id: 'download' });
-      await ticketDownloadService.downloadTicketFromElement(ticketEl, `ticket-${ticketData.ticketNumber || 'venta'}.pdf`);
+      await ticketDownloadService.downloadTicketFromData(
+        { ...ticketData, taxRate: getTaxRate() },
+        `ticket-${ticketData.ticketNumber || 'venta'}.pdf`
+      );
       toast.success('Ticket descargado correctamente', { id: 'download' });
     } catch (error) {
       console.error('Error al descargar:', error);
@@ -189,9 +227,8 @@ const TicketPreview: React.FC<TicketPreviewProps> = ({ ticketData, onPrint, onCl
   const dashSeparator = '-'.repeat(32);
 
   // Calcular totales de forma segura
-  const subtotal = typeof ticketData.subtotal === 'number' ? ticketData.subtotal : parseFloat(ticketData.subtotal || 0);
-  const tax = typeof ticketData.tax === 'number' ? ticketData.tax : parseFloat(ticketData.tax || 0);
-  const total = typeof ticketData.total === 'number' ? ticketData.total : parseFloat(ticketData.total || 0);
+  const taxRate = getTaxRate();
+  const { subtotal, tax, total } = getTicketTotals();
   const cashReceived = ticketData.cashReceived ? (typeof ticketData.cashReceived === 'number' ? ticketData.cashReceived : parseFloat(ticketData.cashReceived)) : undefined;
   const change = ticketData.change ? (typeof ticketData.change === 'number' ? ticketData.change : parseFloat(ticketData.change)) : undefined;
 
@@ -236,9 +273,10 @@ const TicketPreview: React.FC<TicketPreviewProps> = ({ ticketData, onPrint, onCl
               )}
               {config?.companyPhone && <div className="text-xs">{config.companyPhone}</div>}
               {config?.companyEmail && <div className="text-xs">{config.companyEmail}</div>}
+              {config?.companyRfc && <p className="text-xs text-slate-600">RFC: {config.companyRfc}</p>}
               {config?.companyAddress && <div className="text-xs mb-1">{config.companyAddress}</div>}
 
-              {(config?.companyName || config?.companyPhone || config?.companyEmail || config?.companyAddress) && (
+              {(config?.companyName || config?.companyPhone || config?.companyEmail || config?.companyRfc || config?.companyAddress) && (
                 <div className="text-xs my-1">{separator}</div>
               )}
 
@@ -274,32 +312,23 @@ const TicketPreview: React.FC<TicketPreviewProps> = ({ ticketData, onPrint, onCl
 
             {/* Items */}
             <div className="text-xs">
-              <div className="flex justify-between font-bold mb-1">
-                <span>PRODUCTO</span>
-                <span>TOTAL</span>
-              </div>
+              <div className="font-bold mb-1">PRODUCTO</div>
               <div className="my-1">{dashSeparator}</div>
               {ticketData.items && ticketData.items.map((item: any, idx: number) => {
-                const itemPrice = typeof item.price === 'number' ? item.price : parseFloat(item.price || 0);
-                const itemTotal = typeof item.total === 'number' ? item.total : parseFloat(item.total || 0);
-                const itemQuantity = typeof item.quantity === 'number' ? item.quantity : parseInt(item.quantity || 0);
-
+                const { quantity, unitPriceWithoutTax, lineSubtotal, lineTax, lineTotal } = getItemBreakdown(item);
+ 
                 return (
                   <div key={idx} className="mb-2">
-                    {/* Descripción del Producto */}
-                    {config?.showProductDescription && (
-                      <div className="flex justify-between">
-                        <span>{item.name || 'Producto'}</span>
-                        {config?.showSubtotal && <span>{formatPrice(itemTotal)}</span>}
-                      </div>
-                    )}
-                    {/* Cantidad y Precio Unitario */}
-                    {(config?.showQuantity || config?.showUnitPrice) && (
-                      <div className="text-gray-500 text-xs">
-                        {config?.showQuantity && `${itemQuantity} x `}
-                        {config?.showUnitPrice && formatPrice(itemPrice)}
-                      </div>
-                    )}
+                    <div>{item.name || 'Producto'}</div>
+                    <div className="text-gray-600">
+                      {quantity} x {formatPrice(unitPriceWithoutTax)} = {formatPrice(lineSubtotal)}
+                    </div>
+                    <div className="text-gray-600">
+                      IVA ({(taxRate * 100).toFixed(0)}%): {formatPrice(lineTax)}
+                    </div>
+                    <div className="font-semibold">
+                      Total: {formatPrice(lineTotal)}
+                    </div>
                   </div>
                 );
               })}
@@ -310,7 +339,7 @@ const TicketPreview: React.FC<TicketPreviewProps> = ({ ticketData, onPrint, onCl
             {/* Totales */}
             <div className="text-right text-xs">
               {config?.showSubtotal && <div>Subtotal: {formatPrice(subtotal)}</div>}
-              {config?.showTaxBreakdown && <div>IVA 16%: {formatPrice(tax)}</div>}
+              {config?.showTaxBreakdown && <div>IVA Total: {formatPrice(tax)}</div>}
               {config?.showTotal && (
                 <div className="font-bold text-sm">TOTAL: {formatPrice(total)}</div>
               )}

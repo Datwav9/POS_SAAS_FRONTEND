@@ -11,6 +11,7 @@ interface TicketConfig {
   companyPhone: string;
   companyEmail: string;
   companyAddress: string;
+  companyRfc: string;
   showTicketNumber: boolean;
   showDate: boolean;
   showCustomer: boolean;
@@ -223,6 +224,17 @@ const TicketConfig = () => {
                     className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">RFC</label>
+                  <input
+                    type="text"
+                    value={config.companyRfc || ''}
+                    onChange={(e) => handleInputChange('companyRfc', e.target.value)}
+                    placeholder="Ej: ABC123456XYZ"
+                    maxLength={13}
+                    className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                  />
+                </div>
               </div>
             </div>
 
@@ -308,6 +320,7 @@ const TicketConfig = () => {
                 )}
                 {config.companyPhone && <p className="text-center text-xs mb-1">Tel: {config.companyPhone}</p>}
                 {config.companyEmail && <p className="text-center text-xs mb-1">Email: {config.companyEmail}</p>}
+                {config.companyRfc && <p className="text-center text-xs mb-1">RFC: {config.companyRfc}</p>}
                 {config.companyAddress && <p className="text-center text-xs mb-3 pb-3 border-b border-slate-300">{config.companyAddress}</p>}
 
                 {/* Separador */}

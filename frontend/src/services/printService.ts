@@ -67,7 +67,10 @@ interface TicketData {
   cashReceived?: number;
   change?: number;
   seller: string;
+  taxRate?: number;
 }
+
+const DEFAULT_TAX_RATE = 0.16;
 
 export class PrintService {
   private static instance: PrintService;
@@ -98,6 +101,28 @@ private formatPrice(price: number | string | undefined): string {
       credit: 'CRÉDITO'
     };
     return methods[method] || method;
+  }
+
+  private getTaxRate(ticketData: TicketData): number {
+    const taxRate = typeof ticketData.taxRate === 'number' ? ticketData.taxRate : DEFAULT_TAX_RATE;
+    return isNaN(taxRate) ? DEFAULT_TAX_RATE : taxRate;
+  }
+
+  private getItemBreakdown(item: TicketData['items'][number], taxRate: number) {
+    const quantity = typeof item.quantity === 'number' ? item.quantity : parseFloat(item.quantity as any);
+    const unitPriceWithTax = typeof item.price === 'number' ? item.price : parseFloat(item.price as any);
+    const unitPriceWithoutTax = unitPriceWithTax / (1 + taxRate);
+    const lineSubtotal = unitPriceWithoutTax * quantity;
+    const lineTax = lineSubtotal * taxRate;
+    const lineTotal = lineSubtotal + lineTax;
+
+    return {
+      quantity: isNaN(quantity) ? 0 : quantity,
+      unitPriceWithoutTax: isNaN(unitPriceWithoutTax) ? 0 : unitPriceWithoutTax,
+      lineSubtotal: isNaN(lineSubtotal) ? 0 : lineSubtotal,
+      lineTax: isNaN(lineTax) ? 0 : lineTax,
+      lineTotal: isNaN(lineTotal) ? 0 : lineTotal,
+    };
   }
 
   public isWebUSBSupported(): boolean {
@@ -236,11 +261,11 @@ private formatPrice(price: number | string | undefined): string {
 public async printTicket(ticketData: TicketData): Promise<void> {
   try {
     const encoder = new EscPosEncoder();
-    
-    // Asegurar que los valores sean números
-    const subtotal = typeof ticketData.subtotal === 'number' ? ticketData.subtotal : parseFloat(ticketData.subtotal as any);
-    const tax = typeof ticketData.tax === 'number' ? ticketData.tax : parseFloat(ticketData.tax as any);
-    const total = typeof ticketData.total === 'number' ? ticketData.total : parseFloat(ticketData.total as any);
+    const taxRate = this.getTaxRate(ticketData);
+    const itemBreakdowns = ticketData.items.map(item => this.getItemBreakdown(item, taxRate));
+    const subtotal = itemBreakdowns.reduce((sum, item) => sum + item.lineSubtotal, 0);
+    const tax = itemBreakdowns.reduce((sum, item) => sum + item.lineTax, 0);
+    const total = itemBreakdowns.reduce((sum, item) => sum + item.lineTotal, 0);
     
     encoder.initialize();
     
@@ -275,29 +300,28 @@ public async printTicket(ticketData: TicketData): Promise<void> {
       .text('================================')
       .newline()
       .bold(true)
+      .align('left')
       .text('PRODUCTO')
-      .align('right')
-      .text('TOTAL')
       .bold(false)
       .newline()
       .text('--------------------------------');
-    
-    for (const item of ticketData.items) {
-      // Asegurar que los valores del item sean números
-      const itemPrice = typeof item.price === 'number' ? item.price : parseFloat(item.price as any);
-      const itemTotal = typeof item.total === 'number' ? item.total : parseFloat(item.total as any);
-      const itemQuantity = typeof item.quantity === 'number' ? item.quantity : parseInt(item.quantity as any);
-      
+     
+    for (let index = 0; index < ticketData.items.length; index += 1) {
+      const item = ticketData.items[index];
+      const { quantity, unitPriceWithoutTax, lineSubtotal, lineTax, lineTotal } = itemBreakdowns[index];
       const name = item.name.length > 20 ? item.name.substring(0, 17) + '...' : item.name;
       encoder
         .newline()
         .align('left')
         .text(name)
-        .align('right')
-        .text(this.formatPrice(itemTotal))
         .newline()
-        .align('left')
-        .text(`  ${itemQuantity} x ${this.formatPrice(itemPrice)}`)
+        .text(`  ${quantity} x ${this.formatPrice(unitPriceWithoutTax)} =`)
+        .newline()
+        .text(`  ${this.formatPrice(lineSubtotal)}`)
+        .newline()
+        .text(`  IVA ${(taxRate * 100).toFixed(0)}%: ${this.formatPrice(lineTax)}`)
+        .newline()
+        .text(`  Total: ${this.formatPrice(lineTotal)}`)
         .newline();
     }
     
@@ -308,7 +332,7 @@ public async printTicket(ticketData: TicketData): Promise<void> {
       .align('right')
       .text(`Subtotal: ${this.formatPrice(subtotal)}`)
       .newline()
-      .text(`IVA 16%:  ${this.formatPrice(tax)}`)
+      .text(`IVA Total: ${this.formatPrice(tax)}`)
       .newline()
       .bold(true)
       .text(`TOTAL:    ${this.formatPrice(total)}`)

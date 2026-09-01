@@ -143,19 +143,19 @@ export default function CustomerCreditModal({ customerId, isOpen, onClose }: Cus
               <div className="bg-blue-50 p-4 rounded-lg">
                 <p className="text-gray-600 text-sm">Límite de Crédito</p>
                 <p className="text-2xl font-bold text-blue-600">
-                  ${summary.creditLimit.toFixed(2)}
+                  ${Number(summary.creditLimit).toFixed(2)}
                 </p>
               </div>
               <div className="bg-red-50 p-4 rounded-lg">
                 <p className="text-gray-600 text-sm">Crédito Utilizado</p>
                 <p className="text-2xl font-bold text-red-600">
-                  ${summary.currentCredit.toFixed(2)}
+                  ${Number(summary.currentCredit).toFixed(2)}
                 </p>
               </div>
               <div className="bg-green-50 p-4 rounded-lg">
                 <p className="text-gray-600 text-sm">Disponible</p>
                 <p className="text-2xl font-bold text-green-600">
-                  ${summary.creditUtilization.available.toFixed(2)}
+                  ${Number(summary.creditUtilization.available).toFixed(2)}
                 </p>
               </div>
               <div className="bg-yellow-50 p-4 rounded-lg">

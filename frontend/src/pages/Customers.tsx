@@ -12,10 +12,9 @@ import {
   Phone,
   MapPin,
   CreditCard,
-  DollarSign,
-  History,
   Eye,
-  CreditCardIcon
+  CreditCardIcon,
+  RotateCcw
 } from 'lucide-react';
 import api from '../services/api';
 import toast from 'react-hot-toast';
@@ -23,6 +22,7 @@ import CustomerCreditModal from '../components/CustomerCreditModal';
 
 interface Customer {
   id: string;
+  customerNumber: string;
   name: string;
   lastName: string;
   email: string;
@@ -45,6 +45,8 @@ const Customers = () => {
   const { user } = useAuth();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [filteredCustomers, setFilteredCustomers] = useState<Customer[]>([]);
+  const [inactiveCustomers, setInactiveCustomers] = useState<Customer[]>([]);
+  const [showInactiveTab, setShowInactiveTab] = useState(false);
   const [search, setSearch] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
@@ -54,6 +56,7 @@ const Customers = () => {
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
+    customerNumber: '',
     name: '',
     lastName: '',
     email: '',
@@ -66,7 +69,8 @@ const Customers = () => {
 
   useEffect(() => {
     loadCustomers();
-  }, []);
+    loadInactiveCustomers();
+  }, [user?.role]);
 
   useEffect(() => {
     filterCustomers();
@@ -79,6 +83,20 @@ const Customers = () => {
       setFilteredCustomers(response.data);
     } catch (error) {
       toast.error('Error al cargar clientes');
+    }
+  };
+
+  const loadInactiveCustomers = async () => {
+    if (user?.role !== 'admin') {
+      setInactiveCustomers([]);
+      return;
+    }
+
+    try {
+      const response = await api.get('/customers/inactive');
+      setInactiveCustomers(response.data);
+    } catch (error) {
+      console.error('Error loading inactive customers:', error);
     }
   };
 
@@ -100,6 +118,7 @@ const Customers = () => {
     if (customer) {
       setEditingCustomer(customer);
       setFormData({
+        customerNumber: customer.customerNumber || '',
         name: customer.name,
         lastName: customer.lastName || '',
         email: customer.email || '',
@@ -112,6 +131,7 @@ const Customers = () => {
     } else {
       setEditingCustomer(null);
       setFormData({
+        customerNumber: '',
         name: '',
         lastName: '',
         email: '',
@@ -140,6 +160,7 @@ const Customers = () => {
     setIsLoading(true);
 
     const customerData = {
+      customerNumber: formData.customerNumber || null,
       name: formData.name,
       lastName: formData.lastName || null,
       email: formData.email || null,
@@ -172,10 +193,31 @@ const Customers = () => {
     if (confirm(`¿Eliminar a ${customer.name} ${customer.lastName || ''}?`)) {
       try {
         await api.delete(`/customers/${customer.id}`);
-        toast.success('Cliente eliminado');
-        loadCustomers();
+
+        setCustomers(customers.filter(c => c.id !== customer.id));
+        setInactiveCustomers([{ ...customer, isActive: false }, ...inactiveCustomers]);
+
+        if (selectedCustomer?.id === customer.id) {
+          setShowDetailModal(false);
+          setSelectedCustomer(null);
+        }
+
+        toast.success('Cliente desactivado');
       } catch (error) {
-        toast.error('Error al eliminar cliente');
+        toast.error('Error al desactivar cliente');
+      }
+    }
+  };
+
+  const handleReactivate = async (customer: Customer) => {
+    if (confirm(`¿Reactivar a ${customer.name}?`)) {
+      try {
+        await api.patch(`/customers/${customer.id}/reactivate`);
+        toast.success('Cliente reactivado');
+        setInactiveCustomers(inactiveCustomers.filter(c => c.id !== customer.id));
+        setCustomers([{ ...customer, isActive: true }, ...customers]);
+      } catch (error) {
+        toast.error('Error al reactivar cliente');
       }
     }
   };
@@ -249,9 +291,26 @@ const Customers = () => {
           </div>
         </div>
 
+        {user?.role === 'admin' && (
+          <div className="mb-4 flex gap-2">
+            <button
+              onClick={() => setShowInactiveTab(false)}
+              className={`px-4 py-2 rounded-lg ${!showInactiveTab ? 'bg-blue-600 text-white' : 'bg-slate-200'}`}
+            >
+              Clientes Activos
+            </button>
+            <button
+              onClick={() => setShowInactiveTab(true)}
+              className={`px-4 py-2 rounded-lg ${showInactiveTab ? 'bg-blue-600 text-white' : 'bg-slate-200'}`}
+            >
+              Clientes Inactivos ({inactiveCustomers.length})
+            </button>
+          </div>
+        )}
+
         {/* Grid de clientes */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredCustomers.map((customer) => (
+          {(showInactiveTab ? inactiveCustomers : filteredCustomers).map((customer) => (
             <div key={customer.id} className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden hover:shadow-md transition-all duration-300">
               <div className="bg-gradient-to-r from-indigo-500 to-purple-600 p-4 text-white">
                 <div className="flex justify-between items-start">
@@ -266,30 +325,36 @@ const Customers = () => {
                       </p>
                     )}
                   </div>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => handleOpenModal(customer)}
-                      className="p-1.5 bg-white/20 rounded-lg hover:bg-white/30 transition"
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(customer)}
-                      className="p-1.5 bg-white/20 rounded-lg hover:bg-red-500/50 transition"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+                  {!showInactiveTab && (
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => handleOpenModal(customer)}
+                        className="p-1.5 bg-white/20 rounded-lg hover:bg-white/30 transition"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(customer)}
+                        className="p-1.5 bg-white/20 rounded-lg hover:bg-red-500/50 transition"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
               
-              <div className="p-4 space-y-3">
+              <div className={`p-4 space-y-3 ${showInactiveTab ? 'opacity-60' : ''}`}>
                 {customer.phone && (
                   <div className="flex items-center gap-2 text-sm text-slate-600">
                     <Phone className="w-4 h-4 text-slate-400" />
                     <span>{customer.phone}</span>
                   </div>
                 )}
+                <div className="flex items-center justify-between text-sm text-slate-600">
+                  <span className="text-slate-500">Número de cliente:</span>
+                  <span className="font-medium text-slate-700">{customer.customerNumber || '-'}</span>
+                </div>
                 {customer.address && (
                   <div className="flex items-center gap-2 text-sm text-slate-600">
                     <MapPin className="w-4 h-4 text-slate-400" />
@@ -310,32 +375,43 @@ const Customers = () => {
                     <span className="font-medium text-emerald-600">{formatCurrency(customer.creditLimit - customer.currentCredit)}</span>
                   </div>
                 </div>
-                <button
-                  onClick={() => handleViewDetails(customer)}
-                  className="w-full mt-2 py-2 bg-slate-100 text-slate-700 rounded-xl hover:bg-slate-200 transition flex items-center justify-center gap-2 text-sm font-medium"
-                >
-                  <Eye className="w-4 h-4" />
-                  Ver historial
-                </button>
-                <button
-                  onClick={() => {
-                    setSelectedCustomerForCredit(customer.id);
-                    setShowCreditModal(true);
-                  }}
-                  className="w-full mt-2 py-2 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-xl hover:shadow-lg transition flex items-center justify-center gap-2 text-sm font-medium"
-                >
-                  <CreditCardIcon className="w-4 h-4" />
-                  Pagos a Crédito
-                </button>
+                {showInactiveTab ? (
+                  <button
+                    onClick={() => handleReactivate(customer)}
+                    className="w-full mt-2 py-2 bg-emerald-500 text-white rounded-xl hover:bg-emerald-600 flex items-center justify-center gap-2 text-sm font-medium"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    Reactivar
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      onClick={() => handleViewDetails(customer)}
+                      className="w-full mt-2 py-2 bg-slate-100 text-slate-700 rounded-xl hover:bg-slate-200 transition flex items-center justify-center gap-2 text-sm font-medium"
+                    >
+                      <Eye className="w-4 h-4" />
+                      Ver historial
+                    </button>
+                    <button
+                      onClick={() => window.location.href = '/payments'}
+                      className="w-full mt-2 py-2 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-xl hover:shadow-lg transition flex items-center justify-center gap-2 text-sm font-medium"
+                    >
+                      <CreditCardIcon className="w-4 h-4" />
+                      Pagos a Crédito
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           ))}
         </div>
 
-        {filteredCustomers.length === 0 && (
+        {(showInactiveTab ? inactiveCustomers.length === 0 : filteredCustomers.length === 0) && (
           <div className="text-center py-12">
             <Users className="w-16 h-16 text-slate-300 mx-auto mb-4" />
-            <p className="text-slate-500">No se encontraron clientes</p>
+            <p className="text-slate-500">
+              {showInactiveTab ? 'No se encontraron clientes inactivos' : 'No se encontraron clientes'}
+            </p>
           </div>
         )}
       </div>
@@ -381,6 +457,17 @@ const Customers = () => {
                     value={formData.lastName}
                     onChange={(e) => setFormData({...formData, lastName: e.target.value})}
                     className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Número de Cliente para Facturar</label>
+                  <input
+                      type="text"
+                      value={formData.customerNumber}
+                      onChange={(e) => setFormData({...formData, customerNumber: e.target.value})}
+                      placeholder="Ej: CLI-001, CTE-001, etc."
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
 
@@ -431,8 +518,9 @@ const Customers = () => {
                     <input
                       type="number"
                       step="0.01"
-                      value={formData.creditLimit}
-                      onChange={(e) => setFormData({...formData, creditLimit: e.target.value})}
+                      value={formData.creditLimit === '0' ? '' : formData.creditLimit}
+                      onChange={(e) => setFormData({...formData, creditLimit: e.target.value === '' ? '0' : e.target.value})}
+                      placeholder="0.00"
                       className="w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     />
                   </div>

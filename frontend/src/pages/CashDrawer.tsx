@@ -223,8 +223,8 @@ const CashDrawer = () => {
                     <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-500 font-medium">$</span>
                     <input
                       type="number"
-                      value={initialAmount}
-                      onChange={(e) => setInitialAmount(parseFloat(e.target.value) || 0)}
+                      value={initialAmount === 0 ? '' : initialAmount}
+                      onChange={(e) => setInitialAmount(e.target.value === '' ? 0 : parseFloat(e.target.value) || 0)}
                       className="w-full pl-8 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all duration-200"
                       placeholder="0.00"
                       step="0.01"
