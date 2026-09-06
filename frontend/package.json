@@ -6,12 +6,19 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "vite-build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "tauri-dev": "tauri dev",
+    "tauri-build": "tauri build",
+    "tauri-build:debug": "tauri build --debug"
   },
   "dependencies": {
     "@headlessui/react": "^2.2.3",
     "@heroicons/react": "^2.0.18",
+    "@tauri-apps/api": "^2.11.1",
+    "@tauri-apps/cli": "^2.11.4",
     "axios": "^1.8.4",
     "date-fns": "^4.1.0",
     "esc-pos-encoder": "^3.0.0",
