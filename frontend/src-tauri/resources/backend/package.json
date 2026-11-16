@@ -1,0 +1,72 @@
+{
+  "name": "pos-saas-backend",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "dev": "nodemon --exec ts-node src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "typeorm": "typeorm-ts-node-commonjs",
+    "migration:generate": "npm run typeorm -- migration:generate -d src/config/database.ts",
+    "migration:create": "npm run typeorm -- migration:create -d src/config/database.ts",
+    "migration:run": "npm run typeorm -- migration:run -d src/config/database.ts",
+    "migration:revert": "npm run typeorm -- migration:revert -d src/config/database.ts",
+    "seed:run": "ts-node src/seeds/index.ts",
+    "db:reset": "npm run migration:revert && npm run migration:run && npm run seed:run",
+    "db:drop": "npm run typeorm -- schema:drop -d src/config/database.ts",
+    "seed:admin": "ts-node src/seeds/create-admin.ts",
+    "seed:users": "ts-node src/seeds/create-users.ts",
+    "notifications:generate": "ts-node src/scripts/generateNotifications.ts",
+    "seed:products": "ts-node src/seeds/run-products-seed.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Datwav9/POS-SAAS-BACKEND.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Datwav9/POS-SAAS-BACKEND/issues"
+  },
+  "homepage": "https://github.com/Datwav9/POS-SAAS-BACKEND#readme",
+  "dependencies": {
+    "archiver": "^8.0.0",
+    "axios": "^1.15.0",
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^12.11.1",
+    "cors": "^2.8.6",
+    "date-fns": "^4.1.0",
+    "dotenv": "^17.4.1",
+    "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "node-cron": "^4.6.0",
+    "pdfkit": "^0.18.0",
+    "pg": "^8.23.0",
+    "reflect-metadata": "^0.2.2",
+    "socket.io": "^4.8.3",
+    "sqlite3": "^5.1.7",
+    "typeorm": "^0.3.28"
+  },
+  "devDependencies": {
+    "@types/archiver": "^8.0.0",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^25.6.0",
+    "@types/pdfkit": "^0.17.5",
+    "@types/socket.io": "^3.0.1",
+    "nodemon": "^3.1.14",
+    "ts-node": "^10.9.2",
+    "typescript": "^6.0.2"
+  },
+  "pkg": {
+     "targets": ["win-x64"],
+     "outputPath": "./backend-exe",
+     "scripts": ["dist/**/*.js"],
+     "assets": ["data/**/*", ".env"]
+  }
+}

@@ -252,10 +252,19 @@ const AdminProducts = () => {
     if (confirm(`¿Eliminar ${product.name}?`)) {
       try {
         await api.delete(`/products/${product.id}`);
-        toast.success('Producto eliminado');
+        toast.success('Producto eliminado correctamente');
         loadProducts();
-      } catch (error) {
-        toast.error('Error al eliminar producto');
+      } catch (error: any) {
+        const errorMessage = error.response?.data?.message || error.message || 'Error al eliminar producto';
+        
+        if (error.response?.status === 403) {
+          toast.error('No tienes permisos suficientes para eliminar productos');
+        } else if (error.response?.status === 404) {
+          toast.error('Producto no encontrado');
+        } else {
+          toast.error(errorMessage);
+        }
+        console.error('Error al eliminar:', error);
       }
     }
   };
@@ -378,11 +387,11 @@ const AdminProducts = () => {
               <ArrowLeft className="w-4 h-4" />
               <span className="text-sm font-medium">Volver al POS</span>
             </button>
-            <div className="bg-gradient-to-r from-indigo-500 to-purple-600 p-2 rounded-xl shadow-lg">
+            <div className="bg-gradient-to-r from-red-500 to-yellow-500 p-2 rounded-xl shadow-lg">
               <Package className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h1 className="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+              <h1 className="text-xl font-bold bg-gradient-to-r from-red-600 to-yellow-500 bg-clip-text text-transparent">
                 Administrar Productos
               </h1>
               <p className="text-xs text-slate-500">Gestión completa del inventario</p>
@@ -397,7 +406,7 @@ const AdminProducts = () => {
               <span className="text-sm font-medium">Categorías</span>
             </button>
             <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100">
-              <div className="w-8 h-8 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full flex items-center justify-center">
+              <div className="w-8 h-8 bg-gradient-to-r from-red-500 to-yellow-500 rounded-full flex items-center justify-center">
                 <span className="text-white text-sm font-bold">
                   {user?.fullName?.charAt(0).toUpperCase()}
                 </span>
@@ -420,12 +429,12 @@ const AdminProducts = () => {
                 placeholder="Buscar por nombre, código de barras o categoría..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-12 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
+                className="w-full pl-12 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
               />
             </div>
             <button
               onClick={() => handleOpenModal()}
-              className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 hover:scale-105"
+              className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 hover:scale-105"
             >
               <Plus className="w-5 h-5" />
               <span>Nuevo Producto</span>
@@ -469,7 +478,7 @@ const AdminProducts = () => {
                     <tr key={product.id} className="hover:bg-slate-50 transition-colors duration-200">
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center">
+                          <div className="w-10 h-10 bg-gradient-to-br from-red-500 to-yellow-500 rounded-xl flex items-center justify-center">
                             <Package className="w-5 h-5 text-white" />
                           </div>
                           <div>
@@ -506,7 +515,7 @@ const AdminProducts = () => {
                           </span>
                         )}
                        </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-right font-semibold text-indigo-600">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-right font-semibold text-red-600">
                         ${formatPrice(product.price)}
                        </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-slate-600">
@@ -526,7 +535,7 @@ const AdminProducts = () => {
                       <td className="px-6 py-4 whitespace-nowrap text-right">
                         <button
                           onClick={() => handleOpenModal(product)}
-                          className="text-indigo-600 hover:text-indigo-700 mr-3 transition-colors"
+                          className="text-red-600 hover:text-red-700 mr-3 transition-colors"
                         >
                           <Pencil className="w-5 h-5" />
                         </button>
@@ -559,7 +568,7 @@ const AdminProducts = () => {
           <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full my-8 animate-in fade-in zoom-in duration-300">
             <div className="flex justify-between items-center p-6 border-b border-slate-100">
               <div>
-                <h2 className="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                <h2 className="text-xl font-bold bg-gradient-to-r from-red-600 to-yellow-500 bg-clip-text text-transparent">
                   {editingProduct ? 'Editar Producto' : 'Nuevo Producto'}
                 </h2>
                 <p className="text-sm text-slate-500 mt-1">
@@ -583,7 +592,7 @@ const AdminProducts = () => {
                     required
                     value={formData.name}
                     onChange={(e) => setFormData({...formData, name: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
                   />
                 </div>
 
@@ -597,7 +606,7 @@ const AdminProducts = () => {
                         placeholder="Escanea un código de barras o escribelo manualmente"
                         value={formData.barcode}
                         onChange={(e) => setFormData({...formData, barcode: e.target.value})}
-                        className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
+                        className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
                       />
                       {scannerDetected && (
                         <div className="absolute right-3 top-1/2 transform -translate-y-1/2 flex items-center gap-1">
@@ -622,7 +631,7 @@ const AdminProducts = () => {
                           onClick={handleGenerateBarcode}
                           disabled={isGeneratingBarcode || !editingProduct}
                           title={!editingProduct ? 'Guarda el producto primero para generar barcode' : ''}
-                          className="px-4 py-2.5 bg-indigo-100 text-indigo-700 rounded-xl font-medium hover:bg-indigo-200 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 whitespace-nowrap"
+                          className="px-4 py-2.5 bg-red-100 text-red-700 rounded-xl font-medium hover:bg-red-200 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 whitespace-nowrap"
                         >
                           <Barcode className="w-4 h-4" />
                           {isGeneratingBarcode ? 'Generando...' : 'Generar'}
@@ -650,7 +659,7 @@ const AdminProducts = () => {
                   <select
                     value={formData.categoryId}
                     onChange={(e) => setFormData({...formData, categoryId: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
                   >
                     <option value="">Sin categoría</option>
                     {categories.map(cat => (
@@ -670,7 +679,7 @@ const AdminProducts = () => {
                       const selected = Array.from(e.target.selectedOptions, option => option.value);
                       setFormData({...formData, supplierIds: selected});
                     }}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200 min-h-[100px]"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200 min-h-[100px]"
                   >
                     {suppliers.map(supp => (
                       <option key={supp.id} value={supp.id}>
@@ -696,7 +705,7 @@ const AdminProducts = () => {
                           price: (cost * (1 + margin / 100)).toString()
                         });
                       }}
-                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
                   />
                 </div>
 
@@ -708,7 +717,7 @@ const AdminProducts = () => {
                     step="0.01"
                     value={formData.price}
                     onChange={(e) => setFormData({...formData, price: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
                   />
                 </div>
 
@@ -744,7 +753,7 @@ const AdminProducts = () => {
                     required
                     value={formData.stock}
                     onChange={(e) => setFormData({...formData, stock: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
                   />
                 </div>
 
@@ -755,7 +764,7 @@ const AdminProducts = () => {
                      placeholder="Código de pieza, referencia..."
                     value={formData.partNumber}
                     onChange={(e) => setFormData({...formData, partNumber: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
                   />
                 </div>
 
@@ -766,7 +775,7 @@ const AdminProducts = () => {
                     placeholder="Fabricante, marca..."
                     value={formData.brand}
                     onChange={(e) => setFormData({...formData, brand: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
                   />
                 </div>
 
@@ -777,7 +786,7 @@ const AdminProducts = () => {
                     step="0.01"
                     value={formData.taxRate}
                     onChange={(e) => setFormData({...formData, taxRate: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
                   />
                 </div>
 
@@ -787,7 +796,7 @@ const AdminProducts = () => {
                       type="checkbox"
                       checked={formData.requiresExpiry}
                       onChange={(e) => setFormData({...formData, requiresExpiry: e.target.checked})}
-                      className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                      className="w-4 h-4 rounded border-slate-300 text-red-600 focus:ring-red-500"
                     />
                     <span className="text-sm font-medium text-slate-700">Producto con fecha de caducidad</span>
                   </label>
@@ -800,7 +809,7 @@ const AdminProducts = () => {
                       type="date"
                       value={formData.expiryDate}
                       onChange={(e) => setFormData({...formData, expiryDate: e.target.value})}
-                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
                     />
                   </div>
                 )}
@@ -811,7 +820,7 @@ const AdminProducts = () => {
                     rows={3}
                     value={formData.description}
                     onChange={(e) => setFormData({...formData, description: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
                     placeholder="Descripción del producto..."
                   />
                 </div>
@@ -828,7 +837,7 @@ const AdminProducts = () => {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="px-5 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 disabled:opacity-50"
+                  className="px-5 py-2.5 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 disabled:opacity-50"
                 >
                   {isLoading ? 'Guardando...' : (editingProduct ? 'Actualizar' : 'Crear')}
                 </button>
@@ -868,7 +877,7 @@ const AdminProducts = () => {
                 </button>
                 <button
                   onClick={handlePrintBarcode}
-                  className="px-4 py-2 bg-indigo-500 text-white rounded-xl font-medium hover:bg-indigo-600 transition-all duration-200"
+                  className="px-4 py-2 bg-red-500 text-white rounded-xl font-medium hover:bg-indigo-600 transition-all duration-200"
                 >
                   Imprimir
                 </button>

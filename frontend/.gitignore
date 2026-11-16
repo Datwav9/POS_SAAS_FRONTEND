@@ -22,3 +22,23 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Tauri
+src-tauri/target/
+.env.tauri
+
+# Build files
+build/
+
+# Runtime files
+backups/
+data/
+
+# Scripts and config
+generar-exe.bat
+run-tauri*.bat
+start-*.bat
+create-test-user.js
+
+# Public uploads (if any)
+public/san-pedro.png

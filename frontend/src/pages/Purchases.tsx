@@ -417,7 +417,7 @@ const Purchases = () => {
           <div className="flex items-center gap-3">
             <button
               onClick={() => window.location.href = '/suppliers'}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-100 text-indigo-700 hover:bg-indigo-200 transition"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-red-100 text-red-700 hover:bg-red-200 transition"
             >
               <Truck className="w-4 h-4" />
               <span className="text-sm font-medium">Proveedores</span>
@@ -430,7 +430,7 @@ const Purchases = () => {
               <span>Nueva Compra</span>
             </button>
             <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100">
-              <div className="w-8 h-8 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full flex items-center justify-center">
+              <div className="w-8 h-8 bg-gradient-to-r from-red-500 to-yellow-500 rounded-full flex items-center justify-center">
                 <span className="text-white text-sm font-bold">
                   {user?.fullName?.charAt(0).toUpperCase()}
                 </span>
@@ -542,7 +542,7 @@ const Purchases = () => {
                             setSelectedPurchase(purchase);
                             setShowDetailModal(true);
                           }}
-                          className="text-indigo-600 hover:text-indigo-700 transition"
+                          className="text-red-600 hover:text-red-700 transition"
                           title="Ver detalles"
                         >
                           <Eye className="w-5 h-5" />
