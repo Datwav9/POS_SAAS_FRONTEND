@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { Store, Mail, Lock, Sparkles } from 'lucide-react';
+import { Mail, Lock, Sparkles } from 'lucide-react';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -26,28 +26,24 @@ const Login = () => {
   return (
     <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
       {/* Background decoration */}
-      <div className="absolute inset-0 bg-gradient-to-br from-indigo-50 via-white to-purple-50" />
-      <div className="absolute top-0 -left-4 w-72 h-72 bg-purple-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob" />
-      <div className="absolute top-0 -right-4 w-72 h-72 bg-indigo-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-2000" />
+      <div className="absolute inset-0 bg-gradient-to-br from-red-50 via-white to-yellow-50" />
+      <div className="absolute top-0 -left-4 w-72 h-72 bg-yellow-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob" />
+      <div className="absolute top-0 -right-4 w-72 h-72 bg-red-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-2000" />
       <div className="absolute -bottom-8 left-20 w-72 h-72 bg-cyan-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-4000" />
       
       {/* Login Card */}
       <div className="relative w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-20 h-20 gradient-primary rounded-2xl shadow-lg mb-4">
-            <Store className="w-10 h-10 text-white" />
+          <div className="flex justify-center mb-6">
+            <img src="/san-pedro.png" alt="Logo" className="h-40 w-40 object-contain" />
           </div>
-          <h1 className="text-4xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
-            Refaccionaria San Pedro
-          </h1>
-          <p className="text-slate-500 mt-2">Punto de venta</p>
         </div>
 
         <div className="card-modern p-8">
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-2">
-                Email Address
+                Correo Electrónico
               </label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
@@ -56,7 +52,7 @@ const Login = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="input-modern pl-10"
-                  placeholder="admin@example.com"
+                  placeholder="admin@test.com"
                   required
                 />
               </div>
@@ -64,7 +60,7 @@ const Login = () => {
 
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-2">
-                Password
+                Contraseña
               </label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
@@ -87,10 +83,10 @@ const Login = () => {
               {isLoading ? (
                 <span className="flex items-center justify-center gap-2">
                   <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  Signing in...
+                  Iniciando Sesión...
                 </span>
               ) : (
-                'Sign In'
+                'Iniciar Sesión'
               )}
             </button>
           </form>
@@ -98,7 +94,7 @@ const Login = () => {
           <div className="mt-6 pt-6 border-t border-slate-100">
             <div className="flex items-center justify-center gap-2 text-sm text-slate-500">
               <Sparkles className="w-4 h-4" />
-              <span>Seguro • Rapido • Moderno</span>
+              <span>Seguro • Rápido • Moderno</span>
             </div>
           </div>
         </div>
