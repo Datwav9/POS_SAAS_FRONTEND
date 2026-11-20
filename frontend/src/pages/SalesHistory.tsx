@@ -226,7 +226,7 @@ const SalesHistory = () => {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 flex items-center justify-center">
         <div className="text-center">
-          <div className="w-12 h-12 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <div className="w-12 h-12 border-4 border-red-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-slate-600">Cargando historial de ventas...</p>
         </div>
       </div>
@@ -246,11 +246,11 @@ const SalesHistory = () => {
               <ArrowLeft className="w-4 h-4" />
               <span className="text-sm font-medium">Volver</span>
             </button>
-            <div className="bg-gradient-to-r from-indigo-500 to-purple-600 p-2 rounded-xl shadow-lg">
+            <div className="bg-gradient-to-r from-red-500 to-yellow-500 p-2 rounded-xl shadow-lg">
               <Calendar className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h1 className="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+              <h1 className="text-xl font-bold bg-gradient-to-r from-red-600 to-yellow-500 bg-clip-text text-transparent">
                 Historial de Ventas
               </h1>
               <p className="text-xs text-slate-500">Todas las transacciones realizadas</p>
@@ -258,7 +258,7 @@ const SalesHistory = () => {
           </div>
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100">
-              <div className="w-8 h-8 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full flex items-center justify-center">
+              <div className="w-8 h-8 bg-gradient-to-r from-red-500 to-yellow-500 rounded-full flex items-center justify-center">
                 <span className="text-white text-sm font-bold">
                   {user?.fullName?.charAt(0).toUpperCase()}
                 </span>
@@ -283,7 +283,7 @@ const SalesHistory = () => {
                   placeholder="Ticket, cliente o cajero..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
                 />
               </div>
             </div>
@@ -294,7 +294,7 @@ const SalesHistory = () => {
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
               />
             </div>
 
@@ -304,7 +304,7 @@ const SalesHistory = () => {
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
               />
             </div>
 
@@ -313,7 +313,7 @@ const SalesHistory = () => {
               <select
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value)}
-                className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
               >
                 <option value="all">Todos</option>
                 <option value="cash">Efectivo</option>
@@ -328,7 +328,7 @@ const SalesHistory = () => {
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
-                className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
               >
                 <option value="all">Todos</option>
                 <option value="completed">Completadas</option>
@@ -389,7 +389,7 @@ const SalesHistory = () => {
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
                         {sale.user?.fullName || 'N/A'}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right font-semibold text-indigo-600">
+                      <td className="px-6 py-4 whitespace-nowrap text-right font-semibold text-red-600">
                         {formatCurrency(sale.total)}
                        </td>
                       <td className="px-6 py-4 whitespace-nowrap text-center">
@@ -405,7 +405,7 @@ const SalesHistory = () => {
                       <td className="px-6 py-4 whitespace-nowrap text-right">
                         <button
                           onClick={() => handleViewDetails(sale)}
-                          className="text-indigo-600 hover:text-indigo-700 mr-3 transition-colors"
+                          className="text-red-600 hover:text-red-700 mr-3 transition-colors"
                           title="Ver detalles"
                         >
                           <Eye className="w-5 h-5" />
@@ -487,10 +487,10 @@ const SalesHistory = () => {
                 </div>
                 
                 {/* Información del cliente - NUEVO */}
-                <div className="bg-indigo-50 rounded-xl p-4 col-span-2">
+                <div className="bg-red-50 rounded-xl p-4 col-span-2">
                   <div className="flex items-center gap-2 mb-2">
-                    <User className="w-4 h-4 text-indigo-600" />
-                    <p className="text-sm font-semibold text-indigo-700">Cliente</p>
+                    <User className="w-4 h-4 text-red-600" />
+                    <p className="text-sm font-semibold text-red-700">Cliente</p>
                   </div>
                   {selectedSale.customer ? (
                     <div className="space-y-1">
@@ -535,7 +535,7 @@ const SalesHistory = () => {
                           {item.quantity} x {formatCurrency(item.unitPrice)}
                         </p>
                       </div>
-                      <p className="font-semibold text-indigo-600">{formatCurrency(item.total)}</p>
+                      <p className="font-semibold text-red-600">{formatCurrency(item.total)}</p>
                     </div>
                   ))}
                 </div>
@@ -554,7 +554,7 @@ const SalesHistory = () => {
                   </div>
                   <div className="flex justify-between text-lg font-bold pt-2">
                     <span className="text-slate-800">Total</span>
-                    <span className="text-indigo-600">{formatCurrency(selectedSale.total)}</span>
+                    <span className="text-red-600">{formatCurrency(selectedSale.total)}</span>
                   </div>
                 </div>
               </div>
@@ -580,7 +580,7 @@ const SalesHistory = () => {
                 </button>
                 <button
                   onClick={() => setShowDetailModal(false)}
-                  className="flex-1 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl font-medium hover:shadow-lg transition"
+                  className="flex-1 py-2.5 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-xl font-medium hover:shadow-lg transition"
                 >
                   Cerrar
                 </button>

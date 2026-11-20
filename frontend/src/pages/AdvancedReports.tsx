@@ -133,7 +133,7 @@ const AdvancedReports = () => {
         return (
           <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="bg-gradient-to-r from-indigo-500 to-purple-600 rounded-xl p-4 text-white">
+              <div className="bg-gradient-to-r from-red-500 to-yellow-500 rounded-xl p-4 text-white">
                 <p className="text-sm opacity-90">Total Ventas</p>
                 <p className="text-2xl font-bold">{reportData.summary?.totalSales || 0}</p>
               </div>
@@ -269,7 +269,7 @@ const AdvancedReports = () => {
               <p className="text-sm opacity-90">Costo Total</p>
               <p className="text-3xl font-bold">{formatCurrency(reportData.summary?.totalCost || 0)}</p>
             </div>
-            <div className="bg-gradient-to-r from-indigo-500 to-purple-600 rounded-xl p-6 text-white">
+            <div className="bg-gradient-to-r from-red-500 to-yellow-500 rounded-xl p-6 text-white">
               <p className="text-sm opacity-90">Utilidad Neta</p>
               <p className="text-3xl font-bold">{formatCurrency(reportData.summary?.totalProfit || 0)}</p>
             </div>
@@ -404,11 +404,11 @@ const AdvancedReports = () => {
               <ArrowLeft className="w-4 h-4" />
               <span className="text-sm font-medium">Volver</span>
             </button>
-            <div className="bg-gradient-to-r from-indigo-500 to-purple-600 p-2 rounded-xl shadow-lg">
+            <div className="bg-gradient-to-r from-red-500 to-yellow-500 p-2 rounded-xl shadow-lg">
               <BarChart className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h1 className="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+              <h1 className="text-xl font-bold bg-gradient-to-r from-red-600 to-yellow-500 bg-clip-text text-transparent">
                 Reportes Avanzados
               </h1>
               <p className="text-xs text-slate-500">Análisis detallados de tu negocio</p>
@@ -416,7 +416,7 @@ const AdvancedReports = () => {
           </div>
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100">
-              <div className="w-8 h-8 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full flex items-center justify-center">
+              <div className="w-8 h-8 bg-gradient-to-r from-red-500 to-yellow-500 rounded-full flex items-center justify-center">
                 <span className="text-white text-sm font-bold">
                   {user?.fullName?.charAt(0).toUpperCase()}
                 </span>
@@ -438,7 +438,7 @@ const AdvancedReports = () => {
                 type="date"
                 value={dateRange.startDate}
                 onChange={(e) => setDateRange({ ...dateRange, startDate: e.target.value })}
-                className="px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                className="px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-red-500"
               />
             </div>
             <div>
@@ -447,12 +447,12 @@ const AdvancedReports = () => {
                 type="date"
                 value={dateRange.endDate}
                 onChange={(e) => setDateRange({ ...dateRange, endDate: e.target.value })}
-                className="px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                className="px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-red-500"
               />
             </div>
             <button
               onClick={handleGenerateReport}
-              className="px-4 py-2 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-lg hover:shadow-md transition"
+              className="px-4 py-2 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-lg hover:shadow-md transition"
             >
               Generar Reporte
             </button>
@@ -481,7 +481,7 @@ const AdvancedReports = () => {
               key={tab.id}
               onClick={() => handleTabChange(tab.id)}
               className={`px-4 py-2 rounded-xl whitespace-nowrap transition-all duration-200 ${activeTab === tab.id
-                  ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-md'
+                  ? 'bg-gradient-to-r from-red-500 to-yellow-500 text-white shadow-md'
                   : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
                 }`}
             >
@@ -493,7 +493,7 @@ const AdvancedReports = () => {
         {/* Contenido del reporte */}
         {isLoading ? (
           <div className="flex justify-center py-12">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-red-600"></div>
           </div>
         ) : (
           renderReport()

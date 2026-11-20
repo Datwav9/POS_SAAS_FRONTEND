@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import api from '../services/api';
 import toast from 'react-hot-toast';
+import { handleApiError } from '../utils/errorHandler';
 
 interface Category {
   id: string;
@@ -138,7 +139,7 @@ const Categories = () => {
         toast.success('Categoría eliminada');
         loadCategories();
       } catch (error: any) {
-        toast.error(error.response?.data?.message || 'Error al eliminar categoría');
+        handleApiError(error, 'Error al eliminar categoría');
       }
     }
   };
@@ -156,11 +157,11 @@ const Categories = () => {
               <ArrowLeft className="w-4 h-4" />
               <span className="text-sm font-medium">Volver</span>
             </button>
-            <div className="bg-gradient-to-r from-indigo-500 to-purple-600 p-2 rounded-xl shadow-lg">
+            <div className="bg-gradient-to-r from-red-500 to-yellow-500 p-2 rounded-xl shadow-lg">
               <Tag className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h1 className="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+              <h1 className="text-xl font-bold bg-gradient-to-r from-red-600 to-yellow-500 bg-clip-text text-transparent">
                 Categorías
               </h1>
               <p className="text-xs text-slate-500">Gestiona las categorías de productos</p>
@@ -168,7 +169,7 @@ const Categories = () => {
           </div>
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100">
-              <div className="w-8 h-8 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full flex items-center justify-center">
+              <div className="w-8 h-8 bg-gradient-to-r from-red-500 to-yellow-500 rounded-full flex items-center justify-center">
                 <span className="text-white text-sm font-bold">
                   {user?.fullName?.charAt(0).toUpperCase()}
                 </span>
@@ -191,12 +192,12 @@ const Categories = () => {
                 placeholder="Buscar categorías..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-12 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full pl-12 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
               />
             </div>
             <button
               onClick={() => handleOpenModal()}
-              className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200"
+              className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200"
             >
               <Plus className="w-5 h-5" />
               <span>Nueva Categoría</span>
@@ -231,7 +232,7 @@ const Categories = () => {
                   <div className="flex gap-2">
                     <button
                       onClick={() => handleOpenModal(category)}
-                      className="p-1.5 rounded-lg text-indigo-600 hover:bg-indigo-50 transition"
+                      className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 transition"
                     >
                       <Pencil className="w-4 h-4" />
                     </button>
@@ -267,7 +268,7 @@ const Categories = () => {
             <p className="text-slate-500">No se encontraron categorías</p>
             <button
               onClick={() => handleOpenModal()}
-              className="mt-4 text-indigo-600 hover:text-indigo-700"
+              className="mt-4 text-red-600 hover:text-red-700"
             >
               Crear primera categoría
             </button>
@@ -281,7 +282,7 @@ const Categories = () => {
           <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full">
             <div className="flex justify-between items-center p-6 border-b border-slate-100">
               <div>
-                <h2 className="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                <h2 className="text-xl font-bold bg-gradient-to-r from-red-600 to-yellow-500 bg-clip-text text-transparent">
                   {editingCategory ? 'Editar Categoría' : 'Nueva Categoría'}
                 </h2>
                 <p className="text-sm text-slate-500 mt-1">
@@ -304,7 +305,7 @@ const Categories = () => {
                   required
                   value={formData.name}
                   onChange={(e) => setFormData({...formData, name: e.target.value})}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
                   placeholder="Ej: Ropa, Electrónica, Alimentos..."
                 />
               </div>
@@ -315,7 +316,7 @@ const Categories = () => {
                   rows={2}
                   value={formData.description}
                   onChange={(e) => setFormData({...formData, description: e.target.value})}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
                   placeholder="Descripción opcional..."
                 />
               </div>
@@ -326,7 +327,7 @@ const Categories = () => {
                   <select
                     value={formData.icon}
                     onChange={(e) => setFormData({...formData, icon: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
                   >
                     {iconOptions.map(icon => (
                       <option key={icon} value={icon}>{icon}</option>
@@ -363,7 +364,7 @@ const Categories = () => {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="px-5 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl font-medium hover:shadow-lg transition disabled:opacity-50"
+                  className="px-5 py-2.5 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-xl font-medium hover:shadow-lg transition disabled:opacity-50"
                 >
                   {isLoading ? 'Guardando...' : (editingCategory ? 'Actualizar' : 'Crear')}
                 </button>

@@ -19,6 +19,7 @@ import {
 import api from '../services/api';
 import toast from 'react-hot-toast';
 import CustomerCreditModal from '../components/CustomerCreditModal';
+import { handleApiError } from '../utils/errorHandler';
 
 interface Customer {
   id: string;
@@ -203,8 +204,8 @@ const Customers = () => {
         }
 
         toast.success('Cliente desactivado');
-      } catch (error) {
-        toast.error('Error al desactivar cliente');
+      } catch (error: any) {
+        handleApiError(error, 'Error al desactivar cliente');
       }
     }
   };
@@ -243,11 +244,11 @@ const Customers = () => {
               <ArrowLeft className="w-4 h-4" />
               <span className="text-sm font-medium">Volver al POS</span>
             </button>
-            <div className="bg-gradient-to-r from-indigo-500 to-purple-600 p-2 rounded-xl shadow-lg">
+            <div className="bg-gradient-to-r from-red-500 to-yellow-500 p-2 rounded-xl shadow-lg">
               <Users className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h1 className="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+              <h1 className="text-xl font-bold bg-gradient-to-r from-red-600 to-yellow-500 bg-clip-text text-transparent">
                 Clientes
               </h1>
               <p className="text-xs text-slate-500">Gestión de clientes y créditos</p>
@@ -255,7 +256,7 @@ const Customers = () => {
           </div>
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100">
-              <div className="w-8 h-8 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full flex items-center justify-center">
+              <div className="w-8 h-8 bg-gradient-to-r from-red-500 to-yellow-500 rounded-full flex items-center justify-center">
                 <span className="text-white text-sm font-bold">
                   {user?.fullName?.charAt(0).toUpperCase()}
                 </span>
@@ -278,12 +279,12 @@ const Customers = () => {
                 placeholder="Buscar por nombre, email o teléfono..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-12 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full pl-12 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
               />
             </div>
             <button
               onClick={() => handleOpenModal()}
-              className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200"
+              className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200"
             >
               <Plus className="w-5 h-5" />
               <span>Nuevo Cliente</span>
@@ -312,7 +313,7 @@ const Customers = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {(showInactiveTab ? inactiveCustomers : filteredCustomers).map((customer) => (
             <div key={customer.id} className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden hover:shadow-md transition-all duration-300">
-              <div className="bg-gradient-to-r from-indigo-500 to-purple-600 p-4 text-white">
+              <div className="bg-gradient-to-r from-red-500 to-yellow-500 p-4 text-white">
                 <div className="flex justify-between items-start">
                   <div>
                     <h3 className="font-semibold text-lg">
@@ -422,7 +423,7 @@ const Customers = () => {
           <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full my-8">
             <div className="flex justify-between items-center p-6 border-b border-slate-100">
               <div>
-                <h2 className="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                <h2 className="text-xl font-bold bg-gradient-to-r from-red-600 to-yellow-500 bg-clip-text text-transparent">
                   {editingCustomer ? 'Editar Cliente' : 'Nuevo Cliente'}
                 </h2>
                 <p className="text-sm text-slate-500 mt-1">
@@ -446,7 +447,7 @@ const Customers = () => {
                     required
                     value={formData.name}
                     onChange={(e) => setFormData({...formData, name: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
                   />
                 </div>
 
@@ -456,7 +457,7 @@ const Customers = () => {
                     type="text"
                     value={formData.lastName}
                     onChange={(e) => setFormData({...formData, lastName: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
                   />
                 </div>
 
@@ -467,7 +468,7 @@ const Customers = () => {
                       value={formData.customerNumber}
                       onChange={(e) => setFormData({...formData, customerNumber: e.target.value})}
                       placeholder="Ej: CLI-001, CTE-001, etc."
-                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
                   />
                 </div>
 
@@ -477,7 +478,7 @@ const Customers = () => {
                     type="email"
                     value={formData.email}
                     onChange={(e) => setFormData({...formData, email: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
                   />
                 </div>
 
@@ -487,7 +488,7 @@ const Customers = () => {
                     type="tel"
                     value={formData.phone}
                     onChange={(e) => setFormData({...formData, phone: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
                   />
                 </div>
 
@@ -497,7 +498,7 @@ const Customers = () => {
                     type="text"
                     value={formData.address}
                     onChange={(e) => setFormData({...formData, address: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
                   />
                 </div>
 
@@ -507,7 +508,7 @@ const Customers = () => {
                     type="text"
                     value={formData.rfc}
                     onChange={(e) => setFormData({...formData, rfc: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
                   />
                 </div>
 
@@ -521,7 +522,7 @@ const Customers = () => {
                       value={formData.creditLimit === '0' ? '' : formData.creditLimit}
                       onChange={(e) => setFormData({...formData, creditLimit: e.target.value === '' ? '0' : e.target.value})}
                       placeholder="0.00"
-                      className="w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
                     />
                   </div>
                 </div>
@@ -532,7 +533,7 @@ const Customers = () => {
                     rows={3}
                     value={formData.notes}
                     onChange={(e) => setFormData({...formData, notes: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
                     placeholder="Información adicional del cliente..."
                   />
                 </div>
@@ -549,7 +550,7 @@ const Customers = () => {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="px-5 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl font-medium hover:shadow-lg transition disabled:opacity-50"
+                  className="px-5 py-2.5 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-xl font-medium hover:shadow-lg transition disabled:opacity-50"
                 >
                   {isLoading ? 'Guardando...' : (editingCustomer ? 'Actualizar' : 'Crear')}
                 </button>
@@ -581,8 +582,8 @@ const Customers = () => {
             <div className="p-6 space-y-6">
               {/* Estadísticas */}
               <div className="grid grid-cols-3 gap-4">
-                <div className="bg-indigo-50 rounded-xl p-4 text-center">
-                  <p className="text-2xl font-bold text-indigo-600">
+                <div className="bg-red-50 rounded-xl p-4 text-center">
+                  <p className="text-2xl font-bold text-red-600">
                     {selectedCustomer.stats?.totalPurchases || 0}
                   </p>
                   <p className="text-xs text-slate-600">Compras</p>

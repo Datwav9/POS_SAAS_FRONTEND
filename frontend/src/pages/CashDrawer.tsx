@@ -278,7 +278,7 @@ const CashDrawer = () => {
                 </div>
                 <div className="bg-gradient-to-br from-slate-50 to-slate-100 rounded-xl p-4">
                   <p className="text-sm text-slate-600">Ventas del turno</p>
-                  <p className="text-2xl font-bold text-indigo-600 mt-1">
+                  <p className="text-2xl font-bold text-red-600 mt-1">
                     {stats?.totalSales || 0}
                   </p>
                 </div>
@@ -329,12 +329,12 @@ const CashDrawer = () => {
                   <p className="text-xs text-slate-500 mt-1">Depósito en cuenta</p>
                 </div>
 
-                <div className="bg-indigo-50 rounded-xl p-4 border border-indigo-100">
+                <div className="bg-red-50 rounded-xl p-4 border border-red-100">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-sm text-slate-600">Pagos a Crédito</span>
-                    <TrendingUp className="w-5 h-5 text-indigo-600" />
+                    <TrendingUp className="w-5 h-5 text-red-600" />
                   </div>
-                  <p className="text-2xl font-bold text-indigo-700">
+                  <p className="text-2xl font-bold text-red-700">
                     ${formatNumber(stats?.creditPayments).toFixed(2)}
                   </p>
                   <p className="text-xs text-slate-500 mt-1">Cobros de deudas</p>

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import api from '../services/api';
 import toast from 'react-hot-toast';
+import { handleApiError } from '../utils/errorHandler';
 
 interface Supplier {
   id: string;
@@ -145,7 +146,7 @@ const Suppliers = () => {
         toast.success('Proveedor eliminado');
         loadSuppliers();
       } catch (error: any) {
-        toast.error(error.response?.data?.message || 'Error al eliminar proveedor');
+        handleApiError(error, 'Error al eliminar proveedor');
       }
     }
   };
@@ -163,11 +164,11 @@ const Suppliers = () => {
               <ArrowLeft className="w-4 h-4" />
               <span className="text-sm font-medium">Volver</span>
             </button>
-            <div className="bg-gradient-to-r from-indigo-500 to-purple-600 p-2 rounded-xl shadow-lg">
+            <div className="bg-gradient-to-r from-red-500 to-yellow-500 p-2 rounded-xl shadow-lg">
               <Truck className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h1 className="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+              <h1 className="text-xl font-bold bg-gradient-to-r from-red-600 to-yellow-500 bg-clip-text text-transparent">
                 Proveedores
               </h1>
               <p className="text-xs text-slate-500">Gestión de proveedores y compras</p>
@@ -182,7 +183,7 @@ const Suppliers = () => {
               <span className="text-sm font-medium">Compras</span>
             </button>
             <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100">
-              <div className="w-8 h-8 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full flex items-center justify-center">
+              <div className="w-8 h-8 bg-gradient-to-r from-red-500 to-yellow-500 rounded-full flex items-center justify-center">
                 <span className="text-white text-sm font-bold">
                   {user?.fullName?.charAt(0).toUpperCase()}
                 </span>
@@ -205,12 +206,12 @@ const Suppliers = () => {
                 placeholder="Buscar por nombre, contacto, email o teléfono..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-12 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full pl-12 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
               />
             </div>
             <button
               onClick={() => handleOpenModal()}
-              className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl font-medium hover:shadow-lg transition"
+              className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-xl font-medium hover:shadow-lg transition"
             >
               <Plus className="w-5 h-5" />
               <span>Nuevo Proveedor</span>
@@ -222,7 +223,7 @@ const Suppliers = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredSuppliers.map((supplier) => (
             <div key={supplier.id} className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden hover:shadow-md transition">
-              <div className="bg-gradient-to-r from-indigo-500 to-purple-600 p-4 text-white">
+              <div className="bg-gradient-to-r from-red-500 to-yellow-500 p-4 text-white">
                 <div className="flex justify-between items-start">
                   <div>
                     <h3 className="font-semibold text-lg">{supplier.name}</h3>
@@ -289,7 +290,7 @@ const Suppliers = () => {
             <p className="text-slate-500">No se encontraron proveedores</p>
             <button
               onClick={() => handleOpenModal()}
-              className="mt-4 text-indigo-600 hover:text-indigo-700"
+              className="mt-4 text-red-600 hover:text-red-700"
             >
               Crear primer proveedor
             </button>
@@ -303,7 +304,7 @@ const Suppliers = () => {
           <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full my-8">
             <div className="flex justify-between items-center p-6 border-b border-slate-100">
               <div>
-                <h2 className="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                <h2 className="text-xl font-bold bg-gradient-to-r from-red-600 to-yellow-500 bg-clip-text text-transparent">
                   {editingSupplier ? 'Editar Proveedor' : 'Nuevo Proveedor'}
                 </h2>
                 <p className="text-sm text-slate-500 mt-1">
@@ -327,7 +328,7 @@ const Suppliers = () => {
                     required
                     value={formData.name}
                     onChange={(e) => setFormData({...formData, name: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
                     placeholder="Nombre de la empresa"
                   />
                 </div>
@@ -338,7 +339,7 @@ const Suppliers = () => {
                     type="text"
                     value={formData.contactName}
                     onChange={(e) => setFormData({...formData, contactName: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
                     placeholder="Nombre del contacto"
                   />
                 </div>
@@ -349,7 +350,7 @@ const Suppliers = () => {
                     type="email"
                     value={formData.email}
                     onChange={(e) => setFormData({...formData, email: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
                     placeholder="correo@proveedor.com"
                   />
                 </div>
@@ -360,7 +361,7 @@ const Suppliers = () => {
                     type="tel"
                     value={formData.phone}
                     onChange={(e) => setFormData({...formData, phone: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
                     placeholder="55 1234 5678"
                   />
                 </div>
@@ -371,7 +372,7 @@ const Suppliers = () => {
                     type="text"
                     value={formData.rfc}
                     onChange={(e) => setFormData({...formData, rfc: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
                     placeholder="XXX000000XXX"
                   />
                 </div>
@@ -382,7 +383,7 @@ const Suppliers = () => {
                     type="url"
                     value={formData.website}
                     onChange={(e) => setFormData({...formData, website: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
                     placeholder="https://..."
                   />
                 </div>
@@ -393,7 +394,7 @@ const Suppliers = () => {
                     type="text"
                     value={formData.address}
                     onChange={(e) => setFormData({...formData, address: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
                     placeholder="Dirección completa"
                   />
                 </div>
@@ -404,7 +405,7 @@ const Suppliers = () => {
                     rows={3}
                     value={formData.notes}
                     onChange={(e) => setFormData({...formData, notes: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
                     placeholder="Información adicional..."
                   />
                 </div>
@@ -421,7 +422,7 @@ const Suppliers = () => {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="px-5 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl font-medium hover:shadow-lg transition disabled:opacity-50"
+                  className="px-5 py-2.5 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-xl font-medium hover:shadow-lg transition disabled:opacity-50"
                 >
                   {isLoading ? 'Guardando...' : (editingSupplier ? 'Actualizar' : 'Crear')}
                 </button>
