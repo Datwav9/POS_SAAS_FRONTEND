@@ -83,7 +83,7 @@ const NotificationBell = () => {
           <div className="flex border-l border-gray-200">
             <button
               onClick={() => toast.dismiss(t.id)}
-              className="w-full border border-transparent rounded-none rounded-r-lg p-4 flex items-center justify-center text-sm font-medium text-indigo-600 hover:text-indigo-500 focus:outline-none"
+              className="w-full border border-transparent rounded-none rounded-r-lg p-4 flex items-center justify-center text-sm font-medium text-red-600 hover:text-red-500 focus:outline-none"
             >
               Cerrar
             </button>
@@ -199,7 +199,7 @@ const NotificationBell = () => {
               {unreadCount > 0 && (
                 <button
                   onClick={markAllAsRead}
-                  className="text-xs text-indigo-600 hover:text-indigo-700 transition"
+                  className="text-xs text-red-600 hover:text-red-700 transition"
                 >
                   Marcar todas como leídas
                 </button>
@@ -220,7 +220,7 @@ const NotificationBell = () => {
                 notifications.map((notification) => (
                   <div
                     key={notification.id}
-                    className={`p-4 border-b border-slate-100 hover:bg-slate-50 transition cursor-pointer ${getPriorityColor(notification.priority)} ${!notification.isRead ? 'bg-indigo-50/30' : ''}`}
+                    className={`p-4 border-b border-slate-100 hover:bg-slate-50 transition cursor-pointer ${getPriorityColor(notification.priority)} ${!notification.isRead ? 'bg-red-50/30' : ''}`}
                     onClick={() => markAsRead(notification.id)}
                   >
                     <div className="flex gap-3">

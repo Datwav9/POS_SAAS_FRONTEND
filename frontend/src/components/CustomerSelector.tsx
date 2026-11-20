@@ -78,9 +78,9 @@ const CustomerSelector: React.FC<CustomerSelectorProps> = ({
       </label>
       
       {selectedCustomer ? (
-        <div className="flex items-center justify-between p-3 bg-indigo-50 rounded-xl border border-indigo-200">
+        <div className="flex items-center justify-between p-3 bg-red-50 rounded-xl border border-red-200">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full flex items-center justify-center">
+            <div className="w-10 h-10 bg-gradient-to-r from-red-500 to-yellow-500 rounded-full flex items-center justify-center">
               <User className="w-5 h-5 text-white" />
             </div>
             <div>
@@ -91,7 +91,7 @@ const CustomerSelector: React.FC<CustomerSelectorProps> = ({
                 {selectedCustomer.email || selectedCustomer.phone || 'Sin contacto'}
               </p>
               {showCreditOption && selectedCustomer.creditLimit > 0 && (
-                <p className="text-xs text-indigo-600 mt-1">
+                <p className="text-xs text-red-600 mt-1">
                   Crédito disponible: {formatCurrency(selectedCustomer.creditLimit - selectedCustomer.currentCredit)}
                 </p>
               )}
@@ -99,7 +99,7 @@ const CustomerSelector: React.FC<CustomerSelectorProps> = ({
           </div>
           <button
             onClick={handleClearCustomer}
-            className="p-1 rounded-lg hover:bg-indigo-100 transition"
+            className="p-1 rounded-lg hover:bg-red-100 transition"
           >
             <X className="w-4 h-4 text-slate-500" />
           </button>
@@ -117,7 +117,7 @@ const CustomerSelector: React.FC<CustomerSelectorProps> = ({
               }}
               onFocus={() => setShowDropdown(true)}
               placeholder="Buscar cliente por nombre, email o teléfono..."
-              className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
             />
           </div>
           
@@ -149,7 +149,7 @@ const CustomerSelector: React.FC<CustomerSelectorProps> = ({
                       {showCreditOption && customer.creditLimit > 0 && (
                         <div className="text-right">
                           <p className="text-xs text-slate-500">Crédito</p>
-                          <p className="text-sm font-medium text-indigo-600">
+                          <p className="text-sm font-medium text-red-600">
                             {formatCurrency(customer.creditLimit - customer.currentCredit)}
                           </p>
                         </div>

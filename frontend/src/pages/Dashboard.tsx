@@ -39,7 +39,7 @@ import { format, subDays, startOfWeek, endOfWeek, subWeeks } from 'date-fns';
 import { es } from 'date-fns/locale';
 import api from '../services/api';
 import toast from 'react-hot-toast';
-import { History } from 'lucide-react';
+import { BackupModal } from '../components/BackupModal';
 
 interface DashboardData {
     totalSales: number;
@@ -60,6 +60,7 @@ const Dashboard = () => {
     const [data, setData] = useState<DashboardData | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [dateRange, setDateRange] = useState<'week' | 'month' | 'year'>('week');
+    const [isBackupModalOpen, setIsBackupModalOpen] = useState(false);
 
     useEffect(() => {
         loadDashboardData();
@@ -96,7 +97,7 @@ const Dashboard = () => {
         return (
             <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 flex items-center justify-center">
                 <div className="text-center">
-                    <Loader2 className="w-12 h-12 text-indigo-500 animate-spin mx-auto mb-4" />
+                    <Loader2 className="w-12 h-12 text-red-500 animate-spin mx-auto mb-4" />
                     <p className="text-slate-600">Cargando dashboard...</p>
                 </div>
             </div>
@@ -117,11 +118,11 @@ const Dashboard = () => {
                             <ArrowLeft className="w-4 h-4" />
                             <span className="text-sm font-medium">Volver al POS</span>
                         </button>
-                        <div className="bg-gradient-to-r from-indigo-500 to-purple-600 p-2 rounded-xl shadow-lg">
+                        <div className="bg-gradient-to-r from-red-500 to-yellow-500 p-2 rounded-xl shadow-lg">
                             <TrendingUp className="w-6 h-6 text-white" />
                         </div>
                         <div>
-                            <h1 className="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                            <h1 className="text-xl font-bold bg-gradient-to-r from-red-600 to-yellow-500 bg-clip-text text-transparent">
                                 Dashboard
                             </h1>
                             <p className="text-xs text-slate-500">Panel de control y estadísticas</p>
@@ -130,7 +131,7 @@ const Dashboard = () => {
 
                     <button
                         onClick={() => window.location.href = '/reports'}
-                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-100 text-indigo-700 hover:bg-indigo-200 transition"
+                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-red-100 text-red-700 hover:bg-red-200 transition"
                     >
                         <BarChart3 className="w-4 h-4" />
                         <span>Reportes</span>
@@ -151,6 +152,23 @@ const Dashboard = () => {
                         <span>Gastos</span>
                     </button>
 
+                    <button
+                        onClick={() => setIsBackupModalOpen(true)}
+                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-orange-100 text-orange-700 hover:bg-orange-200 transition"
+                        title="Gestionar backups de la base de datos"
+                    >
+                        <Download className="w-4 h-4" />
+                        <span>Backups</span>
+                    </button>
+
+                    <button
+                        onClick={() => window.location.href = '/users'}
+                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-100 text-purple-700 hover:bg-purple-200 transition"
+                        title="Gestionar usuarios del sistema"
+                    >
+                        <Users className="w-4 h-4" />
+                        <span>Usuarios</span>
+                    </button>
 
                     <div className="flex items-center gap-3">
                         {/* Date Range Selector */}
@@ -164,7 +182,7 @@ const Dashboard = () => {
                                     key={range.value}
                                     onClick={() => setDateRange(range.value as any)}
                                     className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 ${dateRange === range.value
-                                        ? 'bg-white text-indigo-600 shadow-sm'
+                                        ? 'bg-white text-red-600 shadow-sm'
                                         : 'text-slate-600 hover:text-slate-800'
                                         }`}
                                 >
@@ -174,7 +192,7 @@ const Dashboard = () => {
                         </div>
 
                         <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100">
-                            <div className="w-8 h-8 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full flex items-center justify-center">
+                            <div className="w-8 h-8 bg-gradient-to-r from-red-500 to-yellow-500 rounded-full flex items-center justify-center">
                                 <span className="text-white text-sm font-bold">
                                     {user?.fullName?.charAt(0).toUpperCase()}
                                 </span>
@@ -191,8 +209,8 @@ const Dashboard = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 hover:shadow-md transition-all duration-300">
                         <div className="flex justify-between items-start mb-3">
-                            <div className="w-10 h-10 bg-indigo-100 rounded-xl flex items-center justify-center">
-                                <DollarSign className="w-5 h-5 text-indigo-600" />
+                            <div className="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center">
+                                <DollarSign className="w-5 h-5 text-red-600" />
                             </div>
                             <span className="text-xs text-slate-400 flex items-center gap-1">
                                 <ArrowUp className="w-3 h-3 text-emerald-500" />
@@ -316,7 +334,7 @@ const Dashboard = () => {
                             {(data?.topProducts || []).slice(0, 5).map((product, index) => (
                                 <div key={index} className="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
                                     <div className="flex items-center gap-3">
-                                        <div className="w-8 h-8 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-lg flex items-center justify-center">
+                                        <div className="w-8 h-8 bg-gradient-to-r from-red-500 to-yellow-500 rounded-lg flex items-center justify-center">
                                             <span className="text-white text-xs font-bold">{index + 1}</span>
                                         </div>
                                         <div>
@@ -324,7 +342,7 @@ const Dashboard = () => {
                                             <p className="text-xs text-slate-500">{product.quantity} unidades</p>
                                         </div>
                                     </div>
-                                    <p className="font-semibold text-indigo-600">{formatCurrency(product.revenue)}</p>
+                                    <p className="font-semibold text-red-600">{formatCurrency(product.revenue)}</p>
                                 </div>
                             ))}
                             {(!data?.topProducts || data.topProducts.length === 0) && (
@@ -339,7 +357,7 @@ const Dashboard = () => {
                             <h3 className="font-semibold text-slate-800">Ventas recientes</h3>
                             <button
                                 onClick={() => window.location.href = '/sales-history'}
-                                className="text-xs text-indigo-600 hover:text-indigo-700 flex items-center gap-1"
+                                className="text-xs text-red-600 hover:text-red-700 flex items-center gap-1"
                             >
                                 <Eye className="w-3 h-3" />
                                 Ver todas
@@ -366,7 +384,7 @@ const Dashboard = () => {
                 </div>
 
                 {/* Today's Summary */}
-                <div className="bg-gradient-to-r from-indigo-500 to-purple-600 rounded-2xl p-6 text-white">
+                <div className="bg-gradient-to-r from-red-500 to-yellow-500 rounded-2xl p-6 text-white">
                     <div className="flex justify-between items-center flex-wrap gap-4">
                         <div>
                             <p className="text-indigo-100 text-sm">Resumen del día</p>
@@ -385,6 +403,12 @@ const Dashboard = () => {
                     </div>
                 </div>
             </div>
+
+            {/* BackupModal */}
+            <BackupModal 
+                isOpen={isBackupModalOpen} 
+                onClose={() => setIsBackupModalOpen(false)} 
+            />
         </div>
     );
 };

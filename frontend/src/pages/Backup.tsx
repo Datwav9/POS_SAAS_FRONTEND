@@ -128,7 +128,7 @@ const Backup = () => {
   };
 
   const getBackupTypeColor = (filename: string) => {
-    if (filename.includes('full_backup')) return 'bg-indigo-100 text-indigo-700';
+    if (filename.includes('full_backup')) return 'bg-red-100 text-red-700';
     if (filename.includes('schema_backup')) return 'bg-blue-100 text-blue-700';
     if (filename.includes('data_backup')) return 'bg-emerald-100 text-emerald-700';
     return 'bg-gray-100 text-gray-700';
@@ -147,11 +147,11 @@ const Backup = () => {
               <ArrowLeft className="w-4 h-4" />
               <span className="text-sm font-medium">Volver</span>
             </button>
-            <div className="bg-gradient-to-r from-indigo-500 to-purple-600 p-2 rounded-xl shadow-lg">
+            <div className="bg-gradient-to-r from-red-500 to-yellow-500 p-2 rounded-xl shadow-lg">
               <Database className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h1 className="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+              <h1 className="text-xl font-bold bg-gradient-to-r from-red-600 to-yellow-500 bg-clip-text text-transparent">
                 Backup de Datos
               </h1>
               <p className="text-xs text-slate-500">Gestión de respaldos de la base de datos</p>
@@ -173,7 +173,7 @@ const Backup = () => {
               <span className="text-sm font-medium">Actualizar</span>
             </button>
             <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100">
-              <div className="w-8 h-8 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full flex items-center justify-center">
+              <div className="w-8 h-8 bg-gradient-to-r from-red-500 to-yellow-500 rounded-full flex items-center justify-center">
                 <span className="text-white text-sm font-bold">
                   {user?.fullName?.charAt(0).toUpperCase()}
                 </span>
@@ -195,7 +195,7 @@ const Backup = () => {
               <select
                 value={backupType}
                 onChange={(e) => setBackupType(e.target.value as any)}
-                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
               >
                 <option value="full">Completo (datos + esquema)</option>
                 <option value="schema">Solo esquema (estructura)</option>
@@ -205,7 +205,7 @@ const Backup = () => {
             <button
               onClick={createBackup}
               disabled={isCreating}
-              className="px-6 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl font-medium hover:shadow-lg transition disabled:opacity-50 flex items-center gap-2"
+              className="px-6 py-2.5 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-xl font-medium hover:shadow-lg transition disabled:opacity-50 flex items-center gap-2"
             >
               {isCreating ? (
                 <>
@@ -240,7 +240,7 @@ const Backup = () => {
 
           {isLoading ? (
             <div className="flex justify-center py-12">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-red-600"></div>
             </div>
           ) : backups.length === 0 ? (
             <div className="text-center py-12">
@@ -254,8 +254,8 @@ const Backup = () => {
                 <div key={backup.name} className="p-4 hover:bg-slate-50 transition">
                   <div className="flex items-center justify-between flex-wrap gap-4">
                     <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 bg-indigo-100 rounded-xl flex items-center justify-center">
-                        <FileArchive className="w-5 h-5 text-indigo-600" />
+                      <div className="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center">
+                        <FileArchive className="w-5 h-5 text-red-600" />
                       </div>
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
@@ -279,7 +279,7 @@ const Backup = () => {
                     <div className="flex gap-2">
                       <button
                         onClick={() => downloadBackup(backup.name)}
-                        className="px-3 py-1.5 bg-indigo-100 text-indigo-700 rounded-lg hover:bg-indigo-200 transition flex items-center gap-1 text-sm"
+                        className="px-3 py-1.5 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition flex items-center gap-1 text-sm"
                         title="Descargar"
                       >
                         <Download className="w-4 h-4" />

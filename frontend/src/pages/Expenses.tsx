@@ -18,10 +18,12 @@ import {
 } from 'lucide-react';
 import api from '../services/api';
 import toast from 'react-hot-toast';
+import { handleApiError } from '../utils/errorHandler';
 
 interface Category {
   id: string;
   name: string;
+  description?: string;
   icon: string;
   color: string;
   isActive: boolean;
@@ -218,8 +220,8 @@ const Expenses = () => {
         await api.delete(`/expenses/${expense.id}`);
         toast.success('Gasto eliminado');
         loadExpenses();
-      } catch (error) {
-        toast.error('Error al eliminar gasto');
+      } catch (error: any) {
+        handleApiError(error, 'Error al eliminar gasto');
       }
     }
   };
@@ -231,7 +233,7 @@ const Expenses = () => {
         toast.success('Categoría eliminada');
         loadCategories();
       } catch (error: any) {
-        toast.error(error.response?.data?.message || 'Error al eliminar categoría');
+        handleApiError(error, 'Error al eliminar categoría');
       }
     }
   };
@@ -306,7 +308,7 @@ const Expenses = () => {
           <div className="flex items-center gap-3">
             <button
               onClick={loadReport}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-100 text-indigo-700 hover:bg-indigo-200 transition"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-red-100 text-red-700 hover:bg-red-200 transition"
             >
               <PieChart className="w-4 h-4" />
               <span className="text-sm font-medium">Reporte</span>
@@ -326,7 +328,7 @@ const Expenses = () => {
               <span>Nuevo Gasto</span>
             </button>
             <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100">
-              <div className="w-8 h-8 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full flex items-center justify-center">
+              <div className="w-8 h-8 bg-gradient-to-r from-red-500 to-yellow-500 rounded-full flex items-center justify-center">
                 <span className="text-white text-sm font-bold">
                   {user?.fullName?.charAt(0).toUpperCase()}
                 </span>
@@ -473,7 +475,7 @@ const Expenses = () => {
                           });
                           setShowModal(true);
                         }}
-                        className="text-indigo-600 hover:text-indigo-700 mr-3 transition"
+                        className="text-red-600 hover:text-red-700 mr-3 transition"
                       >
                         <Pencil className="w-5 h-5" />
                       </button>
@@ -762,7 +764,7 @@ const Expenses = () => {
                             color: cat.color || '#6366f1'
                           });
                         }}
-                        className="p-1.5 rounded-lg text-indigo-600 hover:bg-indigo-50 transition"
+                        className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 transition"
                       >
                         <Pencil className="w-4 h-4" />
                       </button>
@@ -808,7 +810,7 @@ const Expenses = () => {
                   <p className="text-sm opacity-90">Total Gastos</p>
                   <p className="text-2xl font-bold">{reportData.summary?.totalExpenses || 0}</p>
                 </div>
-                <div className="bg-gradient-to-r from-indigo-500 to-purple-600 rounded-xl p-4 text-white">
+                <div className="bg-gradient-to-r from-red-500 to-yellow-500 rounded-xl p-4 text-white">
                   <p className="text-sm opacity-90">Monto Total</p>
                   <p className="text-2xl font-bold">{formatCurrency(reportData.summary?.totalAmount || 0)}</p>
                 </div>

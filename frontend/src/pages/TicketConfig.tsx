@@ -111,7 +111,7 @@ const TicketConfig = () => {
     return (
       <div className="flex items-center justify-center h-screen">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-600 mx-auto mb-4"></div>
           <p className="text-gray-600">Cargando configuración...</p>
         </div>
       </div>
@@ -135,7 +135,7 @@ const TicketConfig = () => {
             Volver al POS
           </button>
           <div className="flex items-center gap-3 mb-2">
-            <Settings className="w-8 h-8 text-indigo-600" />
+            <Settings className="w-8 h-8 text-red-600" />
             <h1 className="text-3xl font-bold text-slate-800">Configuración de Tickets</h1>
           </div>
           <p className="text-slate-600">Personaliza el diseño de tus tickets de venta</p>
@@ -147,7 +147,7 @@ const TicketConfig = () => {
             {/* Logo */}
             <div className="bg-white rounded-2xl shadow-sm p-6">
               <h2 className="text-lg font-semibold text-slate-800 mb-4">Logo de la Empresa</h2>
-              <div className="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center hover:border-indigo-400 transition-colors">
+              <div className="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center hover:border-red-400 transition-colors">
                 {logoPreview ? (
                   <div className="flex flex-col items-center gap-4">
                     <img src={logoPreview} alt="Logo" className="h-24 object-contain" />
@@ -158,7 +158,7 @@ const TicketConfig = () => {
                         onChange={handleLogoUpload}
                         className="hidden"
                       />
-                      <div className="flex items-center gap-2 px-4 py-2 bg-indigo-100 text-indigo-700 rounded-lg hover:bg-indigo-200 font-medium">
+                      <div className="flex items-center gap-2 px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 font-medium">
                         <Upload className="w-4 h-4" />
                         Cambiar Logo
                       </div>
@@ -194,7 +194,7 @@ const TicketConfig = () => {
                     type="text"
                     value={config.companyName}
                     onChange={(e) => handleInputChange('companyName', e.target.value)}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
                   />
                 </div>
                 <div>
@@ -203,7 +203,7 @@ const TicketConfig = () => {
                     type="text"
                     value={config.companyPhone}
                     onChange={(e) => handleInputChange('companyPhone', e.target.value)}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
                   />
                 </div>
                 <div>
@@ -212,7 +212,7 @@ const TicketConfig = () => {
                     type="email"
                     value={config.companyEmail}
                     onChange={(e) => handleInputChange('companyEmail', e.target.value)}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
                   />
                 </div>
                 <div>
@@ -221,7 +221,7 @@ const TicketConfig = () => {
                     rows={3}
                     value={config.companyAddress}
                     onChange={(e) => handleInputChange('companyAddress', e.target.value)}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
                   />
                 </div>
                 <div>
@@ -262,7 +262,7 @@ const TicketConfig = () => {
                     onClick={() => handleFieldToggle(field.key as keyof TicketConfig)}
                     className={`p-3 rounded-lg border-2 transition-all text-left font-medium flex items-center gap-2 ${
                       config[field.key as keyof TicketConfig]
-                        ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+                        ? 'border-red-500 bg-red-50 text-red-700'
                         : 'border-slate-200 bg-slate-50 text-slate-600'
                     }`}
                   >
@@ -285,7 +285,7 @@ const TicketConfig = () => {
                 value={config.footerNote}
                 onChange={(e) => handleInputChange('footerNote', e.target.value)}
                 placeholder="Mensaje que aparecerá al pie del ticket"
-                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
               />
             </div>
 
@@ -293,7 +293,7 @@ const TicketConfig = () => {
             <button
               onClick={handleSave}
               disabled={isSaving}
-              className="w-full px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl font-semibold hover:shadow-lg transition-all duration-200 disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full px-6 py-3 bg-gradient-to-r from-red-600 to-yellow-500 text-white rounded-xl font-semibold hover:shadow-lg transition-all duration-200 disabled:opacity-50 flex items-center justify-center gap-2"
             >
               <Save className="w-5 h-5" />
               {isSaving ? 'Guardando...' : 'Guardar Configuración'}

@@ -166,31 +166,6 @@ export default function CustomerSearchSelect({
           ))}
         </div>
       )}
-
-      {/* Mostrar cliente seleccionado con información de crédito */}
-      {selectedCustomer && !isOpen && (
-        <div className="mt-2 p-3 bg-blue-50 rounded-lg border border-blue-200">
-          <p className="text-sm text-gray-600">
-            <strong>Cliente seleccionado:</strong> {selectedCustomer.name} {selectedCustomer.lastName}
-          </p>
-          <div className="grid grid-cols-2 gap-2 mt-2 text-sm">
-            <div>
-              <span className="text-gray-600">Límite de crédito:</span>
-              <p className="font-semibold text-gray-900">${selectedCustomer.creditLimit.toFixed(2)}</p>
-            </div>
-            <div>
-              <span className="text-gray-600">Crédito disponible:</span>
-              <p className={`font-semibold ${
-                selectedCustomer.creditLimit - selectedCustomer.currentCredit > 0
-                  ? 'text-green-600'
-                  : 'text-red-600'
-              }`}>
-                ${(selectedCustomer.creditLimit - selectedCustomer.currentCredit).toFixed(2)}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

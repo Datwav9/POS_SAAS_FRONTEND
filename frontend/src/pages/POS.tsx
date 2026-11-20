@@ -254,11 +254,9 @@ const POS = () => {
       <header className="bg-white/80 backdrop-blur-sm border-b border-slate-100 sticky top-0 z-10">
         <div className="flex justify-between items-center px-6 py-4">
           <div className="flex items-center gap-3">
-            <div className="bg-gradient-to-r from-indigo-500 to-purple-600 p-2 rounded-xl shadow-lg">
-              <ShoppingCart className="w-6 h-6 text-white" />
-            </div>
+            <img src="/san-pedro.png" alt="Logo" className="h-10 w-auto" />
             <div>
-              <h1 className="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+              <h1 className="text-xl font-bold bg-gradient-to-r from-red-600 to-yellow-500 bg-clip-text text-transparent">
                 Refaccionaria San Pedro
               </h1>
               <p className="text-xs text-slate-500">Punto de Venta</p>
@@ -304,7 +302,7 @@ const POS = () => {
                 </button>
                 <button
                   onClick={() => window.location.href = "/customers"}
-                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-100 text-purple-700 hover:bg-purple-200 transition-all duration-200"
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-yellow-100 text-yellow-700 hover:bg-yellow-200 transition-all duration-200"
                   title="Clientes"
                 >
                   <Users className="w-4 h-4" />
@@ -329,7 +327,7 @@ const POS = () => {
               <span className="text-sm font-medium hidden sm:inline">Caja</span>
             </button>
             <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100">
-              <div className="w-8 h-8 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full flex items-center justify-center">
+              <div className="w-8 h-8 bg-gradient-to-r from-red-500 to-yellow-500 rounded-full flex items-center justify-center">
                 <span className="text-white text-sm font-bold">
                   {user?.fullName?.charAt(0).toUpperCase()}
                 </span>
@@ -370,7 +368,7 @@ const POS = () => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               onKeyPress={handleKeyPress}
-              className="w-full pl-12 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200 text-lg"
+              className="w-full pl-12 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200 text-lg"
               autoFocus
             />
           </div>
@@ -382,7 +380,7 @@ const POS = () => {
                 onClick={() => setSelectedCategory("")}
                 className={`px-4 py-2 rounded-xl whitespace-nowrap transition-all duration-200 ${
                   !selectedCategory
-                    ? "bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-md"
+                    ? "bg-gradient-to-r from-red-500 to-yellow-500 text-white shadow-md"
                     : "bg-white text-slate-700 hover:bg-slate-100 border border-slate-200"
                 }`}
               >
@@ -394,7 +392,7 @@ const POS = () => {
                   onClick={() => setSelectedCategory(cat.id)}
                   className={`px-4 py-2 rounded-xl whitespace-nowrap transition-all duration-200 flex items-center gap-2 ${
                     selectedCategory === cat.id
-                      ? "bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-md"
+                      ? "bg-gradient-to-r from-red-500 to-yellow-500 text-white shadow-md"
                       : "bg-white text-slate-700 hover:bg-slate-100 border border-slate-200"
                   }`}
                 >
@@ -430,13 +428,10 @@ const POS = () => {
                     disabled={product.stock === 0}
                     className="group bg-white rounded-2xl p-4 text-left border border-slate-100 hover:shadow-xl transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <div className="bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl p-3 mb-3 group-hover:scale-110 transition-transform duration-300">
-                      <Package className="w-8 h-8 text-white mx-auto" />
-                    </div>
                     <h3 className="font-semibold text-slate-800 text-sm mb-1 line-clamp-2">
                       {product.name}
                     </h3>
-                    <p className="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                    <p className="text-xl font-bold bg-gradient-to-r from-red-600 to-yellow-500 bg-clip-text text-transparent">
                       ${formatPrice(product.price)}
                     </p>
                     {category && (
@@ -458,12 +453,12 @@ const POS = () => {
         {/* Panel del Carrito */}
         <div className="w-96 flex flex-col gap-4">
           <div className="bg-white rounded-2xl shadow-sm border border-slate-100 flex-1 flex flex-col overflow-hidden">
-            <div className="bg-gradient-to-r from-indigo-500 to-purple-600 p-4">
+            <div className="bg-gradient-to-r from-red-500 to-yellow-500 p-4">
               <h2 className="text-lg font-semibold text-white flex items-center gap-2">
                 <ShoppingCart className="w-5 h-5" />
                 Carrito de Ventas
               </h2>
-              <p className="text-sm text-indigo-100 mt-1">
+              <p className="text-sm text-yellow-100 mt-1">
                 {cart.length} {cart.length === 1 ? "producto" : "productos"}
               </p>
             </div>
@@ -492,7 +487,7 @@ const POS = () => {
                           ${formatPrice(item.price)} c/u
                         </p>
                       </div>
-                      <p className="font-bold text-indigo-600">
+                      <p className="font-bold text-red-600">
                         ${(item.price * item.quantity).toFixed(2)}
                       </p>
                     </div>
@@ -562,7 +557,7 @@ const POS = () => {
                 </div>
                 <div className="flex justify-between text-lg font-bold pt-2 border-t border-slate-100">
                   <span className="text-slate-800">Total</span>
-                  <span className="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                  <span className="bg-gradient-to-r from-red-600 to-yellow-500 bg-clip-text text-transparent">
                     ${grandTotal.toFixed(2)}
                   </span>
                 </div>
@@ -571,7 +566,7 @@ const POS = () => {
               <button
                 onClick={() => setShowPaymentModal(true)}
                 disabled={cart.length === 0 || isProcessing}
-                className="w-full bg-gradient-to-r from-indigo-500 to-purple-600 text-white py-3 rounded-xl font-semibold hover:shadow-lg transition-all duration-200 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+                className="w-full bg-gradient-to-r from-red-500 to-yellow-500 text-white py-3 rounded-xl font-semibold hover:shadow-lg transition-all duration-200 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
               >
                 {isProcessing ? (
                   <span className="flex items-center justify-center gap-2">
@@ -594,7 +589,7 @@ const POS = () => {
             <div className="p-6">
               <div className="flex justify-between items-center mb-6">
                 <div>
-                  <h3 className="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                  <h3 className="text-xl font-bold bg-gradient-to-r from-red-600 to-yellow-500 bg-clip-text text-transparent">
                     Procesar Pago
                   </h3>
                   <p className="text-sm text-slate-500 mt-1">
@@ -629,7 +624,7 @@ const POS = () => {
                       onClick={() => setPaymentMethod("cash")}
                       className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl transition-all duration-200 ${
                         paymentMethod === "cash"
-                          ? "bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-md"
+                          ? "bg-gradient-to-r from-red-500 to-yellow-500 text-white shadow-md"
                           : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                       }`}
                     >
@@ -640,7 +635,7 @@ const POS = () => {
                       onClick={() => setPaymentMethod("card")}
                       className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl transition-all duration-200 ${
                         paymentMethod === "card"
-                          ? "bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-md"
+                          ? "bg-gradient-to-r from-red-500 to-yellow-500 text-white shadow-md"
                           : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                       }`}
                     >
@@ -651,7 +646,7 @@ const POS = () => {
                       onClick={() => setPaymentMethod("transfer")}
                       className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl transition-all duration-200 ${
                         paymentMethod === "transfer"
-                          ? "bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-md"
+                          ? "bg-gradient-to-r from-red-500 to-yellow-500 text-white shadow-md"
                           : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                       }`}
                     >
@@ -661,7 +656,7 @@ const POS = () => {
                       onClick={() => setPaymentMethod("credit")}
                       className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl transition-all duration-200 ${
                         paymentMethod === "credit"
-                          ? "bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-md"
+                          ? "bg-gradient-to-r from-red-500 to-yellow-500 text-white shadow-md"
                           : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                       }`}
                     >
@@ -706,7 +701,7 @@ const POS = () => {
                         }}
                         placeholder="0.00"
                         step="0.01"
-                        className="w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                        className="w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
                         autoFocus
                       />
                     </div>
@@ -761,7 +756,7 @@ const POS = () => {
                         (cashAmount === null || cashAmount < grandTotal)) ||
                       (paymentMethod === "credit" && !selectedCustomer)
                     }
-                    className="flex-1 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex-1 py-2.5 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {isProcessing ? (
                       <span className="flex items-center justify-center gap-2">
@@ -794,7 +789,7 @@ const POS = () => {
           <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full animate-in fade-in zoom-in duration-300">
             <div className="p-6">
               <div className="flex justify-between items-center mb-6">
-                <h3 className="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                <h3 className="text-xl font-bold bg-gradient-to-r from-red-600 to-yellow-500 bg-clip-text text-transparent">
                   Editar Precio
                 </h3>
                 <button
@@ -822,7 +817,7 @@ const POS = () => {
                       placeholder="0.00"
                       step="0.01"
                       min="0"
-                      className="w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                      className="w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
                       autoFocus
                     />
                   </div>
@@ -846,7 +841,7 @@ const POS = () => {
                         toast.error('Ingresa un precio válido');
                       }
                     }}
-                    className="flex-1 px-4 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200"
+                    className="flex-1 px-4 py-2.5 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200"
                   >
                     Guardar
                   </button>

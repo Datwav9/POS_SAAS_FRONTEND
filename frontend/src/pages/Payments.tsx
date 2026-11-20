@@ -76,6 +76,15 @@ export default function Payments() {
     loadPayments();
   }, []);
 
+  const handleSelectCustomer = (customer: Customer) => {
+    setSelectedCustomerForPayment(customer);
+    // Llenar automáticamente el monto con lo que debe el cliente
+    setNewPayment({
+      ...newPayment,
+      amount: Math.max(0, customer.currentCredit).toString()
+    });
+  };
+
   const handleSearchPayments = () => {
     loadPayments();
   };
@@ -160,11 +169,38 @@ export default function Payments() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="md:col-span-2">
                     <CustomerSearchSelect
-                      onSelectCustomer={setSelectedCustomerForPayment}
+                      onSelectCustomer={handleSelectCustomer}
                       selectedCustomer={selectedCustomerForPayment}
                       placeholder="Buscar cliente por nombre, email o teléfono..."
                     />
                   </div>
+
+                  {/* Tarjeta de Cliente Seleccionado */}
+                  {selectedCustomerForPayment && (
+                    <div className="md:col-span-2 bg-gradient-to-r from-blue-50 to-blue-100 rounded-lg p-4 border border-blue-200">
+                      <div className="grid grid-cols-3 gap-4">
+                        <div>
+                          <p className="text-sm font-medium text-gray-600">Cliente</p>
+                          <p className="text-lg font-semibold text-gray-800">
+                            {selectedCustomerForPayment.name} {selectedCustomerForPayment.lastName}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium text-gray-600">Crédito Disponible</p>
+                          <p className="text-lg font-semibold text-green-600">
+                            ${(selectedCustomerForPayment.creditLimit - selectedCustomerForPayment.currentCredit).toFixed(2)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium text-gray-600">Debe</p>
+                          <p className="text-lg font-semibold text-red-600">
+                            ${selectedCustomerForPayment.currentCredit.toFixed(2)}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                  
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
                       Monto *
