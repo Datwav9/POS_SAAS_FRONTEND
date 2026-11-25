@@ -12,7 +12,8 @@ import {
   FileText,
   CheckCircle,
   Clock,
-  AlertCircle
+  AlertCircle,
+  Printer
 } from 'lucide-react';
 import api from '../services/api';
 import toast from 'react-hot-toast';
@@ -21,6 +22,8 @@ interface Supplier {
   id: string;
   name: string;
   contactName: string;
+  phone?: string;
+  email?: string;
 }
 
 interface Product {
@@ -363,6 +366,320 @@ const Purchases = () => {
       currency: 'MXN',
       minimumFractionDigits: 2
     }).format(value);
+  };
+
+  const handlePrintPurchase = (purchase: Purchase) => {
+    if (!purchase) {
+      toast.error('No hay orden de compra para imprimir');
+      return;
+    }
+
+    const printHtml = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="UTF-8">
+        <title>Orden de Compra ${purchase.purchaseNumber}</title>
+        <style>
+          * { margin: 0; padding: 0; box-sizing: border-box; }
+          body { 
+            font-family: 'Arial', sans-serif; 
+            padding: 20px;
+            background-color: #f5f5f5;
+          }
+          .container {
+            background: white;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+          }
+          .header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 3px solid #10b981;
+            padding-bottom: 20px;
+          }
+          .header h1 {
+            font-size: 28px;
+            color: #111827;
+            margin-bottom: 5px;
+          }
+          .header p {
+            color: #6b7280;
+            font-size: 14px;
+          }
+          .order-number {
+            background: #ecfdf5;
+            color: #047857;
+            padding: 8px 16px;
+            border-radius: 4px;
+            display: inline-block;
+            font-weight: bold;
+            margin: 10px 0;
+            font-size: 14px;
+          }
+          .content {
+            margin-bottom: 30px;
+          }
+          .section {
+            margin-bottom: 25px;
+          }
+          .section-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #374151;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            border-bottom: 2px solid #e5e7eb;
+            padding-bottom: 8px;
+          }
+          .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 15px;
+          }
+          .info-item {
+            background: #f9fafb;
+            padding: 12px;
+            border-radius: 4px;
+          }
+          .info-label {
+            font-size: 12px;
+            color: #6b7280;
+            font-weight: bold;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+          }
+          .info-value {
+            font-size: 14px;
+            color: #111827;
+            font-weight: 500;
+          }
+          table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+          }
+          table thead {
+            background: #f3f4f6;
+          }
+          table th {
+            padding: 12px;
+            text-align: left;
+            font-size: 12px;
+            font-weight: bold;
+            color: #374151;
+            text-transform: uppercase;
+            border-bottom: 2px solid #d1d5db;
+          }
+          table td {
+            padding: 12px;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 13px;
+            color: #374151;
+          }
+          table tbody tr:nth-child(even) {
+            background: #f9fafb;
+          }
+          table tbody tr:last-child td {
+            border-bottom: 2px solid #d1d5db;
+          }
+          .amount-column {
+            text-align: right;
+            font-weight: 500;
+            color: #047857;
+          }
+          .totals {
+            margin-top: 20px;
+            display: flex;
+            justify-content: flex-end;
+          }
+          .totals-box {
+            width: 300px;
+            background: #f9fafb;
+            padding: 15px;
+            border-radius: 4px;
+            border-left: 4px solid #10b981;
+          }
+          .total-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 13px;
+          }
+          .total-row.grand-total {
+            font-size: 16px;
+            font-weight: bold;
+            color: #047857;
+            border-top: 2px solid #d1d5db;
+            padding-top: 10px;
+            margin-top: 10px;
+          }
+          .footer {
+            margin-top: 40px;
+            text-align: center;
+            color: #9ca3af;
+            font-size: 12px;
+            border-top: 1px solid #e5e7eb;
+            padding-top: 20px;
+          }
+          .notes-section {
+            background: #fef3c7;
+            border-left: 4px solid #f59e0b;
+            padding: 12px;
+            border-radius: 4px;
+            margin-top: 20px;
+          }
+          .notes-section .section-title {
+            color: #b45309;
+            border: none;
+            margin: 0 0 8px 0;
+            padding: 0;
+            font-size: 12px;
+          }
+          .notes-content {
+            color: #92400e;
+            font-size: 13px;
+            line-height: 1.4;
+          }
+          @media print {
+            body { background: white; }
+            .container { box-shadow: none; }
+            .no-print { display: none; }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1>ORDEN DE COMPRA</h1>
+            <p>Documento de compra a proveedores</p>
+            <div class="order-number">${purchase.purchaseNumber}</div>
+          </div>
+
+          <div class="content">
+            <!-- Información de Proveedor -->
+            <div class="section">
+              <div class="section-title">Información de Proveedor</div>
+              <div class="info-grid">
+                <div class="info-item">
+                  <div class="info-label">Proveedor</div>
+                  <div class="info-value">${purchase.supplier?.name || 'N/A'}</div>
+                </div>
+                <div class="info-item">
+                  <div class="info-label">Contacto</div>
+                  <div class="info-value">${purchase.supplier?.contactName || 'N/A'}</div>
+                </div>
+                ${purchase.supplier?.phone ? `
+                <div class="info-item">
+                  <div class="info-label">Teléfono</div>
+                  <div class="info-value">${purchase.supplier.phone}</div>
+                </div>
+                ` : ''}
+                ${purchase.supplier?.email ? `
+                <div class="info-item">
+                  <div class="info-label">Email</div>
+                  <div class="info-value">${purchase.supplier.email}</div>
+                </div>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- Información de la Orden -->
+            <div class="section">
+              <div class="section-title">Información de la Orden</div>
+              <div class="info-grid">
+                <div class="info-item">
+                  <div class="info-label">Fecha de Compra</div>
+                  <div class="info-value">${formatDate(purchase.purchaseDate)}</div>
+                </div>
+                <div class="info-item">
+                  <div class="info-label">Fecha de Vencimiento</div>
+                  <div class="info-value">${formatDate(purchase.dueDate)}</div>
+                </div>
+                ${purchase.invoiceNumber ? `
+                <div class="info-item">
+                  <div class="info-label">N° Factura</div>
+                  <div class="info-value">${purchase.invoiceNumber}</div>
+                </div>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- Productos -->
+            <div class="section">
+              <div class="section-title">Productos</div>
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width: 50%">Producto</th>
+                    <th style="width: 15%; text-align: center">Cantidad</th>
+                    <th style="width: 18%; text-align: right">Costo Unitario</th>
+                    <th style="width: 17%; text-align: right">Subtotal</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${purchase.items?.map(item => `
+                    <tr>
+                      <td><strong>${item.productName}</strong></td>
+                      <td style="text-align: center">${item.quantity}</td>
+                      <td class="amount-column">${formatCurrency(item.unitCost)}</td>
+                      <td class="amount-column">${formatCurrency(item.total)}</td>
+                    </tr>
+                  `).join('') || ''}
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Totales -->
+            <div class="totals">
+              <div class="totals-box">
+                <div class="total-row">
+                  <span>Subtotal:</span>
+                  <span>${formatCurrency(purchase.subtotal)}</span>
+                </div>
+                <div class="total-row">
+                  <span>IVA (16%):</span>
+                  <span>${formatCurrency(purchase.tax)}</span>
+                </div>
+                <div class="total-row grand-total">
+                  <span>TOTAL:</span>
+                  <span>${formatCurrency(purchase.total)}</span>
+                </div>
+              </div>
+            </div>
+
+            ${purchase.notes ? `
+            <div class="notes-section">
+              <div class="section-title">Notas</div>
+              <div class="notes-content">${purchase.notes}</div>
+            </div>
+            ` : ''}
+          </div>
+
+          <div class="footer">
+            <p>Impreso el ${new Date().toLocaleString('es-MX')}</p>
+            <p>Este documento fue generado automáticamente por el sistema POS</p>
+          </div>
+        </div>
+      </body>
+      </html>
+    `;
+
+    const printWindow = window.open('', '_blank', 'width=900,height=600');
+    if (printWindow) {
+      printWindow.document.write(printHtml);
+      printWindow.document.close();
+      setTimeout(() => {
+        printWindow.focus();
+        printWindow.print();
+      }, 250);
+    } else {
+      toast.error('No se pudo abrir la ventana de impresión');
+    }
   };
 
   const getAvailablePaymentStatuses = (purchase: Purchase) => {
@@ -777,13 +1094,22 @@ const Purchases = () => {
                 <h2 className="text-xl font-bold text-slate-800">Detalle de Compra</h2>
                 <p className="text-sm text-slate-500">N° {selectedPurchase.purchaseNumber}</p>
               </div>
-              <button
-                onClick={() => setShowDetailModal(false)}
-                className="p-2 rounded-lg hover:bg-slate-100 transition"
-              >
-                <X className="w-5 h-5 text-slate-500" />
-              </button>
-            </div>
+             <div className="flex items-center gap-2">
+               <button
+                 onClick={() => handlePrintPurchase(selectedPurchase)}
+                 className="p-2 rounded-lg hover:bg-blue-100 transition text-blue-600"
+                 title="Imprimir orden"
+               >
+                 <Printer className="w-5 h-5" />
+               </button>
+               <button
+                 onClick={() => setShowDetailModal(false)}
+                 className="p-2 rounded-lg hover:bg-slate-100 transition"
+               >
+                 <X className="w-5 h-5 text-slate-500" />
+               </button>
+             </div>
+           </div>
 
             <div className="p-6 space-y-6">
               <div className="grid grid-cols-2 gap-4">
