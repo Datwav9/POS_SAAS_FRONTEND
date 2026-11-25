@@ -11,10 +11,12 @@ import {
   Clock,
   TrendingUp,
   AlertCircle,
-  Sparkles
+  Sparkles,
+  Package
 } from 'lucide-react';
 import api from '../services/api';
 import toast from 'react-hot-toast';
+import SupplierOrderModal from '../components/SupplierOrderModal';
 
 interface DrawerStats {
   totalSales: number;
@@ -58,6 +60,8 @@ const CashDrawer = () => {
   const [closingNotes, setClosingNotes] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [showCloseModal, setShowCloseModal] = useState(false);
+  const [showOrdersConfirmation, setShowOrdersConfirmation] = useState(false);
+  const [showSupplierOrderModal, setShowSupplierOrderModal] = useState(false);
 
   useEffect(() => {
     checkActiveDrawer();
@@ -147,15 +151,20 @@ const CashDrawer = () => {
       setActualCashAmount(0);
       setClosingNotes('');
       
-      setTimeout(() => {
-        logout();
-        navigate('/login');
-      }, 2000);
+      // Mostrar modal de confirmación de pedidos
+      setShowOrdersConfirmation(true);
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'Error al cerrar caja');
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleFinishDrawer = () => {
+    setTimeout(() => {
+      logout();
+      navigate('/login');
+    }, 500);
   };
 
   const difference = stats && actualCashAmount ? actualCashAmount - stats.expectedCashAmount : 0;
@@ -484,6 +493,58 @@ const CashDrawer = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Modal de confirmación de pedidos a proveedores */}
+      {showOrdersConfirmation && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full animate-in fade-in zoom-in duration-300">
+            <div className="p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
+                  <Package className="w-6 h-6 text-blue-600" />
+                </div>
+                <h3 className="text-xl font-bold text-slate-800">¿Hacer Pedidos?</h3>
+              </div>
+
+              <p className="text-slate-600 mb-6">
+                El turno ha sido cerrado exitosamente. ¿Deseas hacer pedidos a proveedores para productos con bajo stock?
+              </p>
+
+              <div className="flex gap-3">
+                <button
+                  onClick={handleFinishDrawer}
+                  className="flex-1 py-3 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition-all duration-200"
+                >
+                  No, Terminar
+                </button>
+                <button
+                  onClick={() => {
+                    setShowOrdersConfirmation(false);
+                    setShowSupplierOrderModal(true);
+                  }}
+                  className="flex-1 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2"
+                >
+                  <Package className="w-4 h-4" />
+                  Sí, Hacer Pedidos
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de órdenes de proveedores */}
+      {showSupplierOrderModal && (
+        <SupplierOrderModal
+          onClose={() => {
+            setShowSupplierOrderModal(false);
+            handleFinishDrawer();
+          }}
+          onOrdersCreated={() => {
+            // Las órdenes fueron creadas, puedes hacer algo aquí si lo deseas
+          }}
+        />
       )}
     </div>
   );

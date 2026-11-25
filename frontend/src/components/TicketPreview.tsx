@@ -131,12 +131,12 @@ const TicketPreview: React.FC<TicketPreviewProps> = ({ ticketData, onPrint, onCl
   <title>Ticket ${ticketData.ticketNumber || ''}</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { font-family: 'Courier New', monospace; font-size: 10px; line-height: 1.4; width: 52mm; padding: 2mm; font-weight: bold; }
+    html, body { font-family: 'Courier New', monospace; font-size: 10px; line-height: 1.4; width: 76mm; padding: 2mm; font-weight: bold; }
     hr { border: none; border-top: 1px dashed #000; margin: 3px 0; }
     .center { text-align: center; }
     .row { display: flex; gap: 4px; }
-    .logo { max-height: 50px; max-width: 48mm; display: block; margin: 0 auto 4px; }
-    @media print { @page { margin: 0; size: 58mm auto; } html, body { width: 52mm; padding: 2mm; } }
+    .logo { max-height: 50px; max-width: 72mm; display: block; margin: 0 auto 4px; }
+    @media print { @page { margin: 0; size: 80mm auto; } html, body { width: 76mm; padding: 2mm; } }
   </style>
 </head>
 <body>
@@ -208,10 +208,10 @@ const TicketPreview: React.FC<TicketPreviewProps> = ({ ticketData, onPrint, onCl
     }
   };
 
-  // Estilo exacto para simular ticket de 58mm
+  // Estilo exacto para simular ticket de 80mm
   const ticketStyle: React.CSSProperties = {
-    width: '280px',
-    maxWidth: '280px',
+    width: '400px',
+    maxWidth: '400px',
     backgroundColor: config?.backgroundColor || 'white',
     color: config?.primaryColor || 'black',
     fontFamily: "'Courier New', 'Fira Code', monospace",
@@ -223,8 +223,8 @@ const TicketPreview: React.FC<TicketPreviewProps> = ({ ticketData, onPrint, onCl
     boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
   };
 
-  const separator = '='.repeat(32);
-  const dashSeparator = '-'.repeat(32);
+  const separator = '='.repeat(50);
+  const dashSeparator = '-'.repeat(50);
 
   // Calcular totales de forma segura
   const taxRate = getTaxRate();

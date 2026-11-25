@@ -69,6 +69,7 @@ const POS = () => {
     getTotal,
   } = useCart();
   const [products, setProducts] = useState<Product[]>([]);
+  const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("");
   const [categories, setCategories] = useState<Category[]>([]);
@@ -81,11 +82,69 @@ const POS = () => {
   const [lastSaleData, setLastSaleData] = useState<any>(null);
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [editingPrice, setEditingPrice] = useState<string>("");
+  const [isSearching, setIsSearching] = useState(false);
 
   useEffect(() => {
-    loadProducts();
+    loadAllProducts();
     loadCategories();
   }, []);
+
+  // Búsqueda dinámica con debounce
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (search.trim() === "") {
+        // Si está vacío, mostrar todos los productos originales
+        setFilteredProducts(products);
+      } else {
+        // Hacer búsqueda en backend
+        searchProducts(search);
+      }
+    }, 300); // Esperar 300ms después de dejar de escribir
+
+    return () => clearTimeout(timer);
+  }, [search, products]);
+
+  // Aplicar filtro de categoría
+  useEffect(() => {
+    if (search.trim() === "") {
+      applyFilters(products);
+    }
+  }, [selectedCategory, products]);
+
+  const loadAllProducts = async () => {
+    try {
+      const response = await api.get("/products");
+      setProducts(response.data);
+      setFilteredProducts(response.data);
+    } catch (error) {
+      toast.error("Error al cargar productos");
+    }
+  };
+
+  const searchProducts = async (query: string) => {
+    try {
+      setIsSearching(true);
+      const response = await api.get("/products", {
+        params: { search: query }
+      });
+      applyFilters(response.data);
+    } catch (error) {
+      console.error("Error en búsqueda:", error);
+      toast.error("Error en la búsqueda");
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
+  const applyFilters = (productsToFilter: Product[]) => {
+    let filtered = productsToFilter;
+
+    if (selectedCategory) {
+      filtered = filtered.filter(p => p.categoryId === selectedCategory);
+    }
+
+    setFilteredProducts(filtered);
+  };
 
   const handleBarcodeScan = useCallback(async (barcode: string) => {
     try {
@@ -113,15 +172,6 @@ const POS = () => {
     }
   };
 
-  const loadProducts = async () => {
-    try {
-      const response = await api.get("/products");
-      setProducts(response.data);
-    } catch (error) {
-      toast.error("Error al cargar productos");
-    }
-  };
-
   const loadCategories = async () => {
     try {
       const response = await api.get("/categories?isActive=true");
@@ -131,20 +181,9 @@ const POS = () => {
     }
   };
 
-
-
-  const filteredProducts = products.filter((product) => {
-    const matchesSearch =
-      product.name.toLowerCase().includes(search.toLowerCase()) ||
-      product.barcode?.includes(search);
-    const matchesCategory =
-      !selectedCategory || product.categoryId === selectedCategory;
-    return matchesSearch && matchesCategory;
-  });
-
-  const total = getTotal();
-  const tax = total * 0.16;
-  const grandTotal = total + tax;
+  const grandTotal = getTotal(); // Este es el total CON IVA incluido
+  const subtotal = grandTotal / 1.16; // Desglosamos el IVA
+  const tax = grandTotal - subtotal; // IVA = Total - Subtotal
 
   const formatPrice = (price: number | string | undefined): string => {
     if (price === undefined || price === null) return '0.00';
@@ -190,9 +229,9 @@ const POS = () => {
         productName: item.name,
         quantity: item.quantity,
         unitPrice: item.price,
-        subtotal: item.price * item.quantity,
-        tax: item.price * item.quantity * 0.16,
-        total: item.price * item.quantity * 1.16,
+        subtotal: (item.price / 1.16) * item.quantity,
+        tax: (item.price - item.price / 1.16) * item.quantity,
+        total: item.price * item.quantity,
       })),
       paymentMethod,
       customerId: selectedCustomer?.id || null,
@@ -203,9 +242,9 @@ const POS = () => {
           change: cashAmount - grandTotal,
         }),
       },
-      subtotal: total,
-      tax: tax,
-      total: grandTotal,
+      subtotal: Number(subtotal),
+      tax: Number(tax),
+      total: Number(grandTotal),
     };
 
     try {
@@ -222,7 +261,7 @@ const POS = () => {
           price: Number(item.price),
           total: Number(item.price * item.quantity),
         })),
-        subtotal: Number(total),
+        subtotal: Number(subtotal),
         tax: Number(tax),
         total: Number(grandTotal),
         paymentMethod: paymentMethod === 'cash' ? 'EFECTIVO' : 
@@ -240,7 +279,7 @@ const POS = () => {
       setShowPaymentModal(false);
       setCashAmount(null);
       setSelectedCustomer(null);
-      loadProducts();
+      loadAllProducts();
     } catch (error: any) {
       toast.error(error.response?.data?.message || "Error al procesar la venta");
     } finally {
@@ -282,7 +321,7 @@ const POS = () => {
                   title="Administrar Productos"
                 >
                   <Settings className="w-4 h-4" />
-                  <span className="text-sm font-medium hidden sm:inline">Admin</span>
+                  <span className="text-sm font-medium hidden sm:inline">Productos</span>
                 </button>
                 <button
                   onClick={() => window.location.href = "/ticket-config"}
@@ -364,13 +403,18 @@ const POS = () => {
             <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
             <input
               type="text"
-              placeholder="Buscar por nombre o código de barras..."
+              placeholder="Buscar por nombre, número de parte o código de barras..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               onKeyPress={handleKeyPress}
-              className="w-full pl-12 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200 text-lg"
+              className="w-full pl-12 pr-12 py-3 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200 text-lg"
               autoFocus
             />
+            {isSearching && (
+              <div className="absolute right-4 top-1/2 transform -translate-y-1/2">
+                <div className="animate-spin h-5 w-5 border-2 border-indigo-500 border-t-transparent rounded-full"></div>
+              </div>
+            )}
           </div>
 
           {/* Filtro de categorías con íconos */}
@@ -546,7 +590,7 @@ const POS = () => {
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-600">Subtotal</span>
                   <span className="font-medium text-slate-800">
-                    ${total.toFixed(2)}
+                    ${subtotal.toFixed(2)}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm">

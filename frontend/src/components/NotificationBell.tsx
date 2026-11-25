@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
+import type { JSX } from 'react';
 import { Bell, Check, TrendingDown, CreditCard, Info, X } from 'lucide-react';
 import io from 'socket.io-client';
 import api from '../services/api';
