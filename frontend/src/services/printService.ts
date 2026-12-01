@@ -412,3 +412,71 @@ public async printTicket(ticketData: TicketData): Promise<void> {
 }
 
 export default PrintService.getInstance();
+
+/**
+ * Interface para opciones de impresión a impresoras gestionadas
+ */
+export interface PrinterOptions {
+  id: string;
+  name: string;
+  deviceName: string;
+  isDefault: boolean;
+  paperSize: "58mm" | "80mm" | "A4";
+}
+
+/**
+ * Función para imprimir a impresoras gestionadas (Windows, Network)
+ */
+export const printToPrinterAPI = async (
+  printerDeviceName: string,
+  htmlContent: string,
+  documentNumber: string,
+  paperSize: "58mm" | "80mm" | "A4" = "80mm"
+): Promise<{ success: boolean; message: string }> => {
+  try {
+    const response = await fetch("/api/print/document", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        printerName: printerDeviceName,
+        htmlContent,
+        documentNumber,
+        paperSize,
+      }),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.message || "Error al imprimir");
+    }
+
+    const result = await response.json();
+    return { success: true, message: result.message };
+  } catch (error: any) {
+    console.error("Error en printToPrinterAPI:", error);
+    return { success: false, message: error.message };
+  }
+};
+
+/**
+ * Imprime a una impresora específica (maneja USB o managed printers)
+ */
+export const printToSelectedPrinter = async (
+  printer: PrinterOptions,
+  htmlContent: string,
+  documentNumber: string
+): Promise<{ success: boolean; message: string }> => {
+  // Para impresoras A4 normales, usar window.print()
+  if (printer.paperSize === "A4") {
+    const printWindow = window.open("", "_blank");
+    if (printWindow) {
+      printWindow.document.write(htmlContent);
+      printWindow.document.close();
+      setTimeout(() => printWindow.print(), 500);
+      return { success: true, message: "Impresión iniciada" };
+    }
+  }
+
+  // Para impresoras térmicas (58mm o 80mm), usar API
+  return await printToPrinterAPI(printer.deviceName, htmlContent, documentNumber, printer.paperSize);
+};

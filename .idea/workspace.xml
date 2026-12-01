@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="BackgroundAgentGlobalSettings">
+    <option name="selectedModelId" value="auto" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="de57d000-10f5-45d7-ba8d-04b5e6836acd" name="Changes" comment="" />
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="CopilotPersistence">
+    <persistenceIdMap>
+      <entry key="_C:/pos/POS_SAAS_FRONTEND" value="3IiALeJ26v0vKWScQzdmvgEKepk" />
+    </persistenceIdMap>
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="NextEditCompletionFeaturesState">
+    <decayedCancelled>
+      <entry key="MS100" value="1.213158722995858" />
+      <entry key="MS500" value="1.7715492897932439" />
+      <entry key="S2" value="4.44580524754916" />
+      <entry key="S5" value="8.042178848228367" />
+      <entry key="S10" value="10.151292616126375" />
+      <entry key="S30" value="11.95350188919846" />
+      <entry key="S60" value="12.463575154176212" />
+      <entry key="M2" value="12.728408342954921" />
+      <entry key="M5" value="12.890541155641733" />
+      <entry key="M10" value="12.945382290488222" />
+      <entry key="M15" value="12.971310130137297" />
+      <entry key="M30" value="13.293157974850708" />
+      <entry key="H1" value="15.854170903917716" />
+      <entry key="H2" value="24.57518573031085" />
+      <entry key="H4" value="39.30418464849366" />
+      <entry key="D1" value="70.34450026253735" />
+      <entry key="W1" value="79.34060666181405" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="0.0" />
+      <entry key="S5" value="0.0" />
+      <entry key="S10" value="5.8273844023496805E-258" />
+      <entry key="S30" value="1.7995250189484616E-86" />
+      <entry key="S60" value="1.341463759834182E-43" />
+      <entry key="M2" value="3.6625998425530916E-22" />
+      <entry key="M5" value="2.664306015479564E-9" />
+      <entry key="M10" value="5.2260215657502535E-5" />
+      <entry key="M15" value="0.001461074192567886" />
+      <entry key="M30" value="0.04588289585441172" />
+      <entry key="H1" value="0.28596544575803645" />
+      <entry key="H2" value="0.7442417691948716" />
+      <entry key="H4" value="1.215017225356432" />
+      <entry key="D1" value="1.8395214277809897" />
+      <entry key="W1" value="1.9762166021377514" />
+    </decayedSelected>
+    <decayedShown>
+      <entry key="MS100" value="1.1814269273215288" />
+      <entry key="MS500" value="1.7617517295433707" />
+      <entry key="S2" value="4.412201160990695" />
+      <entry key="S5" value="8.0090973061301" />
+      <entry key="S10" value="10.128784965766416" />
+      <entry key="S30" value="11.944275496752276" />
+      <entry key="S60" value="12.45871637608665" />
+      <entry key="M2" value="12.72591507275033" />
+      <entry key="M5" value="12.889528190251278" />
+      <entry key="M10" value="12.944925309804828" />
+      <entry key="M15" value="12.972428972693544" />
+      <entry key="M30" value="13.338835708421547" />
+      <entry key="H1" value="16.139938678249727" />
+      <entry key="H2" value="25.319223266373434" />
+      <entry key="H4" value="40.519032371611374" />
+      <entry key="D1" value="72.18397349032084" />
+      <entry key="W1" value="81.3168156040362" />
+    </decayedShown>
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 0,
+  &quot;fromUser&quot;: false
+}</component>
+  <component name="ProjectId" id="3I7f1lJu9ZHsY86EPWcO4NzysJE" />
+  <component name="ProjectSessionTemplates">
+    <option name="panelTemplate">
+      <template>
+        <option name="modeId" value="Agent" />
+        <option name="model">
+          <model>
+            <option name="modelType" value="builtin_id" />
+            <option name="modelValue" value="auto" />
+          </model>
+        </option>
+        <option name="targetType" value="BACKGROUND" />
+        <option name="worktreeMode" value="WORKSPACE" />
+      </template>
+    </option>
+  </component>
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1": "true",
+    "copilot.chat.legacySessionMetadata.migrated": "true",
+    "ignore.virus.scanning.warn.message": "true",
+    "javascript.preferred.runtime.type.id": "node",
+    "junie.onboarding.icon.badge.shown": "true",
+    "last_opened_file_path": "C:/pos/POS_SAAS_FRONTEND",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.jshint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.jshint": "",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "to.speed.mode.migration.done": "true",
+    "ts.external.directory.path": "C:\\Users\\marti\\AppData\\Local\\Programs\\WebStorm 2026.2.0.1\\plugins\\javascript-plugin\\jsLanguageServicesImpl\\external"
+  }
+}]]></component>
+  <component name="RecentsManager">
+    <key name="MoveFile.RECENT_KEYS">
+      <recent name="C:\pos\POS_SAAS_FRONTEND\frontend\src-tauri\icons" />
+    </key>
+  </component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-js-predefined-d6986cc7102b-4abd2a77f808-JavaScript-WS-262.8665.341" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="de57d000-10f5-45d7-ba8d-04b5e6836acd" name="Changes" comment="" />
+      <created>1787120314164</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1787120314164</updated>
+      <workItem from="1787120315170" duration="3585000" />
+      <workItem from="1787276446901" duration="859000" />
+      <workItem from="1787719308766" duration="4665000" />
+      <workItem from="1787805291262" duration="3107000" />
+      <workItem from="1788236887846" duration="530000" />
+      <workItem from="1788237496894" duration="327000" />
+      <workItem from="1788237846203" duration="3030000" />
+      <workItem from="1788324001611" duration="3852000" />
+      <workItem from="1788381754186" duration="4362000" />
+      <workItem from="1788411182786" duration="7111000" />
+      <workItem from="1788669400766" duration="2857000" />
+      <workItem from="1788840359680" duration="99000" />
+      <workItem from="1794859305721" duration="6088000" />
+      <workItem from="1795269874846" duration="2577000" />
+      <workItem from="1795410335187" duration="4763000" />
+      <workItem from="1795442433754" duration="1382000" />
+      <workItem from="1795494743238" duration="159000" />
+      <workItem from="1795581463414" duration="4498000" />
+      <workItem from="1795589443025" duration="3759000" />
+      <workItem from="1795669814375" duration="3685000" />
+      <workItem from="1796103040039" duration="1534000" />
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+</project>

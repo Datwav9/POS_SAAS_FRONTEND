@@ -1,0 +1,14 @@
+C:\pos\POS_SAAS_FRONTEND\frontend\src-tauri\target\release\deps\serde-3731a13d799e808d.d: C:\Users\marti\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\lib.rs C:\Users\marti\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\integer128.rs C:\Users\marti\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\mod.rs C:\Users\marti\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\de.rs C:\Users\marti\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\ser.rs C:\pos\POS_SAAS_FRONTEND\frontend\src-tauri\target\release\build\serde-251a0a81e141dc43\out/private.rs
+
+C:\pos\POS_SAAS_FRONTEND\frontend\src-tauri\target\release\deps\libserde-3731a13d799e808d.rlib: C:\Users\marti\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\lib.rs C:\Users\marti\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\integer128.rs C:\Users\marti\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\mod.rs C:\Users\marti\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\de.rs C:\Users\marti\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\ser.rs C:\pos\POS_SAAS_FRONTEND\frontend\src-tauri\target\release\build\serde-251a0a81e141dc43\out/private.rs
+
+C:\pos\POS_SAAS_FRONTEND\frontend\src-tauri\target\release\deps\libserde-3731a13d799e808d.rmeta: C:\Users\marti\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\lib.rs C:\Users\marti\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\integer128.rs C:\Users\marti\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\mod.rs C:\Users\marti\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\de.rs C:\Users\marti\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\ser.rs C:\pos\POS_SAAS_FRONTEND\frontend\src-tauri\target\release\build\serde-251a0a81e141dc43\out/private.rs
+
+C:\Users\marti\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\lib.rs:
+C:\Users\marti\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\integer128.rs:
+C:\Users\marti\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\mod.rs:
+C:\Users\marti\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\de.rs:
+C:\Users\marti\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\ser.rs:
+C:\pos\POS_SAAS_FRONTEND\frontend\src-tauri\target\release\build\serde-251a0a81e141dc43\out/private.rs:
+
+# env-dep:OUT_DIR=C:\\pos\\POS_SAAS_FRONTEND\\frontend\\src-tauri\\target\\release\\build\\serde-251a0a81e141dc43\\out
