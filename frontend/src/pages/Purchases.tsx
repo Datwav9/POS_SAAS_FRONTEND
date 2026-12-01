@@ -17,8 +17,6 @@ import {
 } from 'lucide-react';
 import api from '../services/api';
 import toast from 'react-hot-toast';
-import { PrinterSelector } from '../components/PrinterSelector';
-import { printToSelectedPrinter } from '../services/printService';
 
 interface Supplier {
   id: string;
@@ -74,8 +72,6 @@ const Purchases = () => {
   const [showModal, setShowModal] = useState(false);
   const [selectedPurchase, setSelectedPurchase] = useState<Purchase | null>(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
-  const [showPrinterModal, setShowPrinterModal] = useState(false);
-  const [printingPurchase, setPrintingPurchase] = useState<Purchase | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     supplierId: '',
@@ -377,19 +373,13 @@ const Purchases = () => {
       toast.error('No hay orden de compra para imprimir');
       return;
     }
-    setPrintingPurchase(purchase);
-    setShowPrinterModal(true);
-  };
-
-  const handlePrinterSelected = async (printer: any) => {
-    if (!printingPurchase) return;
 
     const printHtml = `
       <!DOCTYPE html>
       <html>
       <head>
         <meta charset="UTF-8">
-        <title>Orden de Compra ${printingPurchase.purchaseNumber}</title>
+        <title>Orden de Compra ${purchase.purchaseNumber}</title>
         <style>
           * { margin: 0; padding: 0; box-sizing: border-box; }
           body { 
@@ -567,7 +557,7 @@ const Purchases = () => {
           <div class="header">
             <h1>ORDEN DE COMPRA</h1>
             <p>Documento de compra a proveedores</p>
-            <div class="order-number">${printingPurchase.purchaseNumber}</div>
+            <div class="order-number">${purchase.purchaseNumber}</div>
           </div>
 
           <div class="content">
@@ -577,22 +567,22 @@ const Purchases = () => {
               <div class="info-grid">
                 <div class="info-item">
                   <div class="info-label">Proveedor</div>
-                  <div class="info-value">${printingPurchase.supplier?.name || 'N/A'}</div>
+                  <div class="info-value">${purchase.supplier?.name || 'N/A'}</div>
                 </div>
                 <div class="info-item">
                   <div class="info-label">Contacto</div>
-                  <div class="info-value">${printingPurchase.supplier?.contactName || 'N/A'}</div>
+                  <div class="info-value">${purchase.supplier?.contactName || 'N/A'}</div>
                 </div>
-                ${printingPurchase.supplier?.phone ? `
+                ${purchase.supplier?.phone ? `
                 <div class="info-item">
                   <div class="info-label">Teléfono</div>
-                  <div class="info-value">${printingPurchase.supplier.phone}</div>
+                  <div class="info-value">${purchase.supplier.phone}</div>
                 </div>
                 ` : ''}
-                ${printingPurchase.supplier?.email ? `
+                ${purchase.supplier?.email ? `
                 <div class="info-item">
                   <div class="info-label">Email</div>
-                  <div class="info-value">${printingPurchase.supplier.email}</div>
+                  <div class="info-value">${purchase.supplier.email}</div>
                 </div>
                 ` : ''}
               </div>
@@ -604,16 +594,16 @@ const Purchases = () => {
               <div class="info-grid">
                 <div class="info-item">
                   <div class="info-label">Fecha de Compra</div>
-                  <div class="info-value">${formatDate(printingPurchase.purchaseDate)}</div>
+                  <div class="info-value">${formatDate(purchase.purchaseDate)}</div>
                 </div>
                 <div class="info-item">
                   <div class="info-label">Fecha de Vencimiento</div>
-                  <div class="info-value">${formatDate(printingPurchase.dueDate)}</div>
+                  <div class="info-value">${formatDate(purchase.dueDate)}</div>
                 </div>
-                ${printingPurchase.invoiceNumber ? `
+                ${purchase.invoiceNumber ? `
                 <div class="info-item">
                   <div class="info-label">N° Factura</div>
-                  <div class="info-value">${printingPurchase.invoiceNumber}</div>
+                  <div class="info-value">${purchase.invoiceNumber}</div>
                 </div>
                 ` : ''}
               </div>
@@ -632,7 +622,7 @@ const Purchases = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  ${printingPurchase.items?.map(item => `
+                  ${purchase.items?.map(item => `
                     <tr>
                       <td><strong>${item.productName}</strong></td>
                       <td style="text-align: center">${item.quantity}</td>
@@ -649,23 +639,23 @@ const Purchases = () => {
               <div class="totals-box">
                 <div class="total-row">
                   <span>Subtotal:</span>
-                  <span>${formatCurrency(printingPurchase.subtotal)}</span>
+                  <span>${formatCurrency(purchase.subtotal)}</span>
                 </div>
                 <div class="total-row">
                   <span>IVA (16%):</span>
-                  <span>${formatCurrency(printingPurchase.tax)}</span>
+                  <span>${formatCurrency(purchase.tax)}</span>
                 </div>
                 <div class="total-row grand-total">
                   <span>TOTAL:</span>
-                  <span>${formatCurrency(printingPurchase.total)}</span>
+                  <span>${formatCurrency(purchase.total)}</span>
                 </div>
               </div>
             </div>
 
-            ${printingPurchase.notes ? `
+            ${purchase.notes ? `
             <div class="notes-section">
               <div class="section-title">Notas</div>
-              <div class="notes-content">${printingPurchase.notes}</div>
+              <div class="notes-content">${purchase.notes}</div>
             </div>
             ` : ''}
           </div>
@@ -679,22 +669,17 @@ const Purchases = () => {
       </html>
     `;
 
-    setShowPrinterModal(false);
-    
-    // Imprimir usando PrinterSelector
-    const result = await printToSelectedPrinter(
-      printer,
-      printHtml,
-      printingPurchase.purchaseNumber
-    );
-
-    if (result.success) {
-      toast.success('Documento enviado a impresora');
+    const printWindow = window.open('', '_blank', 'width=900,height=600');
+    if (printWindow) {
+      printWindow.document.write(printHtml);
+      printWindow.document.close();
+      setTimeout(() => {
+        printWindow.focus();
+        printWindow.print();
+      }, 250);
     } else {
-      toast.error(`Error: ${result.message}`);
+      toast.error('No se pudo abrir la ventana de impresión');
     }
-    
-    setPrintingPurchase(null);
   };
 
   const getAvailablePaymentStatuses = (purchase: Purchase) => {
@@ -1213,19 +1198,6 @@ const Purchases = () => {
             </div>
           </div>
         </div>
-      )}
-      {/* PrinterSelector Modal */}
-      {showPrinterModal && printingPurchase && (
-        <PrinterSelector
-          isOpen={showPrinterModal}
-          onClose={() => {
-            setShowPrinterModal(false);
-            setPrintingPurchase(null);
-          }}
-          onSelect={handlePrinterSelected}
-          documentType="purchase"
-          documentNumber={printingPurchase.purchaseNumber}
-        />
       )}
     </div>
   );

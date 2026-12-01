@@ -22,10 +22,8 @@ import api from "../services/api";
 import toast from "react-hot-toast";
 import CustomerSelector from "../components/CustomerSelector";
 import TicketPreview from "../components/TicketPreview";
-import { PrinterSelector } from "../components/PrinterSelector";
 import NotificationBell from "../components/NotificationBell";
 import { useBarcodeScanner } from "../hooks/useBarcodeScanner";
-import { printToSelectedPrinter } from "../services/printService";
 
 interface Product {
   id: string;
@@ -82,7 +80,6 @@ const POS = () => {
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [showTicketPreview, setShowTicketPreview] = useState(false);
   const [lastSaleData, setLastSaleData] = useState<any>(null);
-  const [showPrinterModal, setShowPrinterModal] = useState(false);
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [editingPrice, setEditingPrice] = useState<string>("");
   const [isSearching, setIsSearching] = useState(false);
@@ -287,124 +284,6 @@ const POS = () => {
       toast.error(error.response?.data?.message || "Error al procesar la venta");
     } finally {
       setIsProcessing(false);
-    }
-  };
-
-  const handlePrintTicket = async (printer: any) => {
-    if (!lastSaleData) return;
-
-    const printHtml = `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <meta charset="UTF-8">
-        <title>Ticket ${lastSaleData.ticketNumber}</title>
-        <style>
-          * { margin: 0; padding: 0; }
-          body {
-            font-family: 'Courier New', monospace;
-            font-size: 12px;
-            line-height: 1.4;
-            background: white;
-            color: black;
-            width: ${printer.paperSize === "80mm" ? "80mm" : printer.paperSize === "58mm" ? "58mm" : "210mm"};
-            margin: 0 auto;
-            padding: 2mm;
-          }
-          .header { text-align: center; margin-bottom: 2mm; }
-          .header h1 { font-size: 14px; font-weight: bold; }
-          .divider { text-align: center; margin: 2mm 0; letter-spacing: 1px; }
-          .item {
-            display: flex;
-            justify-content: space-between;
-            margin: 1mm 0;
-            font-size: 11px;
-          }
-          .totals { margin-top: 3mm; border-top: 1px dashed #000; padding-top: 2mm; }
-          .total-row {
-            display: flex;
-            justify-content: space-between;
-            font-size: 11px;
-            margin: 1mm 0;
-          }
-          .grand-total {
-            font-weight: bold;
-            font-size: 13px;
-            border-top: 1px solid #000;
-            padding-top: 2mm;
-            margin-top: 2mm;
-          }
-          .footer { text-align: center; font-size: 10px; margin-top: 3mm; }
-          @media print {
-            body { margin: 0; padding: 0; }
-            .no-print { display: none; }
-          }
-        </style>
-      </head>
-      <body>
-        <div class="header">
-          <h1>================================</h1>
-          <h1>TIENDA POS SYSTEM</h1>
-          <h1>================================</h1>
-          <p>Ticket: ${lastSaleData.ticketNumber}</p>
-          <p>Fecha: ${lastSaleData.date}</p>
-          <p>Cajero: ${lastSaleData.seller}</p>
-        </div>
-
-        ${lastSaleData.customerName && lastSaleData.customerName !== 'Mostrador' ? `
-        <div class="divider">Cliente: ${lastSaleData.customerName}</div>
-        ` : ''}
-
-        <div class="divider">================================</div>
-        
-        ${lastSaleData.items.map((item: any) => `
-          <div class="item">
-            <span>${item.name.substring(0, 20)}</span>
-            <span>${item.price}</span>
-          </div>
-          <div class="item">
-            <span>  ${item.quantity} x = ${item.total}</span>
-          </div>
-        `).join('')}
-
-        <div class="totals">
-          <div class="total-row">
-            <span>Subtotal:</span>
-            <span>$${lastSaleData.subtotal?.toFixed(2) || '0.00'}</span>
-          </div>
-          <div class="total-row">
-            <span>IVA:</span>
-            <span>$${lastSaleData.tax?.toFixed(2) || '0.00'}</span>
-          </div>
-          <div class="total-row grand-total">
-            <span>TOTAL:</span>
-            <span>$${lastSaleData.total?.toFixed(2) || '0.00'}</span>
-          </div>
-        </div>
-
-        <div class="footer">
-          <p>Pago: ${lastSaleData.paymentMethod}</p>
-          ${lastSaleData.cashReceived ? `<p>Efectivo: $${lastSaleData.cashReceived?.toFixed(2)}</p>` : ''}
-          ${lastSaleData.change ? `<p>Cambio: $${lastSaleData.change?.toFixed(2)}</p>` : ''}
-          <p>¡GRACIAS POR SU COMPRA!</p>
-          <p>================================</p>
-        </div>
-      </body>
-      </html>
-    `;
-
-    setShowPrinterModal(false);
-    
-    const result = await printToSelectedPrinter(
-      printer,
-      printHtml,
-      lastSaleData.ticketNumber
-    );
-
-    if (result.success) {
-      toast.success('Ticket enviado a impresora');
-    } else {
-      toast.error(`Error: ${result.message}`);
     }
   };
 
@@ -943,7 +822,7 @@ const POS = () => {
       {showTicketPreview && lastSaleData && (
         <TicketPreview
           ticketData={lastSaleData}
-          onPrint={() => setShowPrinterModal(true)}
+          onPrint={() => {}}
           onClose={() => setShowTicketPreview(false)}
         />
       )}
@@ -1015,16 +894,6 @@ const POS = () => {
             </div>
           </div>
         </div>
-      )}
-      {/* PrinterSelector Modal */}
-      {showPrinterModal && lastSaleData && (
-        <PrinterSelector
-          isOpen={showPrinterModal}
-          onClose={() => setShowPrinterModal(false)}
-          onSelect={handlePrintTicket}
-          documentType="ticket"
-          documentNumber={lastSaleData.ticketNumber}
-        />
       )}
     </div>
   );
