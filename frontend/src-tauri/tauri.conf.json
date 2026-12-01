@@ -36,11 +36,7 @@
       "icons/128x128@2x.png"
     ],
     "resources": [
-      "resources/backend",
-      "setup-launcher.bat",
-      "setup-launcher.ps1",
-      "setup-create-admin.bat",
-      "POST_INSTALACION.txt"
+      "resources/backend"
     ],
     "windows": {
       "certificateThumbprint": null,
