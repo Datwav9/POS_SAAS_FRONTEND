@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 import api from '../services/api';
 import toast from 'react-hot-toast';
-import SupplierOrderModal from '../components/SupplierOrderModal';
 
 interface DrawerStats {
   totalSales: number;
@@ -61,7 +60,6 @@ const CashDrawer = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [showCloseModal, setShowCloseModal] = useState(false);
   const [showOrdersConfirmation, setShowOrdersConfirmation] = useState(false);
-  const [showSupplierOrderModal, setShowSupplierOrderModal] = useState(false);
 
   useEffect(() => {
     checkActiveDrawer();
@@ -521,7 +519,7 @@ const CashDrawer = () => {
                 <button
                   onClick={() => {
                     setShowOrdersConfirmation(false);
-                    setShowSupplierOrderModal(true);
+                    handleFinishDrawer();
                   }}
                   className="flex-1 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2"
                 >
@@ -532,19 +530,6 @@ const CashDrawer = () => {
             </div>
           </div>
         </div>
-      )}
-
-      {/* Modal de órdenes de proveedores */}
-      {showSupplierOrderModal && (
-        <SupplierOrderModal
-          onClose={() => {
-            setShowSupplierOrderModal(false);
-            handleFinishDrawer();
-          }}
-          onOrdersCreated={() => {
-            // Las órdenes fueron creadas, puedes hacer algo aquí si lo deseas
-          }}
-        />
       )}
     </div>
   );
