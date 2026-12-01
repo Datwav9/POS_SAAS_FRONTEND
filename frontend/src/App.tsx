@@ -21,6 +21,7 @@ import Payments from './pages/Payments';
 import TicketConfig from './pages/TicketConfig';
 import InventoryReceipt from './pages/InventoryReceipt';
 import Users from './pages/Users';
+import { PrinterSettings } from './components/PrinterSettings';
 
 const ProtectedRoute = ({ children, allowedRoles }: { children: React.ReactNode; allowedRoles?: string[] }) => {
   const { token, user, isLoading } = useAuth();
@@ -139,6 +140,12 @@ function AppRoutes() {
 <Route path="/users" element={
   <ProtectedRoute allowedRoles={['admin']}>
    <Users />
+  </ProtectedRoute>
+} />
+
+<Route path="/printers" element={
+  <ProtectedRoute allowedRoles={['admin', 'gerente']}>
+    <PrinterSettings />
   </ProtectedRoute>
 } />
 
