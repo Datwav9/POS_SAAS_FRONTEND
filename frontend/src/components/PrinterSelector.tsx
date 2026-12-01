@@ -4,13 +4,17 @@ import { useSelectedPrinter } from "../hooks/useSelectedPrinter";
 interface PrinterSelectorProps {
   isOpen: boolean;
   onClose: (printer: any | null) => void;
+  onSelect?: (printer: any) => Promise<void> | void;
   title?: string;
   description?: string;
+  documentType?: string;
+  documentNumber?: string;
 }
 
 export const PrinterSelector: React.FC<PrinterSelectorProps> = ({
   isOpen,
   onClose,
+  onSelect,
   title = "Seleccionar Impresora",
   description = "Elige la impresora donde deseas imprimir"
 }) => {
@@ -29,7 +33,13 @@ export const PrinterSelector: React.FC<PrinterSelectorProps> = ({
         console.error("Error setting default printer:", err);
       }
     }
-    onClose(chosenPrinter);
+    
+    // Si hay callback onSelect, llamarlo
+    if (onSelect && chosenPrinter) {
+      await onSelect(chosenPrinter);
+    } else {
+      onClose(chosenPrinter);
+    }
   };
 
   if (!isOpen) return null;
