@@ -27,7 +27,6 @@
   "bundle": {
     "active": true,
     "targets": [
-      "msi",
       "nsis"
     ],
     "icon": [
@@ -37,7 +36,11 @@
       "icons/128x128@2x.png"
     ],
     "resources": [
-      "resources/backend"
+      "resources/backend",
+      "setup-launcher.bat",
+      "setup-launcher.ps1",
+      "setup-create-admin.bat",
+      "POST_INSTALACION.txt"
     ],
     "windows": {
       "certificateThumbprint": null,
