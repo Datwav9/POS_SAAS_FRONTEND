@@ -22,11 +22,14 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
       
+      - name: Install Visual Studio Build Tools
+        uses: microsoft/setup-msbuild@v2
+      
       - name: Compile Backend
         run: |
           cd frontend/src-tauri/resources/backend
           npm install
-          npm run build
+          npx tsc
       
       - name: Install frontend dependencies
         run: |
