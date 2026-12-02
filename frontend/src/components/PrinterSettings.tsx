@@ -347,6 +347,7 @@ export const PrinterSettings: React.FC<PrinterSettingsProps> = ({ isOpen, onClos
           </div>
         )}
       </div>
+      </div>
     </div>
   );
 };
