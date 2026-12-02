@@ -1,0 +1,16 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const purchaseController_1 = require("../controllers/purchaseController");
+const auth_1 = require("../middlewares/auth");
+const router = (0, express_1.Router)();
+router.use(auth_1.authenticateToken);
+router.use((0, auth_1.authorizeRoles)("admin", "gerente"));
+router.get("/", purchaseController_1.getPurchases);
+router.post("/", purchaseController_1.createPurchase);
+router.get("/supplier/:supplierId/products", purchaseController_1.getProductsBySupplier);
+router.put("/:id/status", purchaseController_1.updatePurchaseStatus);
+router.put("/:id/payment-status", purchaseController_1.updatePaymentStatus);
+router.put("/:id/cancel", purchaseController_1.cancelPurchase);
+router.get("/:id", purchaseController_1.getPurchaseById);
+exports.default = router;
