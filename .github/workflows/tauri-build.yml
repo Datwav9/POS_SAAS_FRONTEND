@@ -22,18 +22,10 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
       
-      - name: Install Visual Studio C++ Build Tools
-        run: |
-          choco install visualstudio2022-workload-nativedesktop -y
-      
-      - name: Setup MSVC Dev Environment
-        uses: ilammy/msvc-dev-cmd@v1
-      
-      - name: Compile Backend
+      - name: Setup Backend (Pre-compiled)
         run: |
           cd frontend/src-tauri/resources/backend
-          npm install
-          npm run build
+          ls -la dist
       
       - name: Install frontend dependencies
         run: |
