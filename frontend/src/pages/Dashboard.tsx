@@ -16,7 +16,8 @@ import {
     Download,
     ArrowLeft,
     BarChart3,
-    Truck
+    Truck,
+    Printer
 } from 'lucide-react';
 import {
     LineChart,
@@ -40,6 +41,7 @@ import { es } from 'date-fns/locale';
 import api from '../services/api';
 import toast from 'react-hot-toast';
 import { BackupModal } from '../components/BackupModal';
+import PrinterSettings from '../components/PrinterSettings';
 
 interface DashboardData {
     totalSales: number;
@@ -61,6 +63,7 @@ const Dashboard = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [dateRange, setDateRange] = useState<'week' | 'month' | 'year'>('week');
     const [isBackupModalOpen, setIsBackupModalOpen] = useState(false);
+    const [isPrinterSettingsOpen, setIsPrinterSettingsOpen] = useState(false);
 
     useEffect(() => {
         loadDashboardData();
@@ -159,6 +162,15 @@ const Dashboard = () => {
                     >
                         <Download className="w-4 h-4" />
                         <span>Backups</span>
+                    </button>
+
+                    <button
+                        onClick={() => setIsPrinterSettingsOpen(true)}
+                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-100 text-blue-700 hover:bg-blue-200 transition"
+                        title="Gestionar impresoras"
+                    >
+                        <Printer className="w-4 h-4" />
+                        <span>Impresoras</span>
                     </button>
 
                     <button
@@ -408,6 +420,12 @@ const Dashboard = () => {
             <BackupModal 
                 isOpen={isBackupModalOpen} 
                 onClose={() => setIsBackupModalOpen(false)} 
+            />
+
+            {/* PrinterSettings */}
+            <PrinterSettings 
+                isOpen={isPrinterSettingsOpen} 
+                onClose={() => setIsPrinterSettingsOpen(false)} 
             />
         </div>
     );

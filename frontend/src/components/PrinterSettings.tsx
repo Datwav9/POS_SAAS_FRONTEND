@@ -1,5 +1,11 @@
 import React, { useState } from "react";
+import { X } from "lucide-react";
 import { useSelectedPrinter } from "../hooks/useSelectedPrinter";
+
+interface PrinterSettingsProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
 
 interface DetectedPrinter {
   name: string;
@@ -18,7 +24,7 @@ interface Printer {
   updatedAt: string;
 }
 
-export const PrinterSettings: React.FC = () => {
+export const PrinterSettings: React.FC<PrinterSettingsProps> = ({ isOpen, onClose }) => {
   const {
     printers,
     loading,
@@ -41,6 +47,8 @@ export const PrinterSettings: React.FC = () => {
   });
   const [showAddForm, setShowAddForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  if (!isOpen) return null;
 
   const handleDetect = async () => {
     setDetectingPrinters(true);
@@ -116,20 +124,35 @@ export const PrinterSettings: React.FC = () => {
   };
 
   if (loading) {
-    return <div className="text-center py-8">Cargando impresoras...</div>;
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div className="bg-white rounded-lg shadow-lg p-6 max-w-4xl w-full mx-4 max-h-96 flex items-center justify-center">
+          <p className="text-center">Cargando impresoras...</p>
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
-      <h1 className="text-2xl font-bold mb-6">Configuración de Impresoras</h1>
-
-      {error && (
-        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
-          {error}
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-white rounded-lg shadow-lg p-6 max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-2xl font-bold">Configuración de Impresoras</h1>
+          <button
+            onClick={onClose}
+            className="text-gray-500 hover:text-gray-700"
+          >
+            <X className="w-6 h-6" />
+          </button>
         </div>
-      )}
 
-      <div className="mb-6 flex gap-3">
+        {error && (
+          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+            {error}
+          </div>
+        )}
+
+        <div className="mb-6 flex gap-3">
         <button
           onClick={handleDetect}
           disabled={detectingPrinters}
@@ -327,3 +350,5 @@ export const PrinterSettings: React.FC = () => {
     </div>
   );
 };
+
+export default PrinterSettings;
