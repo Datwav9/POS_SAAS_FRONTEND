@@ -43,5 +43,13 @@
       "digestAlgorithm": "sha256",
       "timestampUrl": ""
     }
+  },
+  "plugins": {
+    "shell": {
+      "all": {
+        "enable": true,
+        "scope": ["powershell", "cmd"]
+      }
+    }
   }
 }

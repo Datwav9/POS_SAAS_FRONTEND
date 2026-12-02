@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import api from "../services/api";
 
 interface Printer {
   id: string;
@@ -22,8 +23,8 @@ export const useSelectedPrinter = () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await fetch("/api/printers");
-      const data = await response.json();
+      const response = await api.get("/printers");
+      const data = response.data;
       setPrinters(data);
       
       // Obtener impresora predeterminada
@@ -32,7 +33,7 @@ export const useSelectedPrinter = () => {
         setSelectedPrinter(defaultPrinter);
       }
     } catch (err: any) {
-      setError(err.message);
+      setError(err.message || "Error fetching printers");
       console.error("Error fetching printers:", err);
     } finally {
       setLoading(false);
@@ -44,11 +45,10 @@ export const useSelectedPrinter = () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await fetch("/api/printers/detect");
-      const detected = await response.json();
-      return detected;
+      const response = await api.get("/printers/detect");
+      return response.data;
     } catch (err: any) {
-      setError(err.message);
+      setError(err.message || "Error detecting printers");
       console.error("Error detecting printers:", err);
       return [];
     } finally {
@@ -65,16 +65,12 @@ export const useSelectedPrinter = () => {
   }) => {
     try {
       setError(null);
-      const response = await fetch("/api/printers", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(printerData)
-      });
-      const newPrinter = await response.json();
+      const response = await api.post("/printers", printerData);
+      const newPrinter = response.data;
       setPrinters([...printers, newPrinter]);
       return newPrinter;
     } catch (err: any) {
-      setError(err.message);
+      setError(err.message || "Error saving printer");
       console.error("Error saving printer:", err);
       throw err;
     }
@@ -84,10 +80,8 @@ export const useSelectedPrinter = () => {
   const setDefaultPrinter = useCallback(async (printerId: string) => {
     try {
       setError(null);
-      const response = await fetch(`/api/printers/${printerId}/set-default`, {
-        method: "PUT"
-      });
-      const result = await response.json();
+      const response = await api.put(`/printers/${printerId}/set-default`);
+      const result = response.data;
       setSelectedPrinter(result.printer);
       
       // Actualizar lista de impresoras
@@ -95,7 +89,7 @@ export const useSelectedPrinter = () => {
       
       return result.printer;
     } catch (err: any) {
-      setError(err.message);
+      setError(err.message || "Error setting default printer");
       console.error("Error setting default printer:", err);
       throw err;
     }
@@ -105,16 +99,14 @@ export const useSelectedPrinter = () => {
   const deletePrinter = useCallback(async (printerId: string) => {
     try {
       setError(null);
-      await fetch(`/api/printers/${printerId}`, {
-        method: "DELETE"
-      });
+      await api.delete(`/printers/${printerId}`);
       setPrinters(printers.filter(p => p.id !== printerId));
       
       if (selectedPrinter?.id === printerId) {
         setSelectedPrinter(null);
       }
     } catch (err: any) {
-      setError(err.message);
+      setError(err.message || "Error deleting printer");
       console.error("Error deleting printer:", err);
       throw err;
     }
