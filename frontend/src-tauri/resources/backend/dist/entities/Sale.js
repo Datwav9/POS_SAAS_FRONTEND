@@ -80,15 +80,15 @@ __decorate([
     __metadata("design:type", Number)
 ], Sale.prototype, "total", void 0);
 __decorate([
-    (0, typeorm_1.Column)({ type: "varchar" }),
+    (0, typeorm_1.Column)({ type: "varchar", default: "cash" }),
     __metadata("design:type", String)
 ], Sale.prototype, "paymentMethod", void 0);
 __decorate([
-    (0, typeorm_1.Column)({ type: "varchar" }),
+    (0, typeorm_1.Column)({ type: "varchar", default: "completed" }),
     __metadata("design:type", String)
 ], Sale.prototype, "status", void 0);
 __decorate([
-    (0, typeorm_1.Column)({ type: "text", nullable: true }),
+    (0, typeorm_1.Column)({ type: "json", nullable: true }),
     __metadata("design:type", Object)
 ], Sale.prototype, "paymentDetails", void 0);
 __decorate([

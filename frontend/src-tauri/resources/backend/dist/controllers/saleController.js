@@ -8,6 +8,7 @@ const Product_1 = require("../entities/Product");
 const Customer_1 = require("../entities/Customer");
 const Notification_1 = require("../entities/Notification");
 const socket_1 = require("../socket");
+const priceCalculator_1 = require("../utils/priceCalculator");
 const saleRepo = database_1.AppDataSource.getRepository(Sale_1.Sale);
 const saleItemRepo = database_1.AppDataSource.getRepository(SaleItem_1.SaleItem);
 const productRepo = database_1.AppDataSource.getRepository(Product_1.Product);
@@ -143,14 +144,14 @@ const createSale = async (req, res) => {
                 }
             }
         }
-        // Crear la venta
+        // Pre-crear la venta con valores iniciales (se actualizarán después)
         const sale = saleRepo.create({
             ticketNumber: generateTicketNumber(),
             userId,
             customerId: finalCustomerId,
-            subtotal,
-            tax,
-            total,
+            subtotal: 0,
+            tax: 0,
+            total: 0,
             paymentMethod: paymentMethod || "cash",
             paymentDetails: paymentDetails || {},
             status: "completed"
@@ -158,27 +159,45 @@ const createSale = async (req, res) => {
         await saleRepo.save(sale);
         // Crear items de venta y actualizar stock
         const updatedProducts = [];
+        let recalculatedSubtotal = 0;
+        let recalculatedTax = 0;
         for (const item of items) {
-            // Crear item de venta
+            // Obtener el producto para saber la tasa de impuesto
+            const product = await productRepo.findOne({ where: { id: item.productId } });
+            if (!product) {
+                return res.status(404).json({ message: `Producto ${item.productId} no encontrado` });
+            }
+            // Desglosar el precio unitario (que incluye IVA)
+            const priceBreakdown = (0, priceCalculator_1.breakdownPrice)(item.unitPrice, product.taxRate);
+            // Calcular subtotal y tax para este item
+            const itemSubtotal = priceBreakdown.priceWithoutTax * item.quantity;
+            const itemTax = priceBreakdown.taxAmount * item.quantity;
+            const itemTotal = item.unitPrice * item.quantity;
+            recalculatedSubtotal += itemSubtotal;
+            recalculatedTax += itemTax;
+            // Crear item de venta con valores correctos
             const saleItem = saleItemRepo.create({
                 saleId: sale.id,
                 productId: item.productId,
                 productName: item.productName,
                 quantity: item.quantity,
-                unitPrice: item.unitPrice,
-                subtotal: item.subtotal,
-                tax: item.tax || 0,
-                total: item.total
+                unitPrice: priceBreakdown.priceWithTax,
+                subtotal: parseFloat(itemSubtotal.toFixed(2)),
+                tax: parseFloat(itemTax.toFixed(2)),
+                total: parseFloat(itemTotal.toFixed(2))
             });
             await saleItemRepo.save(saleItem);
             // Actualizar stock del producto
-            const product = await productRepo.findOne({ where: { id: item.productId } });
-            if (product) {
-                product.stock -= item.quantity;
-                await productRepo.save(product);
-                updatedProducts.push(product);
-            }
+            product.stock -= item.quantity;
+            await productRepo.save(product);
+            updatedProducts.push(product);
         }
+        // Actualizar la venta con los valores recalculados
+        const recalculatedTotal = recalculatedSubtotal + recalculatedTax;
+        sale.subtotal = parseFloat(recalculatedSubtotal.toFixed(2));
+        sale.tax = parseFloat(recalculatedTax.toFixed(2));
+        sale.total = parseFloat(recalculatedTotal.toFixed(2));
+        await saleRepo.save(sale);
         // Actualizar crédito del cliente si es venta a crédito
         if (paymentMethod === "credit" && customer) {
             customer.currentCredit = Number(customer.currentCredit) + Number(total);

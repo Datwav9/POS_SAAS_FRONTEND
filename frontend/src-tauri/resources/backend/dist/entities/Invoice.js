@@ -17,8 +17,8 @@ let Invoice = class Invoice {
     id;
     uuid; // UUID del CFDI
     folio; // Folio asignado por el PAC
-    serie; // Serie de facturaciÃ³n
-    invoiceNumber; // NÃºmero de factura (serie + folio)
+    serie; // Serie de facturación
+    invoiceNumber; // Número de factura (serie + folio)
     sale;
     saleId;
     customer;
@@ -26,15 +26,15 @@ let Invoice = class Invoice {
     subtotal;
     tax;
     total;
-    paymentMethod; // Forma de pago segÃºn SAT
-    paymentMethodCode; // CÃ³digo de forma de pago
-    usageCode; // CÃ³digo de uso de CFDI
+    paymentMethod; // Forma de pago según SAT
+    paymentMethodCode; // Código de forma de pago
+    usageCode; // Código de uso de CFDI
     xmlContent; // Contenido del XML
     pdfContent; // Contenido del PDF (base64)
     status;
     errorMessage;
-    cancellationUUID; // UUID de cancelaciÃ³n
-    issuedAt; // Fecha de emisiÃ³n
+    cancellationUUID; // UUID de cancelación
+    issuedAt; // Fecha de emisión
     cancelledAt;
     createdAt;
     updatedAt;
@@ -111,7 +111,7 @@ __decorate([
     __metadata("design:type", String)
 ], Invoice.prototype, "pdfContent", void 0);
 __decorate([
-    (0, typeorm_1.Column)({ type: "varchar" }),
+    (0, typeorm_1.Column)({ type: "varchar", default: "pending" }),
     __metadata("design:type", String)
 ], Invoice.prototype, "status", void 0);
 __decorate([

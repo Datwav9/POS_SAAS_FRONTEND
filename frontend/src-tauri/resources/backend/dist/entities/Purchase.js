@@ -78,7 +78,7 @@ __decorate([
     __metadata("design:type", Number)
 ], Purchase.prototype, "total", void 0);
 __decorate([
-    (0, typeorm_1.Column)({ type: "varchar" }),
+    (0, typeorm_1.Column)({ type: "varchar", default: "pending" }),
     __metadata("design:type", String)
 ], Purchase.prototype, "status", void 0);
 __decorate([
@@ -90,7 +90,7 @@ __decorate([
     __metadata("design:type", Date)
 ], Purchase.prototype, "dueDate", void 0);
 __decorate([
-    (0, typeorm_1.Column)({ type: "varchar" }),
+    (0, typeorm_1.Column)({ type: "varchar", default: "pending" }),
     __metadata("design:type", String)
 ], Purchase.prototype, "paymentStatus", void 0);
 __decorate([

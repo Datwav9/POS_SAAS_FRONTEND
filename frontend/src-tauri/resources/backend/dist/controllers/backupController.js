@@ -33,27 +33,23 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.deleteBackup = exports.restoreFromBackup = exports.downloadBackup = exports.cleanupBackups = exports.getBackups = exports.createNewBackup = void 0;
+exports.restoreFromBackup = exports.downloadBackup = exports.cleanupBackups = exports.getBackups = exports.createNewBackup = void 0;
 const backupService_1 = require("../services/backupService");
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
 // Crear un nuevo backup
 const createNewBackup = async (req, res) => {
     try {
-        const type = req.body?.type || 'full';
+        const type = (req.body?.type || 'full');
         const backupPath = await (0, backupService_1.createBackup)(type);
         res.json({
-            success: true,
             message: "Backup creado exitosamente",
             backupPath: path.basename(backupPath)
         });
     }
     catch (error) {
         console.error(error);
-        res.status(500).json({
-            success: false,
-            message: "Error al crear backup"
-        });
+        res.status(500).json({ message: "Error al crear backup" });
     }
 };
 exports.createNewBackup = createNewBackup;
@@ -120,30 +116,3 @@ const restoreFromBackup = async (req, res) => {
     }
 };
 exports.restoreFromBackup = restoreFromBackup;
-// Eliminar backup
-const deleteBackup = async (req, res) => {
-    try {
-        const { filename } = req.params;
-        if (!filename || typeof filename !== 'string') {
-            return res.status(400).json({ message: "Nombre de archivo inválido" });
-        }
-        const backupPath = path.join(process.cwd(), 'backups', filename);
-        if (!fs.existsSync(backupPath)) {
-            return res.status(404).json({ message: "Backup no encontrado" });
-        }
-        fs.unlinkSync(backupPath);
-        console.log(`🗑️ Backup eliminado: ${filename}`);
-        res.json({
-            success: true,
-            message: "Backup eliminado exitosamente"
-        });
-    }
-    catch (error) {
-        console.error(error);
-        res.status(500).json({
-            success: false,
-            message: "Error al eliminar backup"
-        });
-    }
-};
-exports.deleteBackup = deleteBackup;

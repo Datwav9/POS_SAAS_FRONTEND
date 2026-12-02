@@ -1,50 +1,49 @@
 "use strict";
-/**
- * Utilitarios para cálculo de IVA
- * El precio del producto INCLUYE el IVA
- */
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.breakdownPrice = breakdownPrice;
-exports.calculatePriceWithTax = calculatePriceWithTax;
-exports.calculateTaxAmount = calculateTaxAmount;
+exports.calculateBaseFromTotal = calculateBaseFromTotal;
+exports.roundPrice = roundPrice;
 /**
- * Desglosar un precio que incluye IVA
- * @param priceWithTax Precio final (con IVA incluido)
- * @param taxRate Tasa de IVA en porcentaje (ej: 16)
- * @returns Desglose del precio
+ * Desglosar precio en base, IVA y total
+ * @param basePrice - Precio base (sin IVA)
+ * @param ivaRate - Tasa de IVA (ej: 0.16 para 16%)
+ * @returns {priceWithoutTax, taxAmount, priceWithTax}
  */
-function breakdownPrice(priceWithTax, taxRate) {
-    const taxRateDecimal = taxRate / 100;
-    // Fórmula: Precio base = Precio con IVA / (1 + tasa_iva)
-    const priceWithoutTax = priceWithTax / (1 + taxRateDecimal);
-    // IVA = Precio con IVA - Precio base
-    const taxAmount = priceWithTax - priceWithoutTax;
+function breakdownPrice(basePrice, ivaRate = 0.16) {
+    const taxAmount = basePrice * ivaRate;
+    const priceWithTax = basePrice + taxAmount;
     return {
+        priceWithoutTax: parseFloat(basePrice.toFixed(2)),
+        taxAmount: parseFloat(taxAmount.toFixed(2)),
         priceWithTax: parseFloat(priceWithTax.toFixed(2)),
-        taxRate,
-        priceWithoutTax: parseFloat(priceWithoutTax.toFixed(2)),
-        taxAmount: parseFloat(taxAmount.toFixed(2))
+        // Aliases para compatibilidad
+        base: parseFloat(basePrice.toFixed(2)),
+        iva: parseFloat(taxAmount.toFixed(2)),
+        total: parseFloat(priceWithTax.toFixed(2))
     };
 }
 /**
- * Calcular precio total a partir del precio base
- * @param priceWithoutTax Precio sin IVA
- * @param taxRate Tasa de IVA en porcentaje
- * @returns Precio con IVA incluido
+ * Calcular precio base a partir del total (con IVA incluido)
+ * @param total - Precio total (con IVA)
+ * @param ivaRate - Tasa de IVA (ej: 0.16 para 16%)
+ * @returns {priceWithoutTax, taxAmount, priceWithTax}
  */
-function calculatePriceWithTax(priceWithoutTax, taxRate) {
-    const taxRateDecimal = taxRate / 100;
-    const priceWithTax = priceWithoutTax * (1 + taxRateDecimal);
-    return parseFloat(priceWithTax.toFixed(2));
+function calculateBaseFromTotal(total, ivaRate = 0.16) {
+    const priceWithoutTax = total / (1 + ivaRate);
+    const taxAmount = total - priceWithoutTax;
+    return {
+        priceWithoutTax: parseFloat(priceWithoutTax.toFixed(2)),
+        taxAmount: parseFloat(taxAmount.toFixed(2)),
+        priceWithTax: parseFloat(total.toFixed(2)),
+        // Aliases para compatibilidad
+        base: parseFloat(priceWithoutTax.toFixed(2)),
+        iva: parseFloat(taxAmount.toFixed(2)),
+        total: parseFloat(total.toFixed(2))
+    };
 }
 /**
- * Calcular IVA de un precio que incluye impuesto
- * @param priceWithTax Precio con IVA
- * @param taxRate Tasa de IVA
- * @returns Monto del IVA
+ * Redondear número a 2 decimales
  */
-function calculateTaxAmount(priceWithTax, taxRate) {
-    const taxRateDecimal = taxRate / 100;
-    const taxAmount = priceWithTax - (priceWithTax / (1 + taxRateDecimal));
-    return parseFloat(taxAmount.toFixed(2));
+function roundPrice(value) {
+    return parseFloat(value.toFixed(2));
 }

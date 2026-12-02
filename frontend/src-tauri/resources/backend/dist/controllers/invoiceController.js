@@ -1,7 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.downloadPDF = exports.downloadXML = exports.cancelInvoice = exports.createInvoice = exports.getInvoiceById = exports.getInvoices = void 0;
-const typeorm_1 = require("typeorm");
 const database_1 = require("../config/database");
 const Invoice_1 = require("../entities/Invoice");
 const Sale_1 = require("../entities/Sale");
@@ -28,10 +27,9 @@ exports.getInvoices = getInvoices;
 // Obtener factura por ID
 const getInvoiceById = async (req, res) => {
     try {
-        const { id } = req.params;
-        const where = Array.isArray(id) ? { id: (0, typeorm_1.In)(id) } : { id };
+        const id = typeof req.params.id === 'string' ? req.params.id : req.params.id[0];
         const invoice = await invoiceRepo.findOne({
-            where,
+            where: { id },
             relations: ["sale", "sale.items", "customer"]
         });
         if (!invoice) {
@@ -152,10 +150,9 @@ exports.createInvoice = createInvoice;
 // Cancelar factura
 const cancelInvoice = async (req, res) => {
     try {
-        const { id } = req.params;
-        const where = Array.isArray(id) ? { id: (0, typeorm_1.In)(id) } : { id };
+        const id = typeof req.params.id === 'string' ? req.params.id : req.params.id[0];
         const invoice = await invoiceRepo.findOne({
-            where,
+            where: { id },
             relations: ["customer", "sale"]
         });
         if (!invoice) {
@@ -183,9 +180,8 @@ exports.cancelInvoice = cancelInvoice;
 // Descargar XML
 const downloadXML = async (req, res) => {
     try {
-        const { id } = req.params;
-        const where = Array.isArray(id) ? { id: (0, typeorm_1.In)(id) } : { id };
-        const invoice = await invoiceRepo.findOne({ where });
+        const id = typeof req.params.id === 'string' ? req.params.id : req.params.id[0];
+        const invoice = await invoiceRepo.findOne({ where: { id } });
         if (!invoice || !invoice.xmlContent) {
             return res.status(404).json({ message: "XML no encontrado" });
         }
@@ -202,9 +198,8 @@ exports.downloadXML = downloadXML;
 // Descargar PDF
 const downloadPDF = async (req, res) => {
     try {
-        const { id } = req.params;
-        const where = Array.isArray(id) ? { id: (0, typeorm_1.In)(id) } : { id };
-        const invoice = await invoiceRepo.findOne({ where });
+        const id = typeof req.params.id === 'string' ? req.params.id : req.params.id[0];
+        const invoice = await invoiceRepo.findOne({ where: { id } });
         if (!invoice || !invoice.pdfContent) {
             return res.status(404).json({ message: "PDF no encontrado" });
         }

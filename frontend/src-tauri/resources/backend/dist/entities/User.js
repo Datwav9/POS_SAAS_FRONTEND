@@ -52,7 +52,7 @@ __decorate([
     __metadata("design:type", String)
 ], User.prototype, "fullName", void 0);
 __decorate([
-    (0, typeorm_1.Column)({ type: "varchar" }),
+    (0, typeorm_1.Column)({ type: "varchar", default: UserRole.CASHIER }),
     __metadata("design:type", String)
 ], User.prototype, "role", void 0);
 __decorate([

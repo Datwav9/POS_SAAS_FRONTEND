@@ -16,6 +16,17 @@ const getNotifications = async (req, res) => {
         const { unreadOnly } = req.query;
         let query = notificationRepo
             .createQueryBuilder("notification")
+            .select([
+            "notification.id",
+            "notification.title",
+            "notification.message",
+            "notification.type",
+            "notification.priority",
+            "notification.userId",
+            "notification.isRead",
+            "notification.createdAt",
+            "notification.updatedAt"
+        ])
             .where("notification.userId IS NULL OR notification.userId = :userId", { userId })
             .orderBy("notification.createdAt", "DESC")
             .take(50);

@@ -6,14 +6,14 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = __importDefault(require("express"));
 const cors_1 = __importDefault(require("cors"));
 const dotenv_1 = __importDefault(require("dotenv"));
-const http_1 = __importDefault(require("http")); // ← NUEVO: Importar http
+const http_1 = __importDefault(require("http"));
 const path_1 = __importDefault(require("path"));
 const fs_1 = __importDefault(require("fs"));
 const child_process_1 = require("child_process");
 const database_1 = require("./config/database");
-const socket_1 = require("./socket"); // ← NUEVO: Importar socket
-const cronJobs_1 = require("./services/cronJobs"); // ← NUEVO: Importar cron jobs
-const initializeDefaultData_1 = require("./seeds/initializeDefaultData"); // ← NUEVO: Importar inicialización
+const socket_1 = require("./socket");
+const cronJobs_1 = require("./services/cronJobs");
+const initializeDefaultData_1 = require("./seeds/initializeDefaultData");
 const authRoutes_1 = __importDefault(require("./routes/authRoutes"));
 const productRoutes_1 = __importDefault(require("./routes/productRoutes"));
 const salesRoutes_1 = __importDefault(require("./routes/salesRoutes"));
@@ -31,11 +31,13 @@ const ticketConfigRoutes_1 = __importDefault(require("./routes/ticketConfigRoute
 const inventoryRoutes_1 = __importDefault(require("./routes/inventoryRoutes"));
 const backupRoutes_1 = __importDefault(require("./routes/backupRoutes"));
 const userRoutes_1 = __importDefault(require("./routes/userRoutes"));
+const printerRoutes_1 = __importDefault(require("./routes/printerRoutes"));
+const printRoutes_1 = __importDefault(require("./routes/printRoutes"));
 dotenv_1.default.config();
 const app = (0, express_1.default)();
-const server = http_1.default.createServer(app); // ← NUEVO: Crear server con http
+const server = http_1.default.createServer(app);
 const PORT = process.env.PORT || 3000;
-// ← NUEVO: Función para arreglar permisos de BD SQLite
+// Función para arreglar permisos de BD SQLite
 function fixDatabasePermissions() {
     try {
         const dbPath = process.env.DB_DATABASE || "./data/pos-saas.db";
@@ -125,7 +127,14 @@ function fixDatabasePermissions() {
 }
 // Middlewares
 app.use((0, cors_1.default)());
-app.use(express_1.default.json({ limit: "50mb" })); // Aumentar límite para base64 de imágenes
+app.use(express_1.default.json({ limit: "50mb" }));
+// Middleware para desabilitar caché
+app.use((req, res, next) => {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.set('Pragma', 'no-cache');
+    res.set('Expires', '0');
+    next();
+});
 // Rutas
 app.use("/api/auth", authRoutes_1.default);
 app.use("/api/products", productRoutes_1.default);
@@ -144,22 +153,25 @@ app.use("/api/ticket-config", ticketConfigRoutes_1.default);
 app.use("/api/inventory", inventoryRoutes_1.default);
 app.use("/api/backups", backupRoutes_1.default);
 app.use("/api/users", userRoutes_1.default);
+app.use("/api/printers", printerRoutes_1.default);
+app.use("/api/print", printRoutes_1.default);
 app.get("/api/health", (req, res) => {
     res.json({ status: "OK", message: "Servidor funcionando correctamente" });
 });
-// ← NUEVO: Reparar permisos ANTES de inicializar BD
+// Reparar permisos ANTES de inicializar BD
 console.log("🔐 Verificando permisos de base de datos...");
 fixDatabasePermissions();
 // Inicializar base de datos y servidor
 database_1.AppDataSource.initialize()
     .then(async () => {
-    console.log("📦 Conexión a SQLite establecida");
-    // ← NUEVO: Inicializar datos por defecto
+    const dbType = process.env.DB_HOST ? "PostgreSQL" : "SQLite";
+    console.log(`📦 Conexión a ${dbType} establecida`);
+    // Inicializar datos por defecto
     const initialized = await (0, initializeDefaultData_1.initializeDefaultData)();
-    // ← NUEVO: Inicializar Socket.IO
+    // Inicializar Socket.IO
     (0, socket_1.initSocket)(server);
     console.log("🔌 WebSocket server inicializado");
-    // ← NUEVO: Inicializar Cron Jobs
+    // Inicializar Cron Jobs
     (0, cronJobs_1.initializeCronJobs)();
     console.log("⏲️  Jobs cron inicializados");
     server.listen(PORT, () => {

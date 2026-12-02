@@ -57,11 +57,11 @@ __decorate([
     __metadata("design:type", Date)
 ], Expense.prototype, "expenseDate", void 0);
 __decorate([
-    (0, typeorm_1.Column)({ type: "varchar" }),
+    (0, typeorm_1.Column)({ type: "varchar", default: "cash" }),
     __metadata("design:type", String)
 ], Expense.prototype, "paymentMethod", void 0);
 __decorate([
-    (0, typeorm_1.Column)({ type: "varchar" }),
+    (0, typeorm_1.Column)({ type: "varchar", default: "pending" }),
     __metadata("design:type", String)
 ], Expense.prototype, "status", void 0);
 __decorate([

@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.calculatePaymentStatuses = exports.updatePaymentStatus = exports.updatePurchaseStatus = exports.cancelPurchase = exports.createPurchase = exports.getPurchaseById = exports.getPurchases = exports.getProductsBySupplier = void 0;
+exports.createBulkPurchaseOrders = exports.getTodaysSalesForReordering = exports.getLowStockProductsBySupplier = exports.calculatePaymentStatuses = exports.updatePaymentStatus = exports.updatePurchaseStatus = exports.cancelPurchase = exports.createPurchase = exports.getPurchaseById = exports.getPurchases = exports.getProductsBySupplier = void 0;
 const database_1 = require("../config/database");
 const Purchase_1 = require("../entities/Purchase");
 const PurchaseItem_1 = require("../entities/PurchaseItem");
@@ -317,3 +317,224 @@ const calculatePaymentStatuses = async () => {
     }
 };
 exports.calculatePaymentStatuses = calculatePaymentStatuses;
+// Obtener productos de bajo stock agrupados por proveedor
+const getLowStockProductsBySupplier = async (req, res) => {
+    try {
+        const { threshold = 10 } = req.query;
+        const stockThreshold = parseInt(threshold) || 10;
+        // Obtener productos activos con stock bajo
+        const products = await productRepo
+            .createQueryBuilder("product")
+            .leftJoinAndSelect("product.suppliers", "suppliers")
+            .leftJoinAndSelect("product.category", "category")
+            .where("product.isActive = true")
+            .andWhere("product.stock <= :threshold", { threshold: stockThreshold })
+            .andWhere("suppliers.id IS NOT NULL")
+            .andWhere("suppliers.isActive = true")
+            .orderBy("suppliers.name", "ASC")
+            .addOrderBy("product.name", "ASC")
+            .getMany();
+        // Agrupar por proveedor
+        const groupedBySupplier = {};
+        for (const product of products) {
+            if (product.suppliers && product.suppliers.length > 0) {
+                for (const supplier of product.suppliers) {
+                    if (!groupedBySupplier[supplier.id]) {
+                        groupedBySupplier[supplier.id] = {
+                            supplier: {
+                                id: supplier.id,
+                                name: supplier.name,
+                                phone: supplier.phone,
+                                email: supplier.email
+                            },
+                            products: []
+                        };
+                    }
+                    groupedBySupplier[supplier.id].products.push({
+                        id: product.id,
+                        name: product.name,
+                        barcode: product.barcode,
+                        currentStock: product.stock,
+                        reorderLevel: product.reorderLevel || 10,
+                        category: product.category?.name || 'Sin categoría'
+                    });
+                }
+            }
+        }
+        const result = Object.values(groupedBySupplier);
+        res.json(result);
+    }
+    catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Error al obtener productos de bajo stock" });
+    }
+};
+exports.getLowStockProductsBySupplier = getLowStockProductsBySupplier;
+// Obtener productos vendidos hoy agrupados por proveedor
+const getTodaysSalesForReordering = async (req, res) => {
+    try {
+        console.log("🔍 Buscando productos vendidos hoy...");
+        // Obtener ventas de hoy - usar UTC para ser consistentes
+        const today = new Date();
+        today.setUTCHours(0, 0, 0, 0);
+        const tomorrow = new Date(today);
+        tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+        console.log(`Buscando ventas entre ${today} y ${tomorrow}`);
+        // Obtener items de ventas de hoy sin las restricciones de proveedores activos
+        const SaleItem = database_1.AppDataSource.getRepository("SaleItem");
+        const salesItems = await SaleItem
+            .createQueryBuilder("saleItem")
+            .innerJoinAndSelect("saleItem.sale", "sale")
+            .innerJoinAndSelect("saleItem.product", "product")
+            .leftJoinAndSelect("product.suppliers", "suppliers")
+            .leftJoinAndSelect("product.category", "category")
+            .where("sale.createdAt >= :today", { today })
+            .andWhere("sale.createdAt < :tomorrow", { tomorrow })
+            .andWhere("sale.status = :status", { status: "completed" })
+            .andWhere("product.isActive = true")
+            .getMany();
+        console.log(`📦 Encontrados ${salesItems.length} items de venta`);
+        // Agrupar por proveedor y sumar cantidades
+        const groupedBySupplier = {};
+        const quantitiesSold = {};
+        for (const item of salesItems) {
+            const product = item.product;
+            const quantity = item.quantity || 0;
+            console.log(`  Producto: ${product.name}, Cantidad: ${quantity}, Proveedores: ${product.suppliers?.length || 0}`);
+            // Sumar cantidad total vendida por producto
+            quantitiesSold[product.id] = (quantitiesSold[product.id] || 0) + quantity;
+            // Agrupar solo si el producto tiene proveedores
+            if (product.suppliers && product.suppliers.length > 0) {
+                for (const supplier of product.suppliers) {
+                    // Solo incluir proveedores activos
+                    if (!supplier.isActive)
+                        continue;
+                    if (!groupedBySupplier[supplier.id]) {
+                        groupedBySupplier[supplier.id] = {
+                            supplier: {
+                                id: supplier.id,
+                                name: supplier.name,
+                                phone: supplier.phone,
+                                email: supplier.email,
+                                contactName: supplier.contactName,
+                                address: supplier.address,
+                                rfc: supplier.rfc
+                            },
+                            products: []
+                        };
+                    }
+                    // Buscar si el producto ya existe en este proveedor
+                    const existingProduct = groupedBySupplier[supplier.id].products.find((p) => p.id === product.id);
+                    if (!existingProduct) {
+                        groupedBySupplier[supplier.id].products.push({
+                            id: product.id,
+                            name: product.name,
+                            barcode: product.barcode,
+                            cost: product.cost,
+                            currentStock: product.stock,
+                            quantitySoldToday: quantitiesSold[product.id],
+                            category: product.category?.name || 'Sin categoría'
+                        });
+                    }
+                }
+            }
+            else {
+                console.log(`  ⚠️ ${product.name} no tiene proveedores asignados`);
+            }
+        }
+        const result = Object.values(groupedBySupplier);
+        console.log(`✅ Retornando ${result.length} grupo(s) de proveedor`);
+        res.json(result);
+    }
+    catch (error) {
+        console.error("❌ Error en getTodaysSalesForReordering:", error);
+        res.status(500).json({ message: "Error al obtener productos vendidos hoy" });
+    }
+};
+exports.getTodaysSalesForReordering = getTodaysSalesForReordering;
+// Crear múltiples órdenes de compra (una por proveedor)
+const createBulkPurchaseOrders = async (req, res) => {
+    try {
+        const { orders } = req.body; // Array de { supplierId, items: [{productId, quantity, unitCost}] }
+        const userId = req.user?.id;
+        if (!userId) {
+            return res.status(401).json({ message: "Usuario no autenticado" });
+        }
+        if (!orders || !Array.isArray(orders) || orders.length === 0) {
+            return res.status(400).json({ message: "Debe proporcionar al menos una orden de compra" });
+        }
+        const createdPurchases = [];
+        for (const order of orders) {
+            const { supplierId, items } = order;
+            if (!supplierId) {
+                continue; // Saltar órdenes sin proveedor
+            }
+            if (!items || items.length === 0) {
+                continue; // Saltar órdenes sin items
+            }
+            // Verificar proveedor
+            const supplier = await supplierRepo.findOne({ where: { id: supplierId } });
+            if (!supplier) {
+                continue; // Saltar si proveedor no existe
+            }
+            // Calcular totales
+            let subtotal = 0;
+            let tax = 0;
+            for (const item of items) {
+                const itemSubtotal = item.unitCost * item.quantity;
+                subtotal += itemSubtotal;
+                tax += itemSubtotal * 0.16;
+            }
+            const total = subtotal + tax;
+            // Crear compra
+            const purchaseDate = new Date();
+            const dueDate = new Date(purchaseDate);
+            dueDate.setDate(dueDate.getDate() + 30);
+            const purchase = purchaseRepo.create({
+                purchaseNumber: generatePurchaseNumber(),
+                supplierId,
+                userId,
+                subtotal,
+                tax,
+                total,
+                status: 'pending',
+                purchaseDate,
+                dueDate,
+                paymentStatus: 'pending',
+                notes: 'Orden de reabastecimiento generada al cierre de turno'
+            });
+            await purchaseRepo.save(purchase);
+            // Crear items de compra
+            for (const item of items) {
+                const product = await productRepo.findOne({ where: { id: item.productId } });
+                const productName = product?.name || 'Producto desconocido';
+                const purchaseItem = purchaseItemRepo.create({
+                    purchaseId: purchase.id,
+                    productId: item.productId,
+                    productName,
+                    quantity: item.quantity,
+                    unitCost: item.unitCost,
+                    subtotal: item.unitCost * item.quantity,
+                    tax: (item.unitCost * item.quantity) * 0.16,
+                    total: (item.unitCost * item.quantity) * 1.16
+                });
+                await purchaseItemRepo.save(purchaseItem);
+            }
+            // Obtener compra completa
+            const completedPurchase = await purchaseRepo.findOne({
+                where: { id: purchase.id },
+                relations: ["supplier", "user", "items"]
+            });
+            createdPurchases.push(completedPurchase);
+        }
+        res.status(201).json({
+            message: `${createdPurchases.length} orden(es) de compra creada(s) exitosamente`,
+            purchases: createdPurchases
+        });
+    }
+    catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Error al crear órdenes de compra" });
+    }
+};
+exports.createBulkPurchaseOrders = createBulkPurchaseOrders;

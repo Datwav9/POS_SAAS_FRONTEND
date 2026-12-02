@@ -58,7 +58,7 @@ __decorate([
     __metadata("design:type", Number)
 ], CashDrawer.prototype, "difference", void 0);
 __decorate([
-    (0, typeorm_1.Column)({ type: "varchar" }),
+    (0, typeorm_1.Column)({ type: "varchar", default: "open" }),
     __metadata("design:type", String)
 ], CashDrawer.prototype, "status", void 0);
 __decorate([
@@ -70,7 +70,7 @@ __decorate([
     __metadata("design:type", Date)
 ], CashDrawer.prototype, "closedAt", void 0);
 __decorate([
-    (0, typeorm_1.Column)({ type: "text", nullable: true }),
+    (0, typeorm_1.Column)({ type: "json", nullable: true }),
     __metadata("design:type", Object)
 ], CashDrawer.prototype, "notes", void 0);
 __decorate([

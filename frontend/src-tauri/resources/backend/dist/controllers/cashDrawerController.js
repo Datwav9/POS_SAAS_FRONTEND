@@ -33,7 +33,7 @@ const openDrawer = async (req, res) => {
             difference: 0,
             status: "open",
             openedAt: new Date(),
-            notes: { openingNotes: notes, openedBy: userId }
+            notes: JSON.stringify({ openingNotes: notes, openedBy: userId })
         });
         await drawerRepo.save(drawer);
         res.status(201).json({

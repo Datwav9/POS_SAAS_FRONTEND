@@ -1,0 +1,153 @@
+"use strict";
+/**
+ * Servicio de impresión para impresoras térmicas y normales
+ * Convierte HTML a formato de impresora térmica y lo envía a la impresora
+ */
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.PrintingService = void 0;
+const child_process_1 = require("child_process");
+const util_1 = require("util");
+const path_1 = __importDefault(require("path"));
+const os_1 = __importDefault(require("os"));
+const fs_1 = __importDefault(require("fs"));
+const execAsync = (0, util_1.promisify)(child_process_1.exec);
+class PrintingService {
+    /**
+     * Convierte HTML a formato de impresora térmica (80mm o 58mm)
+     */
+    static htmlToThermalText(htmlContent, paperSize = "80mm") {
+        const width = paperSize === "80mm" ? 40 : 30; // Caracteres por línea
+        // Remover etiquetas HTML
+        let text = htmlContent
+            .replace(/<[^>]*>/g, "")
+            .replace(/&nbsp;/g, " ")
+            .replace(/&#39;/g, "'")
+            .replace(/&quot;/g, '"')
+            .replace(/&amp;/g, "&");
+        // Dividir en líneas y ajustar ancho
+        const lines = text.split("\n").map((line) => {
+            const trimmed = line.trim();
+            if (trimmed.length === 0)
+                return "";
+            if (trimmed.length <= width) {
+                return trimmed;
+            }
+            // Dividir líneas largas
+            const result = [];
+            for (let i = 0; i < trimmed.length; i += width) {
+                result.push(trimmed.substring(i, i + width));
+            }
+            return result.join("\n");
+        });
+        return lines.join("\n");
+    }
+    /**
+     * Imprime a una impresora específica usando comandos del sistema
+     * Para Windows: usa Print to File o PrintUI.exe
+     * Para Linux/Mac: usa lp o lpr
+     */
+    static async printToWindowsPrinter(options) {
+        try {
+            // Crear archivo temporal con el contenido HTML
+            const tempDir = os_1.default.tmpdir();
+            const tempFile = path_1.default.join(tempDir, `ticket_${Date.now()}.html`);
+            fs_1.default.writeFileSync(tempFile, options.htmlContent, "utf-8");
+            // Usar PrintUI.exe en Windows para imprimir silenciosamente
+            const command = `powershell -Command "Add-Type -AssemblyName System.Printing; $printer = New-Object System.Printing.PrintQueue((New-Object System.Printing.LocalPrintServer), '${options.printerName}'); $printer.InternalVersion"`;
+            try {
+                await execAsync(command);
+                // Si la impresora existe, usar Notepad para imprimir
+                const printCommand = `start /min notepad.exe /p "${tempFile}" > nul`;
+                await execAsync(printCommand);
+                // Limpiar archivo temporal después de 2 segundos
+                setTimeout(() => {
+                    try {
+                        fs_1.default.unlinkSync(tempFile);
+                    }
+                    catch (e) {
+                        // Ignorar errores al eliminar
+                    }
+                }, 2000);
+                return `Documento enviado a impresora: ${options.printerName}`;
+            }
+            catch (error) {
+                // Si PrintUI falla, intentar con comando print directo
+                const command2 = `print /d:"${options.printerName}" "${tempFile}"`;
+                try {
+                    await execAsync(command2);
+                    return `Documento impreso en ${options.printerName}`;
+                }
+                catch (e) {
+                    throw new Error(`No se pudo imprimir en ${options.printerName}`);
+                }
+            }
+        }
+        catch (error) {
+            throw new Error(`Error en impresión Windows: ${error.message}`);
+        }
+    }
+    /**
+     * Imprime a una impresora en sistemas Unix/Linux/Mac
+     */
+    static async printToUnixPrinter(options) {
+        try {
+            // Crear archivo temporal
+            const tempDir = os_1.default.tmpdir();
+            const tempFile = path_1.default.join(tempDir, `ticket_${Date.now()}.txt`);
+            const thermalText = this.htmlToThermalText(options.htmlContent, (options.paperSize === "A4" ? "80mm" : options.paperSize));
+            fs_1.default.writeFileSync(tempFile, thermalText, "utf-8");
+            // Usar lp o lpr
+            const isLprAvailable = await execAsync("which lpr").then(() => true).catch(() => false);
+            const isLpAvailable = await execAsync("which lp").then(() => true).catch(() => false);
+            if (isLprAvailable) {
+                await execAsync(`lpr -P "${options.printerName}" "${tempFile}"`);
+            }
+            else if (isLpAvailable) {
+                await execAsync(`lp -d "${options.printerName}" "${tempFile}"`);
+            }
+            else {
+                throw new Error("No se encontraron comandos de impresión (lp o lpr)");
+            }
+            // Limpiar
+            setTimeout(() => {
+                try {
+                    fs_1.default.unlinkSync(tempFile);
+                }
+                catch (e) {
+                    // Ignorar
+                }
+            }, 2000);
+            return `Documento impreso en ${options.printerName}`;
+        }
+        catch (error) {
+            throw new Error(`Error en impresión Unix: ${error.message}`);
+        }
+    }
+    /**
+     * Función principal que elige el sistema operativo y llama al método apropiado
+     */
+    static async printDocument(options) {
+        try {
+            let result;
+            if (os_1.default.platform() === "win32") {
+                result = await this.printToWindowsPrinter(options);
+            }
+            else {
+                result = await this.printToUnixPrinter(options);
+            }
+            return { success: true, message: result };
+        }
+        catch (error) {
+            console.error("Error al imprimir:", error);
+            return {
+                success: false,
+                message: error.message || "Error desconocido al imprimir",
+            };
+        }
+    }
+}
+exports.PrintingService = PrintingService;
+exports.default = PrintingService;

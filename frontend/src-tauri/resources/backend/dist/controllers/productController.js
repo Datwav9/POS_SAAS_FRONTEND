@@ -19,7 +19,22 @@ const getProducts = async (req, res) => {
             query = query.where("product.isActive = true");
         }
         if (search && typeof search === 'string') {
-            query = query.andWhere("(product.name LIKE :search OR product.barcode LIKE :search)", { search: `%${search}%` });
+            // Dividir la búsqueda en palabras individuales
+            const searchTerms = search.trim().split(/\s+/).filter(term => term.length > 0);
+            if (searchTerms.length > 0) {
+                // Crear condición que busque TODAS las palabras en CUALQUIER campo
+                let whereConditions = [];
+                const params = {};
+                searchTerms.forEach((term, index) => {
+                    const paramName = `search${index}`;
+                    params[paramName] = `%${term}%`;
+                    // Cada palabra debe estar en al menos uno de estos campos
+                    whereConditions.push(`(product.name LIKE :${paramName} OR product.barcode LIKE :${paramName} OR product.partNumber LIKE :${paramName} OR product.brand LIKE :${paramName})`);
+                });
+                // Unir todas las condiciones con AND
+                const finalCondition = whereConditions.join(" AND ");
+                query = query.andWhere(finalCondition, params);
+            }
         }
         if (categoryId && typeof categoryId === 'string') {
             query = query.andWhere("product.categoryId = :categoryId", { categoryId });
@@ -41,7 +56,7 @@ const getProductById = async (req, res) => {
     try {
         const { id } = req.params;
         if (!id || typeof id !== 'string') {
-            return res.status(400).json({ message: "ID invÃ¡lido" });
+            return res.status(400).json({ message: "ID inválido" });
         }
         const product = await productRepo.findOne({
             where: { id },
@@ -58,12 +73,12 @@ const getProductById = async (req, res) => {
     }
 };
 exports.getProductById = getProductById;
-// Obtener producto por cÃ³digo de barras
+// Obtener producto por código de barras
 const getProductByBarcode = async (req, res) => {
     try {
         const { barcode } = req.params;
         if (!barcode || typeof barcode !== 'string') {
-            return res.status(400).json({ message: "CÃ³digo de barras invÃ¡lido" });
+            return res.status(400).json({ message: "Código de barras inválido" });
         }
         const product = await productRepo.createQueryBuilder("product")
             .leftJoinAndSelect("product.category", "category")
@@ -81,27 +96,27 @@ const getProductByBarcode = async (req, res) => {
     }
 };
 exports.getProductByBarcode = getProductByBarcode;
-// Crear producto (versiÃ³n simplificada)
+// Crear producto (versión simplificada)
 const createProduct = async (req, res) => {
     try {
         const { supplierIds, ...productData } = req.body;
         if (!productData.name || !productData.price) {
             return res.status(400).json({ message: "Nombre y precio son requeridos" });
         }
-        // Verificar cÃ³digo de barras Ãºnico
+        // Verificar código de barras único
         if (productData.barcode) {
             const existingProduct = await productRepo.findOne({
                 where: { barcode: productData.barcode }
             });
             if (existingProduct) {
-                return res.status(400).json({ message: "Ya existe un producto con este cÃ³digo de barras" });
+                return res.status(400).json({ message: "Ya existe un producto con este código de barras" });
             }
         }
-        // Verificar que la categorÃ­a existe si se proporcionÃ³
+        // Verificar que la categoría existe si se proporcionó
         if (productData.categoryId) {
             const category = await categoryRepo.findOne({ where: { id: productData.categoryId } });
             if (!category) {
-                return res.status(400).json({ message: "La categorÃ­a seleccionada no existe" });
+                return res.status(400).json({ message: "La categoría seleccionada no existe" });
             }
         }
         // Verificar que los proveedores existen si se proporcionaron
@@ -111,7 +126,7 @@ const createProduct = async (req, res) => {
                 where: supplierIds.map(id => ({ id }))
             });
             if (suppliers.length !== supplierIds.length) {
-                return res.status(400).json({ message: "Uno o mÃ¡s proveedores seleccionados no existen" });
+                return res.status(400).json({ message: "Uno o más proveedores seleccionados no existen" });
             }
         }
         // Crear y guardar el producto
@@ -138,7 +153,7 @@ const updateProduct = async (req, res) => {
     try {
         const { id } = req.params;
         if (!id || typeof id !== 'string') {
-            return res.status(400).json({ message: "ID invÃ¡lido" });
+            return res.status(400).json({ message: "ID inválido" });
         }
         const { supplierIds, ...productData } = req.body;
         const product = await productRepo.findOne({
@@ -148,20 +163,20 @@ const updateProduct = async (req, res) => {
         if (!product) {
             return res.status(404).json({ message: "Producto no encontrado" });
         }
-        // Verificar cÃ³digo de barras Ãºnico
+        // Verificar código de barras único
         if (productData.barcode && productData.barcode !== product.barcode) {
             const existingProduct = await productRepo.findOne({
                 where: { barcode: productData.barcode }
             });
             if (existingProduct) {
-                return res.status(400).json({ message: "Ya existe otro producto con este cÃ³digo de barras" });
+                return res.status(400).json({ message: "Ya existe otro producto con este código de barras" });
             }
         }
-        // Verificar que la categorÃ­a existe si se estÃ¡ actualizando
+        // Verificar que la categoría existe si se está actualizando
         if (productData.categoryId) {
             const category = await categoryRepo.findOne({ where: { id: productData.categoryId } });
             if (!category) {
-                return res.status(400).json({ message: "La categorÃ­a seleccionada no existe" });
+                return res.status(400).json({ message: "La categoría seleccionada no existe" });
             }
         }
         // Actualizar suppliers si se proporcionaron
@@ -172,7 +187,7 @@ const updateProduct = async (req, res) => {
                     where: supplierIds.map(id => ({ id }))
                 });
                 if (suppliers.length !== supplierIds.length) {
-                    return res.status(400).json({ message: "Uno o mÃ¡s proveedores seleccionados no existen" });
+                    return res.status(400).json({ message: "Uno o más proveedores seleccionados no existen" });
                 }
             }
             product.suppliers = suppliers;
@@ -196,7 +211,7 @@ const deleteProduct = async (req, res) => {
     try {
         const { id } = req.params;
         if (!id || typeof id !== 'string') {
-            return res.status(400).json({ message: "ID invÃ¡lido" });
+            return res.status(400).json({ message: "ID inválido" });
         }
         const product = await productRepo.findOne({ where: { id } });
         if (!product) {
@@ -217,7 +232,7 @@ const restoreProduct = async (req, res) => {
     try {
         const { id } = req.params;
         if (!id || typeof id !== 'string') {
-            return res.status(400).json({ message: "ID invÃ¡lido" });
+            return res.status(400).json({ message: "ID inválido" });
         }
         const product = await productRepo.findOne({ where: { id } });
         if (!product) {
@@ -239,13 +254,13 @@ const updateStock = async (req, res) => {
         const { id } = req.params;
         const { quantity, operation } = req.body;
         if (!id || typeof id !== 'string') {
-            return res.status(400).json({ message: "ID invÃ¡lido" });
+            return res.status(400).json({ message: "ID inválido" });
         }
         if (quantity === undefined || typeof quantity !== 'number') {
-            return res.status(400).json({ message: "Cantidad invÃ¡lida" });
+            return res.status(400).json({ message: "Cantidad inválida" });
         }
         if (!operation || (operation !== 'add' && operation !== 'subtract')) {
-            return res.status(400).json({ message: "OperaciÃ³n invÃ¡lida. Use 'add' o 'subtract'" });
+            return res.status(400).json({ message: "Operación inválida. Use 'add' o 'subtract'" });
         }
         const product = await productRepo.findOne({ where: { id } });
         if (!product) {
@@ -269,32 +284,32 @@ const updateStock = async (req, res) => {
     }
 };
 exports.updateStock = updateStock;
-// Generar cÃ³digo de barras
+// Generar código de barras
 const generateBarcode = async (req, res) => {
     try {
         const { id } = req.params;
         if (!id || typeof id !== 'string') {
-            return res.status(400).json({ message: "ID invÃ¡lido" });
+            return res.status(400).json({ message: "ID inválido" });
         }
         const product = await productRepo.findOne({ where: { id } });
         if (!product) {
             return res.status(404).json({ message: "Producto no encontrado" });
         }
         if (product.barcode) {
-            return res.status(400).json({ message: "El producto ya tiene un cÃ³digo de barras" });
+            return res.status(400).json({ message: "El producto ya tiene un código de barras" });
         }
-        // Generar cÃ³digo: PROD + primeros 12 caracteres del UUID
+        // Generar código: PROD + primeros 12 caracteres del UUID
         const generatedBarcode = `PROD${id.replace(/-/g, '').substring(0, 12).toUpperCase()}`;
         product.barcode = generatedBarcode;
         await productRepo.save(product);
         res.json({
-            message: "CÃ³digo de barras generado correctamente",
+            message: "Código de barras generado correctamente",
             product
         });
     }
     catch (error) {
         console.error(error);
-        res.status(500).json({ message: "Error al generar cÃ³digo de barras" });
+        res.status(500).json({ message: "Error al generar código de barras" });
     }
 };
 exports.generateBarcode = generateBarcode;

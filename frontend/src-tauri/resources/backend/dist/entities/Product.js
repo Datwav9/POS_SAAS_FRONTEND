@@ -21,6 +21,7 @@ let Product = class Product {
     cost;
     marginPercentage;
     stock;
+    reorderLevel;
     category;
     categoryId;
     suppliers;
@@ -64,6 +65,10 @@ __decorate([
     (0, typeorm_1.Column)("int", { default: 0 }),
     __metadata("design:type", Number)
 ], Product.prototype, "stock", void 0);
+__decorate([
+    (0, typeorm_1.Column)("int", { default: 10 }),
+    __metadata("design:type", Number)
+], Product.prototype, "reorderLevel", void 0);
 __decorate([
     (0, typeorm_1.ManyToOne)(() => Category_1.Category, { nullable: true }),
     (0, typeorm_1.JoinColumn)({ name: "categoryId" }),
