@@ -17,8 +17,10 @@
     "db:drop": "npm run typeorm -- schema:drop -d src/config/database.ts",
     "seed:admin": "ts-node src/seeds/create-admin.ts",
     "seed:users": "ts-node src/seeds/create-users.ts",
+    "seed:auto-parts": "ts-node src/seeds/create-auto-parts-seed.ts",
     "notifications:generate": "ts-node src/scripts/generateNotifications.ts",
-    "seed:products": "ts-node src/seeds/run-products-seed.ts"
+    "seed:products": "ts-node src/seeds/run-products-seed.ts",
+    "seed:test-user": "ts-node src/seeds/create-test-user.ts"
   },
   "repository": {
     "type": "git",
@@ -33,21 +35,25 @@
   },
   "homepage": "https://github.com/Datwav9/POS-SAAS-BACKEND#readme",
   "dependencies": {
+    "@google-cloud/local-auth": "^3.0.1",
     "archiver": "^8.0.0",
     "axios": "^1.15.0",
     "bcryptjs": "^3.0.3",
-    "better-sqlite3": "^12.11.1",
     "cors": "^2.8.6",
     "date-fns": "^4.1.0",
     "dotenv": "^17.4.1",
     "express": "^5.2.1",
+    "extract-zip": "^2.0.1",
+    "googleapis": "^190.0.0",
     "jsonwebtoken": "^9.0.3",
     "node-cron": "^4.6.0",
+    "node-printer": "^1.0.4",
     "pdfkit": "^0.18.0",
-    "pg": "^8.23.0",
+    "pg": "^8.20.0",
     "reflect-metadata": "^0.2.2",
     "socket.io": "^4.8.3",
     "sqlite3": "^5.1.7",
+    "thermal-printer": "^1.0.5",
     "typeorm": "^0.3.28"
   },
   "devDependencies": {
