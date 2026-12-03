@@ -13,6 +13,14 @@ jobs:
     
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: frontend
+      
+      - uses: actions/checkout@v4
+        with:
+          repository: Datwav9/POS-SAAS-BACKEND
+          path: backend
+          ref: tauri_develop
       
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -22,10 +30,19 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
       
-      - name: Setup Backend (Pre-compiled)
+      - name: Build Backend
         run: |
-          cd frontend/src-tauri/resources/backend
-          Get-ChildItem -Path dist -Recurse | Select-Object -First 10
+          cd backend
+          npm install
+          npm run build
+      
+      - name: Copy Backend to Frontend Resources
+        run: |
+          if (!(Test-Path "frontend/src-tauri/resources/backend")) {
+            New-Item -ItemType Directory -Path "frontend/src-tauri/resources/backend" -Force
+          }
+          Copy-Item -Path "backend/dist" -Destination "frontend/src-tauri/resources/backend/dist" -Recurse -Force
+          Copy-Item -Path "backend/node_modules" -Destination "frontend/src-tauri/resources/backend/node_modules" -Recurse -Force
       
       - name: Install frontend dependencies
         run: |
