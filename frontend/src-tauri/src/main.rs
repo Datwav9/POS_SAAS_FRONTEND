@@ -6,6 +6,7 @@ use std::process::{Command, Child};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use std::thread;
+use std::env;
 
 static BACKEND_PROCESS: std::sync::OnceLock<Arc<Mutex<Option<Child>>>> = std::sync::OnceLock::new();
 
@@ -15,24 +16,57 @@ fn get_backend_process() -> Arc<Mutex<Option<Child>>> {
     .clone()
 }
 
-fn find_node_exe() -> Option<String> {
-  // Intentar encontrar node.exe en rutas comunes
-  let common_paths = vec![
-    "C:\\Program Files\\nodejs\\node.exe",
-    "C:\\Program Files (x86)\\nodejs\\node.exe",
-    "node.exe", // Buscar en PATH
-  ];
-  
-  for path in common_paths {
-    if std::path::Path::new(path).exists() {
-      return Some(path.to_string());
+fn find_and_start_backend(backend_dir: &std::path::Path) -> bool {
+  #[cfg(target_os = "windows")]
+  {
+    // Intentar con cmd.exe que busca node.exe en PATH
+    let backend_process = Command::new("cmd.exe")
+      .args(&["/c", "node", "dist/index.js"])
+      .current_dir(backend_dir)
+      .stdout(std::process::Stdio::piped())
+      .stderr(std::process::Stdio::piped())
+      .spawn();
+
+    match backend_process {
+      Ok(child) => {
+        if let Ok(mut bp) = get_backend_process().lock() {
+          *bp = Some(child);
+        }
+        println!("✅ Backend lanzado desde: {:?}", backend_dir);
+        // Esperar a que el backend esté listo
+        thread::sleep(Duration::from_secs(3));
+        return true;
+      }
+      Err(e) => {
+        eprintln!("❌ Error al lanzar backend: {}", e);
+        return false;
+      }
     }
   }
-  
-  // Usar "node" (si está en PATH)
-  match Command::new("node").arg("--version").output() {
-    Ok(_) => Some("node".to_string()),
-    Err(_) => None,
+
+  #[cfg(not(target_os = "windows"))]
+  {
+    let backend_process = Command::new("node")
+      .arg("dist/index.js")
+      .current_dir(backend_dir)
+      .stdout(std::process::Stdio::piped())
+      .stderr(std::process::Stdio::piped())
+      .spawn();
+
+    match backend_process {
+      Ok(child) => {
+        if let Ok(mut bp) = get_backend_process().lock() {
+          *bp = Some(child);
+        }
+        println!("✅ Backend lanzado desde: {:?}", backend_dir);
+        thread::sleep(Duration::from_secs(3));
+        return true;
+      }
+      Err(e) => {
+        eprintln!("❌ Error al lanzar backend: {}", e);
+        return false;
+      }
+    }
   }
 }
 
@@ -47,44 +81,24 @@ pub fn run() {
       
       if let Some(backend_js) = backend_path {
         if backend_js.exists() {
-          println!("🚀 Lanzando backend desde: {:?}", backend_js);
+          println!("🚀 Encontrado backend en: {:?}", backend_js);
           
-          #[cfg(target_os = "windows")]
-          {
-            if let Some(node_exe) = find_node_exe() {
-              let backend_dir = backend_js.parent().unwrap();
+          if let Some(backend_dir) = backend_js.parent() {
+            // Crear carpeta data si no existe
+            let data_dir = backend_dir.join("data");
+            let _ = std::fs::create_dir_all(&data_dir);
             
-              // Crear carpeta data si no existe
-              let data_dir = backend_dir.join("data");
-              let _ = std::fs::create_dir_all(&data_dir);
-            
-              let backend_process = Command::new(&node_exe)
-                .arg("dist/index.js")
-                .current_dir(&backend_dir)
-                .stdout(std::process::Stdio::piped())
-                .stderr(std::process::Stdio::piped())
-                .spawn();
-            
-              match backend_process {
-                Ok(child) => {
-                  // Almacenar el proceso para matarlo al cerrar
-                  if let Ok(mut bp) = get_backend_process().lock() {
-                    *bp = Some(child);
-                  }
-                  println!("✅ Backend lanzado desde: {:?}", backend_dir);
-              
-                  // Esperar a que el backend esté listo
-                  thread::sleep(Duration::from_secs(5));
-                }
-                Err(e) => {
-                  eprintln!("❌ Error al lanzar backend: {}", e);
-                }
-              }
-            } else {
-              eprintln!("❌ No se encontró node.exe en PATH");
+            // Intentar lanzar el backend
+            if !find_and_start_backend(backend_dir) {
+              eprintln!("⚠️  No se pudo lanzar el backend automáticamente");
+              eprintln!("⚠️  Verifica que Node.js esté instalado y en PATH");
             }
           }
+        } else {
+          eprintln!("❌ Backend no encontrado en: {:?}", backend_js);
         }
+      } else {
+        eprintln!("❌ No se pudo determinar la ruta de recursos");
       }
 
       #[cfg(debug_assertions)]
