@@ -83,13 +83,14 @@ pub fn run() {
         if backend_js.exists() {
           println!("🚀 Encontrado backend en: {:?}", backend_js);
           
-          if let Some(backend_dir) = backend_js.parent() {
+          // Subir dos niveles: dist/index.js → dist/ → backend/
+          if let Some(backend_root) = backend_js.parent().and_then(|p| p.parent()) {
             // Crear carpeta data si no existe
-            let data_dir = backend_dir.join("data");
+            let data_dir = backend_root.join("data");
             let _ = std::fs::create_dir_all(&data_dir);
             
-            // Intentar lanzar el backend
-            if !find_and_start_backend(backend_dir) {
+            // Intentar lanzar el backend desde la raíz del backend
+            if !find_and_start_backend(&backend_root) {
               eprintln!("⚠️  No se pudo lanzar el backend automáticamente");
               eprintln!("⚠️  Verifica que Node.js esté instalado y en PATH");
             }

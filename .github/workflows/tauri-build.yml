@@ -22,10 +22,32 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
       
-      - name: Setup Backend (Pre-compiled)
+      - name: Compile Backend
         run: |
           cd frontend/src-tauri/resources/backend
-          Get-ChildItem -Path dist -Recurse | Select-Object -First 10
+          npm install
+          npm run build
+      
+      - name: Prepare Backend Resources
+        run: |
+          # Asegurar que node_modules existe en los recursos
+          $backendResources = "frontend/src-tauri/resources/backend"
+          $distPath = "$backendResources/dist"
+          $nodeModulesPath = "$backendResources/node_modules"
+          
+          if (-Not (Test-Path $distPath)) {
+            Write-Error "❌ Carpeta dist no encontrada"
+            exit 1
+          }
+          
+          if (-Not (Test-Path $nodeModulesPath)) {
+            Write-Error "❌ Carpeta node_modules no encontrada"
+            exit 1
+          }
+          
+          Write-Host "✅ Backend resources validados:"
+          Write-Host "   - dist: OK"
+          Write-Host "   - node_modules: OK"
       
       - name: Install frontend dependencies
         run: |
