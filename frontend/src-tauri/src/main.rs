@@ -19,9 +19,15 @@ fn get_backend_process() -> Arc<Mutex<Option<Child>>> {
 fn find_and_start_backend(backend_dir: &std::path::Path) -> bool {
   #[cfg(target_os = "windows")]
   {
-    // Intentar con cmd.exe que busca node.exe en PATH
-    let backend_process = Command::new("cmd.exe")
-      .args(&["/c", "node", "dist/index.js"])
+    // Lanzar backend.exe compilado con pkg
+    let backend_exe = backend_dir.join("backend.exe");
+    
+    if !backend_exe.exists() {
+      eprintln!("❌ backend.exe no encontrado en: {:?}", backend_exe);
+      return false;
+    }
+
+    let backend_process = Command::new(&backend_exe)
       .current_dir(backend_dir)
       .stdout(std::process::Stdio::piped())
       .stderr(std::process::Stdio::piped())
@@ -32,7 +38,7 @@ fn find_and_start_backend(backend_dir: &std::path::Path) -> bool {
         if let Ok(mut bp) = get_backend_process().lock() {
           *bp = Some(child);
         }
-        println!("✅ Backend lanzado desde: {:?}", backend_dir);
+        println!("✅ Backend lanzado desde: {:?}", backend_exe);
         // Esperar a que el backend esté listo
         thread::sleep(Duration::from_secs(3));
         return true;
@@ -46,6 +52,7 @@ fn find_and_start_backend(backend_dir: &std::path::Path) -> bool {
 
   #[cfg(not(target_os = "windows"))]
   {
+    // Para Linux/Mac: usar node dist/index.js
     let backend_process = Command::new("node")
       .arg("dist/index.js")
       .current_dir(backend_dir)
@@ -76,14 +83,14 @@ pub fn run() {
     .setup(|app| {
       // Lanzar backend
       let resources_path = app.path().resource_dir().ok();
-      let backend_path = resources_path
-        .map(|path| path.join("backend").join("dist").join("index.js"));
+      let backend_exe = resources_path
+        .map(|path| path.join("backend").join("backend.exe"));
       
-      if let Some(backend_js) = backend_path {
-        if backend_js.exists() {
-          println!("🚀 Encontrado backend en: {:?}", backend_js);
+      if let Some(backend) = backend_exe {
+        if backend.exists() {
+          println!("🚀 Encontrado backend en: {:?}", backend);
           
-          if let Some(backend_dir) = backend_js.parent() {
+          if let Some(backend_dir) = backend.parent() {
             // Crear carpeta data si no existe
             let data_dir = backend_dir.join("data");
             let _ = std::fs::create_dir_all(&data_dir);
@@ -91,11 +98,11 @@ pub fn run() {
             // Intentar lanzar el backend
             if !find_and_start_backend(backend_dir) {
               eprintln!("⚠️  No se pudo lanzar el backend automáticamente");
-              eprintln!("⚠️  Verifica que Node.js esté instalado y en PATH");
+              eprintln!("⚠️  Verifica que backend.exe esté en la carpeta resources/backend/");
             }
           }
         } else {
-          eprintln!("❌ Backend no encontrado en: {:?}", backend_js);
+          eprintln!("❌ Backend no encontrado en: {:?}", backend);
         }
       } else {
         eprintln!("❌ No se pudo determinar la ruta de recursos");
