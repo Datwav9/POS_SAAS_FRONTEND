@@ -64,4 +64,3 @@ jobs:
         with:
           name: pos-saas-exe
           path: frontend/src-tauri/target/release/bundle/nsis/*.exe
-
