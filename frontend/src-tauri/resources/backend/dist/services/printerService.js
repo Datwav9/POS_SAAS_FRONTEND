@@ -79,7 +79,7 @@ class PrinterService {
      */
     static async detectSystemPrinters() {
         try {
-            const printer = require("printer");
+            const printer = require("node-printer");
             const printers = printer.getPrinters();
             return printers.map((p) => ({
                 name: p.name,
@@ -97,7 +97,7 @@ class PrinterService {
      */
     static async getPrinterInfo(printerName) {
         try {
-            const printer = require("printer");
+            const printer = require("node-printer");
             return printer.getPrinter(printerName);
         }
         catch (error) {
