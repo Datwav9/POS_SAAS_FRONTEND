@@ -167,6 +167,8 @@ const createSale = async (req, res) => {
             if (!product) {
                 return res.status(404).json({ message: `Producto ${item.productId} no encontrado` });
             }
+            // DEBUG: Log de item recibido
+            console.log(`🔍 DEBUG ITEM: productId=${item.productId}, unitPrice=${item.unitPrice}, quantity=${item.quantity}, taxRate=${product.taxRate}`);
             // Desglosar el precio unitario (que incluye IVA)
             const priceBreakdown = (0, priceCalculator_1.breakdownPrice)(item.unitPrice, product.taxRate);
             // Calcular subtotal y tax para este item
