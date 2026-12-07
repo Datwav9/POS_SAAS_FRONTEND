@@ -36,6 +36,7 @@
   "homepage": "https://github.com/Datwav9/POS-SAAS-BACKEND#readme",
   "dependencies": {
     "@google-cloud/local-auth": "^3.0.1",
+    "@types/multer": "^2.3.0",
     "archiver": "^8.0.0",
     "axios": "^1.15.0",
     "bcryptjs": "^3.0.3",
@@ -46,6 +47,7 @@
     "extract-zip": "^2.0.1",
     "googleapis": "^190.0.0",
     "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0",
     "node-cron": "^4.6.0",
     "node-printer": "^1.0.4",
     "pdfkit": "^0.18.0",
@@ -54,7 +56,8 @@
     "socket.io": "^4.8.3",
     "sqlite3": "^5.1.7",
     "thermal-printer": "^1.0.5",
-    "typeorm": "^0.3.28"
+    "typeorm": "^0.3.28",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@types/archiver": "^8.0.0",
