@@ -63,14 +63,9 @@ jobs:
           $nmPath = "$backendPath/node_modules"
           $zipPath = "$backendPath/node_modules.zip"
           
-          # Comprimir con 7-Zip si está disponible, sino usar PowerShell
-          if (Get-Command 7z -ErrorAction SilentlyContinue) {
-            7z a -tzip -mx=5 "$zipPath" "$nmPath" -x "!*.node" -x "!build/*" | Out-Null
-            Write-Host "✅ Comprimido con 7-Zip"
-          } else {
-            Compress-Archive -Path "$nmPath" -DestinationPath "$zipPath" -Force
-            Write-Host "✅ Comprimido con PowerShell"
-          }
+          # Usar PowerShell Compress-Archive (más confiable)
+          Compress-Archive -Path "$nmPath" -DestinationPath "$zipPath" -Force
+          Write-Host "✅ Comprimido con PowerShell"
           
           $zipSize = (Get-Item $zipPath).Length / 1MB
           Write-Host "✅ node_modules.zip: $([Math]::Round($zipSize, 2)) MB"
