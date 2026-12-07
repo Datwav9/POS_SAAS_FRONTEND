@@ -75,17 +75,35 @@ class PrinterService {
     }
     /**
      * Detectar impresoras del sistema (Windows)
-     * Nota: node-printer requiere configuración adicional en Windows
+     * Usa PowerShell directamente para evitar problemas con node-printer
      */
     static async detectSystemPrinters() {
         try {
-            const printer = require("node-printer");
-            const printers = printer.getPrinters();
-            return printers.map((p) => ({
-                name: p.name,
-                deviceName: p.name,
-                description: p.description || "Impresora detectada del sistema"
-            }));
+            // Usar PowerShell para listar impresoras de Windows
+            const { exec } = require("child_process");
+            const util = require("util");
+            const execPromise = util.promisify(exec);
+            // Comando PowerShell para obtener impresoras
+            const { stdout } = await execPromise('powershell -NoProfile -Command "Get-Printer | Select-Object Name, Description | ConvertTo-Json"', { encoding: "utf-8" });
+            if (!stdout || stdout.trim() === "") {
+                console.log("No se encontraron impresoras del sistema");
+                return [];
+            }
+            try {
+                const printersData = JSON.parse(stdout);
+                const printersList = Array.isArray(printersData)
+                    ? printersData
+                    : [printersData];
+                return printersList.map((p) => ({
+                    name: p.Name,
+                    deviceName: p.Name,
+                    description: p.Description || "Impresora detectada del sistema"
+                }));
+            }
+            catch (parseError) {
+                console.error("Error parseando respuesta de PowerShell:", parseError);
+                return [];
+            }
         }
         catch (error) {
             console.error("Error detectando impresoras:", error.message);
@@ -97,8 +115,14 @@ class PrinterService {
      */
     static async getPrinterInfo(printerName) {
         try {
-            const printer = require("node-printer");
-            return printer.getPrinter(printerName);
+            const { exec } = require("child_process");
+            const util = require("util");
+            const execPromise = util.promisify(exec);
+            const { stdout } = await execPromise(`powershell -NoProfile -Command "Get-Printer -Name '${printerName}' | ConvertTo-Json"`, { encoding: "utf-8" });
+            if (!stdout || stdout.trim() === "") {
+                return null;
+            }
+            return JSON.parse(stdout);
         }
         catch (error) {
             console.error("Error obteniendo info de impresora:", error.message);
