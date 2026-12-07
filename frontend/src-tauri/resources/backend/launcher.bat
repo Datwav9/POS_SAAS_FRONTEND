@@ -1,5 +1,5 @@
 @echo off
-REM launcher.bat - Inicia el backend de POS-SAAS
+REM launcher.bat - Inicia el backend de POS-SAAS con reparación automática de dependencias
 REM Se ejecuta desde la carpeta raíz del backend
 
 setlocal enabledelayedexpansion
@@ -17,7 +17,7 @@ echo Directorio: %BACKEND_DIR%
 REM Verificar si node_modules existe
 if exist "%BACKEND_DIR%node_modules" (
     echo ✅ node_modules encontrado
-    goto :start_backend
+    goto :check_dependencies
 )
 
 REM Si no existe node_modules pero existe node_modules.zip
@@ -39,7 +39,7 @@ if exist "%BACKEND_DIR%node_modules.zip" (
     )
     
     echo ✅ node_modules extraído correctamente
-    goto :start_backend
+    goto :check_dependencies
 )
 
 REM Si no existe ni node_modules ni node_modules.zip
@@ -52,6 +52,54 @@ echo.
 echo Por favor verifica que el .exe se instaló correctamente.
 pause
 exit /b 1
+
+:check_dependencies
+echo.
+echo 🔍 Verificando integridad de dependencias...
+cd /d "%BACKEND_DIR%"
+
+REM Verificar archivos críticos
+if not exist "%BACKEND_DIR%node_modules\googleapis\build\src\index.js" (
+    echo ⚠️  Dependencia corrompida detectada (googleapis)
+    goto :repair_dependencies
+)
+
+if not exist "%BACKEND_DIR%node_modules\typeorm\index.js" (
+    echo ⚠️  Dependencia corrompida detectada (typeorm)
+    goto :repair_dependencies
+)
+
+if not exist "%BACKEND_DIR%node_modules\express\index.js" (
+    echo ⚠️  Dependencia corrompida detectada (express)
+    goto :repair_dependencies
+)
+
+echo ✅ Todas las dependencias están intactas
+goto :start_backend
+
+:repair_dependencies
+echo.
+echo 🧹 Reparando dependencias corrompidas...
+echo Esta operación puede tardar 2-5 minutos la primera vez...
+echo.
+
+REM Instalar/reparar dependencias con npm ci (preferible a install)
+call npm ci --prefer-offline --no-audit
+
+if errorlevel 1 (
+    echo ⚠️  npm ci falló, intentando con npm install...
+    call npm install
+    
+    if errorlevel 1 (
+        echo ❌ Error instalando dependencias
+        echo Por favor verifica tu conexión a internet
+        pause
+        exit /b 1
+    )
+)
+
+echo ✅ Dependencias reparadas correctamente
+echo.
 
 :start_backend
 echo.
