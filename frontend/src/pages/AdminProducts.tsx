@@ -72,7 +72,11 @@ const AdminProducts = () => {
   const [showBarcodeModal, setShowBarcodeModal] = useState(false);
   const [generatedBarcode, setGeneratedBarcode] = useState<string>('');
   const [isGeneratingBarcode, setIsGeneratingBarcode] = useState(false);
+  const [showBulkUploadModal, setShowBulkUploadModal] = useState(false);
+  const [bulkFile, setBulkFile] = useState<File | null>(null);
+  const [isBulkUploading, setIsBulkUploading] = useState(false);
   const barcodeSvgRef = useRef<SVGSVGElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [scannerDetected, setScannerDetected] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
@@ -374,6 +378,53 @@ const AdminProducts = () => {
     return categories.find(c => c.id === categoryId);
   };
 
+  const handleBulkUpload = async () => {
+    if (!bulkFile) {
+      toast.error('Por favor selecciona un archivo');
+      return;
+    }
+
+    const validTypes = ['text/csv', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-excel'];
+    if (!validTypes.includes(bulkFile.type) && !bulkFile.name.endsWith('.csv') && !bulkFile.name.endsWith('.xlsx')) {
+      toast.error('Por favor selecciona un archivo CSV o XLSX');
+      return;
+    }
+
+    setIsBulkUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', bulkFile);
+
+      const response = await api.post('/products/bulk/upload', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+
+      toast.success(`${response.data.created} productos importados correctamente`);
+      
+      if (response.data.errors && response.data.errors.length > 0) {
+        toast.error(`⚠️ ${response.data.errors.length} errores durante la importación`);
+        response.data.errors.forEach((error: string) => {
+          console.warn('Error:', error);
+        });
+      }
+
+      setBulkFile(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+      setShowBulkUploadModal(false);
+      loadProducts();
+    } catch (error: any) {
+      const errorMsg = error.response?.data?.message || error.message || 'Error al importar productos';
+      toast.error(errorMsg);
+      console.error('Error en importación:', error);
+    } finally {
+      setIsBulkUploading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
       {/* Header */}
@@ -438,6 +489,13 @@ const AdminProducts = () => {
             >
               <Plus className="w-5 h-5" />
               <span>Nuevo Producto</span>
+            </button>
+            <button
+              onClick={() => setShowBulkUploadModal(true)}
+              className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 hover:scale-105"
+            >
+              <Download className="w-5 h-5" />
+              <span>Importar CSV/XLSX</span>
             </button>
           </div>
         </div>
@@ -887,6 +945,93 @@ const AdminProducts = () => {
                 >
                   Cerrar
                 </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de importación masiva */}
+      {showBulkUploadModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full animate-in fade-in zoom-in duration-300">
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-lg font-bold text-slate-800">Importar Productos</h2>
+                <button
+                  onClick={() => setShowBulkUploadModal(false)}
+                  className="p-2 rounded-lg hover:bg-slate-100 transition-all duration-200"
+                >
+                  <X className="w-5 h-5 text-slate-500" />
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">
+                    Selecciona un archivo CSV o XLSX
+                  </label>
+                  <div
+                    className="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center cursor-pointer hover:border-blue-500 hover:bg-blue-50 transition-all duration-200"
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      e.currentTarget.classList.add('border-blue-500', 'bg-blue-50');
+                    }}
+                    onDragLeave={(e) => {
+                      e.currentTarget.classList.remove('border-blue-500', 'bg-blue-50');
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      e.currentTarget.classList.remove('border-blue-500', 'bg-blue-50');
+                      const file = e.dataTransfer.files[0];
+                      if (file && (file.name.endsWith('.csv') || file.name.endsWith('.xlsx'))) {
+                        setBulkFile(file);
+                      } else {
+                        toast.error('Por favor arrastra un archivo CSV o XLSX');
+                      }
+                    }}
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".csv,.xlsx"
+                      onChange={(e) => {
+                        if (e.target.files?.[0]) {
+                          setBulkFile(e.target.files[0]);
+                        }
+                      }}
+                      className="hidden"
+                    />
+                    <Download className="w-8 h-8 mx-auto mb-2 text-slate-400" />
+                    <p className="text-sm font-medium text-slate-700">
+                      {bulkFile ? bulkFile.name : 'Haz clic o arrastra un archivo'}
+                    </p>
+                    <p className="text-xs text-slate-500 mt-1">CSV o XLSX</p>
+                  </div>
+                </div>
+
+                <div className="bg-slate-50 p-3 rounded-lg">
+                  <p className="text-xs text-slate-600">
+                    <strong>Formato esperado:</strong> name, barcode, price, cost, stock, categoryName, etc.
+                  </p>
+                </div>
+
+                <div className="flex gap-3 justify-end">
+                  <button
+                    onClick={() => setShowBulkUploadModal(false)}
+                    className="px-4 py-2 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition-all duration-200"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    onClick={handleBulkUpload}
+                    disabled={!bulkFile || isBulkUploading}
+                    className="px-4 py-2 bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 disabled:opacity-50 flex items-center gap-2"
+                  >
+                    {isBulkUploading ? 'Importando...' : 'Importar'}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
