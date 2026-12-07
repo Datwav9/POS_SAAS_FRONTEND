@@ -1,0 +1,74 @@
+@echo off
+REM launcher.bat - Inicia el backend de POS-SAAS
+REM Se ejecuta desde la carpeta raíz del backend
+
+setlocal enabledelayedexpansion
+
+echo.
+echo ========================================
+echo POS-SAAS Backend Launcher
+echo ========================================
+echo.
+
+REM Obtener ruta actual
+set "BACKEND_DIR=%~dp0"
+echo Directorio: %BACKEND_DIR%
+
+REM Verificar si node_modules existe
+if exist "%BACKEND_DIR%node_modules" (
+    echo ✅ node_modules encontrado
+    goto :start_backend
+)
+
+REM Si no existe node_modules pero existe node_modules.zip
+if exist "%BACKEND_DIR%node_modules.zip" (
+    echo ⚠️  node_modules no encontrado, pero node_modules.zip existe
+    echo 📦 Extrayendo node_modules.zip...
+    
+    REM Crear carpeta node_modules
+    if not exist "%BACKEND_DIR%node_modules" mkdir "%BACKEND_DIR%node_modules"
+    
+    REM Usar PowerShell para extraer
+    powershell -NoProfile -Command "Expand-Archive -Path '%BACKEND_DIR%node_modules.zip' -DestinationPath '%BACKEND_DIR%node_modules' -Force" >nul 2>&1
+    
+    if errorlevel 1 (
+        echo ❌ Error extrayendo node_modules.zip
+        echo Intenta extraer manualmente el archivo en %BACKEND_DIR%
+        pause
+        exit /b 1
+    )
+    
+    echo ✅ node_modules extraído correctamente
+    goto :start_backend
+)
+
+REM Si no existe ni node_modules ni node_modules.zip
+echo ❌ CRÍTICO: node_modules y node_modules.zip NO encontrados
+echo Ubicación esperada: %BACKEND_DIR%
+echo.
+echo Contenido de la carpeta:
+dir "%BACKEND_DIR%"
+echo.
+echo Por favor verifica que el .exe se instaló correctamente.
+pause
+exit /b 1
+
+:start_backend
+echo.
+echo 🚀 Iniciando backend...
+echo.
+
+REM Cambiar a la carpeta backend si no estamos ya ahí
+cd /d "%BACKEND_DIR%"
+
+REM Iniciar node
+node dist/index.js
+
+REM Si node.exe no se encuentra, mostrar error
+if errorlevel 1 (
+    echo.
+    echo ❌ Error iniciando backend
+    echo Verifica que Node.js esté instalado en tu sistema
+    pause
+    exit /b 1
+)
