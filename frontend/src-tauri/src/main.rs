@@ -6,9 +6,8 @@ use std::process::{Command, Child};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use std::thread;
-use std::env;
-use std::fs;
 use std::path::Path;
+use std::fs;
 
 static BACKEND_PROCESS: std::sync::OnceLock<Arc<Mutex<Option<Child>>>> = std::sync::OnceLock::new();
 
@@ -37,7 +36,10 @@ fn extract_node_modules(backend_root: &Path) -> bool {
     eprintln!("   Contenido de {:?}:", backend_root);
     if let Ok(entries) = fs::read_dir(&backend_root) {
       for entry in entries.flatten() {
-        eprintln!("     - {:?}", entry.file_name());
+        if let Ok(metadata) = entry.metadata() {
+          let size = metadata.len();
+          eprintln!("     - {:?} ({} bytes)", entry.file_name(), size);
+        }
       }
     }
     return false;
@@ -49,6 +51,13 @@ fn extract_node_modules(backend_root: &Path) -> bool {
     .unwrap_or(0);
   
   println!("📦 Encontrado node_modules.zip ({} MB)", zip_size);
+  
+  // Intentar crear carpeta destino
+  if let Err(e) = fs::create_dir_all(&node_modules_path) {
+    eprintln!("❌ No se pudo crear carpeta node_modules: {}", e);
+    return false;
+  }
+  
   println!("🔄 Extrayendo...");
   
   #[cfg(target_os = "windows")]
@@ -59,48 +68,95 @@ fn extract_node_modules(backend_root: &Path) -> bool {
       node_modules_path.display()
     );
     
-    match Command::new("powershell")
-      .args(&["-NoProfile", "-Command", &extract_cmd])
-      .output()
-    {
-      Ok(output) => {
-        if output.status.success() {
-          println!("✅ node_modules extraído correctamente");
-          return true;
-        } else {
-          let stderr = String::from_utf8_lossy(&output.stderr);
-          eprintln!("❌ Error en PowerShell: {}", stderr);
-          return false;
+    for attempt in 1..=3 {
+      println!("   Intento {} de 3...", attempt);
+      
+      match Command::new("powershell")
+        .args(&["-NoProfile", "-Command", &extract_cmd])
+        .output()
+      {
+        Ok(output) => {
+          if output.status.success() {
+            // Verificar que se extrajo correctamente
+            if fs::read_dir(&node_modules_path).is_ok() {
+              println!("✅ node_modules extraído correctamente en intento {}", attempt);
+              return true;
+            } else {
+              eprintln!("⚠️ Extracción pareció exitosa pero carpeta está vacía");
+              continue;
+            }
+          } else {
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            eprintln!("❌ Error en PowerShell (intento {}): {}", attempt, stderr);
+            
+            if attempt < 3 {
+              thread::sleep(Duration::from_secs(2));
+            }
+            continue;
+          }
+        }
+        Err(e) => {
+          eprintln!("❌ No se pudo ejecutar PowerShell (intento {}): {}", attempt, e);
+          if attempt < 3 {
+            thread::sleep(Duration::from_secs(2));
+          }
+          continue;
         }
       }
-      Err(e) => {
-        eprintln!("❌ No se pudo ejecutar PowerShell: {}", e);
-        return false;
-      }
     }
+    
+    eprintln!("❌ Falló extracción después de 3 intentos");
+    return false;
   }
 
   #[cfg(not(target_os = "windows"))]
   {
-    match Command::new("unzip")
-      .args(&["-q", "-o", zip_path.to_str().unwrap_or(""), "-d", node_modules_path.to_str().unwrap_or("")])
-      .output()
-    {
-      Ok(output) => {
-        if output.status.success() {
-          println!("✅ node_modules extraído correctamente");
-          return true;
-        } else {
-          let stderr = String::from_utf8_lossy(&output.stderr);
-          eprintln!("❌ Error en unzip: {}", stderr);
-          return false;
+    let extract_cmd = vec![
+      "unzip",
+      "-q",
+      "-o",
+      zip_path.to_str().unwrap_or(""),
+      "-d",
+      node_modules_path.to_str().unwrap_or("")
+    ];
+    
+    for attempt in 1..=3 {
+      println!("   Intento {} de 3...", attempt);
+      
+      match Command::new("unzip")
+        .args(&extract_cmd[1..])
+        .output()
+      {
+        Ok(output) => {
+          if output.status.success() {
+            if fs::read_dir(&node_modules_path).is_ok() {
+              println!("✅ node_modules extraído correctamente en intento {}", attempt);
+              return true;
+            } else {
+              eprintln!("⚠️ Extracción pareció exitosa pero carpeta está vacía");
+              continue;
+            }
+          } else {
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            eprintln!("❌ Error en unzip (intento {}): {}", attempt, stderr);
+            if attempt < 3 {
+              thread::sleep(Duration::from_secs(2));
+            }
+            continue;
+          }
+        }
+        Err(e) => {
+          eprintln!("❌ No se pudo ejecutar unzip (intento {}): {}", attempt, e);
+          if attempt < 3 {
+            thread::sleep(Duration::from_secs(2));
+          }
+          continue;
         }
       }
-      Err(e) => {
-        eprintln!("❌ No se pudo ejecutar unzip: {}", e);
-        return false;
-      }
     }
+    
+    eprintln!("❌ Falló extracción después de 3 intentos");
+    return false;
   }
 }
 
