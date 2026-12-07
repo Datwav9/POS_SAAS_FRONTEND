@@ -42,6 +42,9 @@
       "certificateThumbprint": null,
       "digestAlgorithm": "sha256",
       "timestampUrl": ""
+    },
+    "macOS": {
+      "hardenedRuntime": true
     }
   },
   "plugins": {

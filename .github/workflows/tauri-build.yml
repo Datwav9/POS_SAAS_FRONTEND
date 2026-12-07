@@ -33,10 +33,11 @@ jobs:
           $backendPath = "frontend/src-tauri/resources/backend"
           $distFiles = (Get-ChildItem "$backendPath/dist" -Recurse -File 2>$null).Count
           $nmModules = (Get-ChildItem "$backendPath/node_modules" -Directory 2>$null).Count
+          $nmSize = (Get-ChildItem "$backendPath/node_modules" -Recurse | Measure-Object -Sum Length).Sum / 1MB
           
           Write-Host "📊 Backend compilado:"
           Write-Host "   - dist: $distFiles archivos"
-          Write-Host "   - node_modules: $nmModules paquetes"
+          Write-Host "   - node_modules: $nmModules paquetes ($([Math]::Round($nmSize, 2)) MB)"
           
           if ($distFiles -eq 0) {
             Write-Error "❌ dist está vacío - compilación falló"
@@ -79,8 +80,12 @@ jobs:
             $size = [Math]::Round($exe.Length / 1MB, 2)
             Write-Host "✅ Ejecutable generado: $($exe.Name) ($size MB)"
             
-            if ($size -lt 50) {
-              Write-Warning "⚠️ El .exe es pequeño ($size MB) - revisar si recursos se incluyeron"
+            if ($size -lt 400) {
+              Write-Warning "⚠️ El .exe es pequeño ($size MB)"
+              Write-Warning "   Esperado: ~500+ MB con node_modules incluido"
+              Write-Warning "   Verifica que resources/backend se empaquetó correctamente"
+            } else {
+              Write-Host "✅ Tamaño correcto - recursos incluidos"
             }
           }
       
