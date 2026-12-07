@@ -68,6 +68,11 @@ const getActiveDrawer = async (req, res) => {
             .andWhere("sale.createdAt >= :openedAt", { openedAt: activeDrawer.openedAt })
             .andWhere("sale.status = :status", { status: "completed" })
             .getMany();
+        // DEBUG: Log de ventas encontradas
+        console.log(`🔍 DEBUG - Ventas encontradas para usuario ${userId} desde ${activeDrawer.openedAt}:`, sales.length);
+        sales.forEach((s, i) => {
+            console.log(`  [${i}] ID: ${s.id}, Total: ${s.total}, Método: ${s.paymentMethod}, Fecha: ${s.createdAt}`);
+        });
         // Calcular pagos de crédito del turno actual
         const payments = await paymentRepo
             .createQueryBuilder("payment")
@@ -178,6 +183,12 @@ const closeDrawer = async (req, res) => {
             .andWhere("sale.createdAt >= :openedAt", { openedAt: activeDrawer.openedAt })
             .andWhere("sale.status = :status", { status: "completed" })
             .getMany();
+        // DEBUG: Log de ventas encontradas
+        console.log(`🔍 DEBUG CLOSE - Ventas encontradas para usuario ${userId} desde ${activeDrawer.openedAt}:`, sales.length);
+        console.log(`   Initial Amount: ${activeDrawer.initialAmount}`);
+        sales.forEach((s, i) => {
+            console.log(`  [${i}] ID: ${s.id}, Total: ${s.total}, Método: ${s.paymentMethod}, Fecha: ${s.createdAt}`);
+        });
         // Calcular pagos de crédito del turno
         const payments = await paymentRepo
             .createQueryBuilder("payment")
