@@ -3,8 +3,8 @@ import { X } from "lucide-react";
 import { useSelectedPrinter } from "../hooks/useSelectedPrinter";
 
 interface PrinterSettingsProps {
-  isOpen: boolean;
-  onClose: () => void;
+  isOpen?: boolean;
+  onClose?: () => void;
 }
 
 interface DetectedPrinter {
@@ -24,7 +24,7 @@ interface Printer {
   updatedAt: string;
 }
 
-export const PrinterSettings: React.FC<PrinterSettingsProps> = ({ isOpen, onClose }) => {
+export const PrinterSettings: React.FC<PrinterSettingsProps> = ({ isOpen = true, onClose }) => {
   const {
     printers,
     loading,
@@ -47,6 +47,12 @@ export const PrinterSettings: React.FC<PrinterSettingsProps> = ({ isOpen, onClos
   });
   const [showAddForm, setShowAddForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  if (!isOpen) return null;
+
+  const closeModal = () => {
+    if (onClose) onClose();
+  };
 
   if (!isOpen) return null;
 
@@ -139,7 +145,7 @@ export const PrinterSettings: React.FC<PrinterSettingsProps> = ({ isOpen, onClos
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-2xl font-bold">Configuración de Impresoras</h1>
           <button
-            onClick={onClose}
+            onClick={closeModal}
             className="text-gray-500 hover:text-gray-700"
           >
             <X className="w-6 h-6" />

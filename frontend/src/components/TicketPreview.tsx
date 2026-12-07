@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Download, Printer } from 'lucide-react';
+import { Download, Printer, AlertCircle } from 'lucide-react';
 import api from '../services/api';
 import ticketDownloadService from '../services/ticketDownloadService';
 import toast from 'react-hot-toast';
-import PrintService from '../services/printService';
+import PrintService, { printToPrinterAPI } from '../services/printService';
 
 interface TicketConfig {
   logo: string;
@@ -31,6 +31,14 @@ interface TicketConfig {
   taxRate?: number | string;
 }
 
+interface PrinterDevice {
+  id: string;
+  name: string;
+  deviceName: string;
+  isDefault: boolean;
+  paperSize: string;
+}
+
 interface TicketPreviewProps {
   ticketData: any;
   onPrint: () => void;
@@ -42,15 +50,30 @@ const DEFAULT_TAX_RATE = 0.16;
 const TicketPreview: React.FC<TicketPreviewProps> = ({ ticketData, onPrint, onClose }) => {
   const [config, setConfig] = useState<TicketConfig | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [printers, setPrinters] = useState<PrinterDevice[]>([]);
+  const [selectedPrinter, setSelectedPrinter] = useState<PrinterDevice | null>(null);
+  const [isPrinting, setIsPrinting] = useState(false);
 
-  // Cargar configuración del ticket
+  // Cargar configuración del ticket y impresoras
   useEffect(() => {
     const loadConfig = async () => {
       try {
-        const response = await api.get('/ticket-config');
-        setConfig(response.data);
+        const [ticketResponse, printersResponse] = await Promise.all([
+          api.get('/ticket-config'),
+          api.get('/printers')
+        ]);
+        setConfig(ticketResponse.data);
+        setPrinters(printersResponse.data || []);
+        
+        // Seleccionar impresora por defecto
+        const defaultPrinter = printersResponse.data?.find((p: PrinterDevice) => p.isDefault);
+        if (defaultPrinter) {
+          setSelectedPrinter(defaultPrinter);
+        } else if (printersResponse.data?.length > 0) {
+          setSelectedPrinter(printersResponse.data[0]);
+        }
       } catch (error) {
-        console.error('Error loading ticket config:', error);
+        console.error('Error loading configuration:', error);
       } finally {
         setIsLoading(false);
       }
@@ -167,28 +190,47 @@ const TicketPreview: React.FC<TicketPreviewProps> = ({ ticketData, onPrint, onCl
 </html>`;
   };
 
-  // Impresión con WebUSB, con fallback al navegador
+  // Nueva función de impresión mejorada
   const handlePrint = async () => {
-    if (PrintService.isWebUSBSupported()) {
-      try {
-        toast.loading('Enviando a impresora térmica...', { id: 'print' });
-        await PrintService.printTicket(ticketData);
-        toast.success('Ticket impreso correctamente', { id: 'print' });
-        onClose();
-        return;
-      } catch {
-        toast.dismiss('print');
+    setIsPrinting(true);
+    try {
+      const html = buildTicketHtml();
+      
+      // Si hay impresora seleccionada, usar API del backend
+      if (selectedPrinter && selectedPrinter.deviceName) {
+        toast.loading('Enviando a impresora...', { id: 'print' });
+        const result = await printToPrinterAPI(
+          selectedPrinter.deviceName,
+          html,
+          ticketData.ticketNumber || 'venta'
+        );
+        
+        if (result.success) {
+          toast.success('Ticket impreso correctamente', { id: 'print' });
+          onClose();
+        } else {
+          toast.error(`Error al imprimir: ${result.message}`, { id: 'print' });
+        }
+      } else {
+        // Fallback: usar navegador si no hay impresora seleccionada
+        toast.loading('Abriendo diálogo de impresión...', { id: 'print' });
+        const printHtml = html.replace('</body>', `<script>window.onload=function(){window.print();setTimeout(function(){window.close();},500);};<\/script></body>`);
+        const win = window.open('', '_blank', 'width=300,height=600');
+        if (!win) {
+          toast.error('El navegador bloqueó la ventana emergente. Permite popups para este sitio.', { id: 'print' });
+          return;
+        }
+        win.document.write(printHtml);
+        win.document.close();
+        toast.success('Ventana de impresión abierta', { id: 'print' });
+        setTimeout(() => onClose(), 1000);
       }
+    } catch (error: any) {
+      console.error('Error al imprimir:', error);
+      toast.error(`Error: ${error.message}`, { id: 'print' });
+    } finally {
+      setIsPrinting(false);
     }
-    const html = buildTicketHtml();
-    const printHtml = html.replace('</body>', `<script>window.onload=function(){window.print();setTimeout(function(){window.close();},500);};<\/script></body>`);
-    const win = window.open('', '_blank', 'width=300,height=600');
-    if (!win) {
-      toast.error('El navegador bloqueó la ventana emergente. Permite popups para este sitio.');
-      return;
-    }
-    win.document.write(printHtml);
-    win.document.close();
   };
 
   // Descarga PDF capturando el div de vista previa
@@ -392,14 +434,48 @@ const TicketPreview: React.FC<TicketPreviewProps> = ({ ticketData, onPrint, onCl
               <Download className="w-4 h-4" />
               Descargar PDF
             </button>
+            
+            {/* Selector de impresora */}
+            {printers.length > 0 && (
+              <div className="flex-1">
+                <select
+                  value={selectedPrinter?.id || ''}
+                  onChange={(e) => {
+                    const printer = printers.find(p => p.id === e.target.value);
+                    if (printer) setSelectedPrinter(printer);
+                  }}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                  title="Selecciona una impresora"
+                >
+                  {printers.map((printer) => (
+                    <option key={printer.id} value={printer.id}>
+                      {printer.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            
             <button
               onClick={handlePrint}
-              className="flex-1 py-2 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-xl font-medium hover:shadow-lg transition flex items-center justify-center gap-2"
+              disabled={isPrinting}
+              className="flex-1 py-2 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-xl font-medium hover:shadow-lg transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Printer className="w-4 h-4" />
-              Imprimir
+              {isPrinting ? 'Imprimiendo...' : 'Imprimir'}
             </button>
           </div>
+          
+          {/* Aviso si no hay impresoras */}
+          {printers.length === 0 && (
+            <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg flex gap-2">
+              <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+              <div className="text-sm text-amber-800">
+                <p className="font-medium">No hay impresoras configuradas</p>
+                <p className="text-xs mt-1">Ve a la configuración para agregar impresoras</p>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
