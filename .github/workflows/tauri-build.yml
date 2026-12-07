@@ -28,26 +28,32 @@ jobs:
           npm install
           npm run build
       
-      - name: Prepare Backend Resources
+      - name: Verify Backend Compilation
         run: |
-          # Asegurar que node_modules existe en los recursos
-          $backendResources = "frontend/src-tauri/resources/backend"
-          $distPath = "$backendResources/dist"
-          $nodeModulesPath = "$backendResources/node_modules"
+          $backendPath = "frontend/src-tauri/resources/backend"
+          $distFiles = (Get-ChildItem "$backendPath/dist" -Recurse -File 2>$null).Count
+          $nmModules = (Get-ChildItem "$backendPath/node_modules" -Directory 2>$null).Count
           
-          if (-Not (Test-Path $distPath)) {
-            Write-Error "❌ Carpeta dist no encontrada"
+          Write-Host "📊 Backend compilado:"
+          Write-Host "   - dist: $distFiles archivos"
+          Write-Host "   - node_modules: $nmModules paquetes"
+          
+          if ($distFiles -eq 0) {
+            Write-Error "❌ dist está vacío - compilación falló"
             exit 1
           }
           
-          if (-Not (Test-Path $nodeModulesPath)) {
-            Write-Error "❌ Carpeta node_modules no encontrada"
+          if (-Not (Test-Path "$backendPath/dist/index.js")) {
+            Write-Error "❌ dist/index.js no encontrado"
             exit 1
           }
           
-          Write-Host "✅ Backend resources validados:"
-          Write-Host "   - dist: OK"
-          Write-Host "   - node_modules: OK"
+          if (-Not (Test-Path "$backendPath/node_modules/node-printer")) {
+            Write-Error "❌ node-printer no instalado"
+            exit 1
+          }
+          
+          Write-Host "✅ Backend validado correctamente"
       
       - name: Install frontend dependencies
         run: |
@@ -58,6 +64,25 @@ jobs:
         run: |
           cd frontend
           npm run tauri build
+      
+      - name: Verify Tauri Build Output
+        run: |
+          $nsisPath = "frontend/src-tauri/target/release/bundle/nsis"
+          $exeFiles = Get-ChildItem "$nsisPath/*.exe" -ErrorAction SilentlyContinue
+          
+          if ($exeFiles.Count -eq 0) {
+            Write-Error "❌ No .exe generado"
+            exit 1
+          }
+          
+          foreach ($exe in $exeFiles) {
+            $size = [Math]::Round($exe.Length / 1MB, 2)
+            Write-Host "✅ Ejecutable generado: $($exe.Name) ($size MB)"
+            
+            if ($size -lt 50) {
+              Write-Warning "⚠️ El .exe es pequeño ($size MB) - revisar si recursos se incluyeron"
+            }
+          }
       
       - name: Upload artifact
         uses: actions/upload-artifact@v4
