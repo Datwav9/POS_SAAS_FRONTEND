@@ -7,6 +7,8 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use std::thread;
 use std::env;
+use std::fs;
+use std::path::Path;
 
 static BACKEND_PROCESS: std::sync::OnceLock<Arc<Mutex<Option<Child>>>> = std::sync::OnceLock::new();
 
@@ -14,6 +16,73 @@ fn get_backend_process() -> Arc<Mutex<Option<Child>>> {
   BACKEND_PROCESS
     .get_or_init(|| Arc::new(Mutex::new(None)))
     .clone()
+}
+
+fn extract_node_modules(backend_root: &Path) -> bool {
+  let zip_path = backend_root.join("node_modules.zip");
+  let node_modules_path = backend_root.join("node_modules");
+  
+  if node_modules_path.exists() {
+    println!("✅ node_modules ya existe");
+    return true;
+  }
+  
+  if !zip_path.exists() {
+    eprintln!("⚠️ node_modules.zip no encontrado en: {:?}", zip_path);
+    return false;
+  }
+  
+  println!("📦 Extrayendo node_modules.zip...");
+  
+  #[cfg(target_os = "windows")]
+  {
+    let extract_cmd = format!(
+      "Expand-Archive -Path '{}' -DestinationPath '{}' -Force",
+      zip_path.display(),
+      node_modules_path.display()
+    );
+    
+    match Command::new("powershell")
+      .args(&["-NoProfile", "-Command", &extract_cmd])
+      .output()
+    {
+      Ok(output) => {
+        if output.status.success() {
+          println!("✅ node_modules extraído correctamente");
+          return true;
+        } else {
+          eprintln!("❌ Error extrayendo: {}", String::from_utf8_lossy(&output.stderr));
+          return false;
+        }
+      }
+      Err(e) => {
+        eprintln!("❌ Error ejecutando PowerShell: {}", e);
+        return false;
+      }
+    }
+  }
+
+  #[cfg(not(target_os = "windows"))]
+  {
+    match Command::new("unzip")
+      .args(&["-q", "-o", zip_path.to_str().unwrap_or(""), "-d", node_modules_path.to_str().unwrap_or("")])
+      .output()
+    {
+      Ok(output) => {
+        if output.status.success() {
+          println!("✅ node_modules extraído correctamente");
+          return true;
+        } else {
+          eprintln!("❌ Error extrayendo: {}", String::from_utf8_lossy(&output.stderr));
+          return false;
+        }
+      }
+      Err(e) => {
+        eprintln!("❌ Error ejecutando unzip: {}", e);
+        return false;
+      }
+    }
+  }
 }
 
 fn find_and_start_backend(backend_dir: &std::path::Path) -> bool {
@@ -89,11 +158,16 @@ pub fn run() {
             let data_dir = backend_root.join("data");
             let _ = std::fs::create_dir_all(&data_dir);
             
-            // Intentar lanzar el backend desde la raíz del backend
-            if !find_and_start_backend(&backend_root) {
-              eprintln!("⚠️  No se pudo lanzar el backend automáticamente");
-              eprintln!("⚠️  Verifica que Node.js esté instalado y en PATH");
-            }
+              // Extraer node_modules.zip si es necesario
+              if !extract_node_modules(&backend_root) {
+                eprintln!("⚠️ No se pudo extraer node_modules");
+              }
+            
+              // Intentar lanzar el backend desde la raíz del backend
+              if !find_and_start_backend(&backend_root) {
+                eprintln!("⚠️  No se pudo lanzar el backend automáticamente");
+                eprintln!("⚠️  Verifica que Node.js esté instalado y en PATH");
+              }
           }
         } else {
           eprintln!("❌ Backend no encontrado en: {:?}", backend_js);

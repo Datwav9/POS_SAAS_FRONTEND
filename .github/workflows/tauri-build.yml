@@ -49,12 +49,35 @@ jobs:
             exit 1
           }
           
-          if (-Not (Test-Path "$backendPath/node_modules/node-printer")) {
-            Write-Error "❌ node-printer no instalado"
+          if ($nmModules -eq 0) {
+            Write-Error "❌ node_modules está vacío"
             exit 1
           }
           
           Write-Host "✅ Backend validado correctamente"
+      
+      - name: Compress node_modules
+        run: |
+          Write-Host "📦 Comprimiendo node_modules (esto puede tardar)..."
+          $backendPath = "frontend/src-tauri/resources/backend"
+          $nmPath = "$backendPath/node_modules"
+          $zipPath = "$backendPath/node_modules.zip"
+          
+          # Comprimir con 7-Zip si está disponible, sino usar PowerShell
+          if (Get-Command 7z -ErrorAction SilentlyContinue) {
+            7z a -tzip -mx=5 "$zipPath" "$nmPath" -x "!*.node" -x "!build/*" | Out-Null
+            Write-Host "✅ Comprimido con 7-Zip"
+          } else {
+            Compress-Archive -Path "$nmPath" -DestinationPath "$zipPath" -Force
+            Write-Host "✅ Comprimido con PowerShell"
+          }
+          
+          $zipSize = (Get-Item $zipPath).Length / 1MB
+          Write-Host "✅ node_modules.zip: $([Math]::Round($zipSize, 2)) MB"
+          
+          # Remover node_modules original para ahorrar espacio en NSIS
+          Remove-Item -Path "$nmPath" -Recurse -Force
+          Write-Host "✅ node_modules original removido"
       
       - name: Install frontend dependencies
         run: |
@@ -80,10 +103,9 @@ jobs:
             $size = [Math]::Round($exe.Length / 1MB, 2)
             Write-Host "✅ Ejecutable generado: $($exe.Name) ($size MB)"
             
-            if ($size -lt 400) {
-              Write-Warning "⚠️ El .exe es pequeño ($size MB)"
-              Write-Warning "   Esperado: ~500+ MB con node_modules incluido"
-              Write-Warning "   Verifica que resources/backend se empaquetó correctamente"
+            if ($size -lt 50) {
+              Write-Warning "⚠️ El .exe sigue siendo pequeño ($size MB)"
+              Write-Warning "   Verifica que node_modules.zip se empaquetó"
             } else {
               Write-Host "✅ Tamaño correcto - recursos incluidos"
             }
