@@ -41,13 +41,7 @@
     "windows": {
       "certificateThumbprint": null,
       "digestAlgorithm": "sha256",
-      "timestampUrl": "",
-      "nsis": {
-        "installerIcon": "icons/icon.ico",
-        "uninstallerIcon": "icons/icon.ico",
-        "headerIcon": "icons/icon.ico",
-        "installMode": "silent"
-      }
+      "timestampUrl": ""
     }
   },
   "plugins": {
