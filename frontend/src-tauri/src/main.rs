@@ -22,17 +22,34 @@ fn extract_node_modules(backend_root: &Path) -> bool {
   let zip_path = backend_root.join("node_modules.zip");
   let node_modules_path = backend_root.join("node_modules");
   
+  println!("🔍 Verificando node_modules en: {:?}", node_modules_path);
+  
   if node_modules_path.exists() {
-    println!("✅ node_modules ya existe");
+    println!("✅ node_modules ya existe, omitiendo extracción");
     return true;
   }
   
+  println!("🔍 Buscando node_modules.zip en: {:?}", zip_path);
+  
   if !zip_path.exists() {
-    eprintln!("⚠️ node_modules.zip no encontrado en: {:?}", zip_path);
+    eprintln!("❌ CRÍTICO: node_modules.zip NO ENCONTRADO");
+    eprintln!("   Ubicación esperada: {:?}", zip_path);
+    eprintln!("   Contenido de {:?}:", backend_root);
+    if let Ok(entries) = fs::read_dir(&backend_root) {
+      for entry in entries.flatten() {
+        eprintln!("     - {:?}", entry.file_name());
+      }
+    }
     return false;
   }
   
-  println!("📦 Extrayendo node_modules.zip...");
+  let zip_size = fs::metadata(&zip_path)
+    .ok()
+    .map(|m| m.len() / (1024 * 1024))
+    .unwrap_or(0);
+  
+  println!("📦 Encontrado node_modules.zip ({} MB)", zip_size);
+  println!("🔄 Extrayendo...");
   
   #[cfg(target_os = "windows")]
   {
@@ -51,12 +68,13 @@ fn extract_node_modules(backend_root: &Path) -> bool {
           println!("✅ node_modules extraído correctamente");
           return true;
         } else {
-          eprintln!("❌ Error extrayendo: {}", String::from_utf8_lossy(&output.stderr));
+          let stderr = String::from_utf8_lossy(&output.stderr);
+          eprintln!("❌ Error en PowerShell: {}", stderr);
           return false;
         }
       }
       Err(e) => {
-        eprintln!("❌ Error ejecutando PowerShell: {}", e);
+        eprintln!("❌ No se pudo ejecutar PowerShell: {}", e);
         return false;
       }
     }
@@ -73,12 +91,13 @@ fn extract_node_modules(backend_root: &Path) -> bool {
           println!("✅ node_modules extraído correctamente");
           return true;
         } else {
-          eprintln!("❌ Error extrayendo: {}", String::from_utf8_lossy(&output.stderr));
+          let stderr = String::from_utf8_lossy(&output.stderr);
+          eprintln!("❌ Error en unzip: {}", stderr);
           return false;
         }
       }
       Err(e) => {
-        eprintln!("❌ Error ejecutando unzip: {}", e);
+        eprintln!("❌ No se pudo ejecutar unzip: {}", e);
         return false;
       }
     }

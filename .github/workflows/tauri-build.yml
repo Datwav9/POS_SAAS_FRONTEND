@@ -63,16 +63,45 @@ jobs:
           $nmPath = "$backendPath/node_modules"
           $zipPath = "$backendPath/node_modules.zip"
           
+          if (-Not (Test-Path $nmPath)) {
+            Write-Error "❌ node_modules no existe en $nmPath"
+            exit 1
+          }
+          
           # Usar PowerShell Compress-Archive (más confiable)
           Compress-Archive -Path "$nmPath" -DestinationPath "$zipPath" -Force
           Write-Host "✅ Comprimido con PowerShell"
           
+          if (-Not (Test-Path $zipPath)) {
+            Write-Error "❌ node_modules.zip no se creó"
+            exit 1
+          }
+          
           $zipSize = (Get-Item $zipPath).Length / 1MB
-          Write-Host "✅ node_modules.zip: $([Math]::Round($zipSize, 2)) MB"
+          Write-Host "✅ node_modules.zip creado: $([Math]::Round($zipSize, 2)) MB"
           
           # Remover node_modules original para ahorrar espacio en NSIS
           Remove-Item -Path "$nmPath" -Recurse -Force
           Write-Host "✅ node_modules original removido"
+          
+          # Verificar que el .zip se creó correctamente
+          $zipFileCount = (Get-Content $zipPath | Measure-Object -Property Length).Count
+          if ($zipSize -lt 10) {
+            Write-Error "❌ node_modules.zip parece corrupto o muy pequeño"
+            exit 1
+          }
+      
+      - name: Verify node_modules.zip exists
+        run: |
+          $zipPath = "frontend/src-tauri/resources/backend/node_modules.zip"
+          if (Test-Path $zipPath) {
+            $size = (Get-Item $zipPath).Length / 1MB
+            Write-Host "✅ node_modules.zip confirmado: $([Math]::Round($size, 2)) MB"
+            Write-Host "   Este archivo será incluido en el bundle NSIS"
+          } else {
+            Write-Error "❌ CRÍTICO: node_modules.zip NO EXISTE antes de NSIS build"
+            exit 1
+          }
       
       - name: Install frontend dependencies
         run: |
