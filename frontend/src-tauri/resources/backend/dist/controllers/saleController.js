@@ -169,8 +169,10 @@ const createSale = async (req, res) => {
             }
             // DEBUG: Log de item recibido
             console.log(`🔍 DEBUG ITEM: productId=${item.productId}, unitPrice=${item.unitPrice}, quantity=${item.quantity}, taxRate=${product.taxRate}`);
+            // Convertir taxRate de porcentaje (16) a decimal (0.16)
+            const taxRateDecimal = product.taxRate / 100;
             // Desglosar el precio unitario (que incluye IVA)
-            const priceBreakdown = (0, priceCalculator_1.breakdownPrice)(item.unitPrice, product.taxRate);
+            const priceBreakdown = (0, priceCalculator_1.breakdownPrice)(item.unitPrice, taxRateDecimal);
             // Calcular subtotal y tax para este item
             const itemSubtotal = priceBreakdown.priceWithoutTax * item.quantity;
             const itemTax = priceBreakdown.taxAmount * item.quantity;
