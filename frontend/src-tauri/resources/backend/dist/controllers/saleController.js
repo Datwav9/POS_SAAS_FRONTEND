@@ -162,17 +162,14 @@ const createSale = async (req, res) => {
         let recalculatedSubtotal = 0;
         let recalculatedTax = 0;
         for (const item of items) {
-            // Obtener el producto para saber la tasa de impuesto
+            // Obtener el producto
             const product = await productRepo.findOne({ where: { id: item.productId } });
             if (!product) {
                 return res.status(404).json({ message: `Producto ${item.productId} no encontrado` });
             }
-            // DEBUG: Log de item recibido
-            console.log(`🔍 DEBUG ITEM: productId=${item.productId}, unitPrice=${item.unitPrice}, quantity=${item.quantity}, taxRate=${product.taxRate}`);
-            // Convertir taxRate de porcentaje (16) a decimal (0.16)
-            const taxRateDecimal = product.taxRate / 100;
-            // Desglosar el precio unitario (que incluye IVA)
-            const priceBreakdown = (0, priceCalculator_1.breakdownPrice)(item.unitPrice, taxRateDecimal);
+            // El unitPrice YA INCLUYE IVA (es el precio final)
+            // Solo desglosamos para contabilidad (base + IVA)
+            const priceBreakdown = (0, priceCalculator_1.calculateBaseFromTotal)(item.unitPrice, 0.16);
             // Calcular subtotal y tax para este item
             const itemSubtotal = priceBreakdown.priceWithoutTax * item.quantity;
             const itemTax = priceBreakdown.taxAmount * item.quantity;
@@ -185,7 +182,7 @@ const createSale = async (req, res) => {
                 productId: item.productId,
                 productName: item.productName,
                 quantity: item.quantity,
-                unitPrice: priceBreakdown.priceWithTax,
+                unitPrice: item.unitPrice,
                 subtotal: parseFloat(itemSubtotal.toFixed(2)),
                 tax: parseFloat(itemTax.toFixed(2)),
                 total: parseFloat(itemTotal.toFixed(2))
