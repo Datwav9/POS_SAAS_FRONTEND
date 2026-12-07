@@ -83,19 +83,30 @@ echo 🧹 Reparando dependencias corrompidas...
 echo Esta operación puede tardar 2-5 minutos la primera vez...
 echo.
 
-REM Instalar/reparar dependencias con npm ci (preferible a install)
-call npm ci --prefer-offline --no-audit
+REM Verificar que npm esté disponible
+where npm >nul 2>&1
+if errorlevel 1 (
+    echo ❌ npm no encontrado en PATH
+    echo Por favor instala Node.js desde https://nodejs.org/
+    pause
+    exit /b 1
+)
+
+REM Limpiar node_modules si está corrupto
+echo Limpiando node_modules corrupto...
+if exist "%BACKEND_DIR%node_modules" (
+    rmdir /s /q "%BACKEND_DIR%node_modules" >nul 2>&1
+)
+
+REM Instalar dependencias con npm install --legacy-peer-deps
+echo Instalando dependencias (puede tardar varios minutos)...
+call npm install --legacy-peer-deps
 
 if errorlevel 1 (
-    echo ⚠️  npm ci falló, intentando con npm install...
-    call npm install
-    
-    if errorlevel 1 (
-        echo ❌ Error instalando dependencias
-        echo Por favor verifica tu conexión a internet
-        pause
-        exit /b 1
-    )
+    echo ❌ Error instalando dependencias
+    echo Por favor verifica tu conexión a internet
+    pause
+    exit /b 1
 )
 
 echo ✅ Dependencias reparadas correctamente
