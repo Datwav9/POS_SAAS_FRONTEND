@@ -434,7 +434,14 @@ export const printToPrinterAPI = async (
   paperSize: "58mm" | "80mm" | "A4" = "80mm"
 ): Promise<{ success: boolean; message: string }> => {
   try {
-    const response = await fetch("/api/print/document", {
+    // Asegurar que la URL sea correcta en diferentes contextos
+    const baseUrl = process.env.REACT_APP_API_URL || 'http://localhost:3000';
+    const url = `${baseUrl}/api/print/document`;
+    
+    console.log('📤 Enviando a:', url);
+    console.log('🖨️  Impresora:', printerDeviceName);
+    
+    const response = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -445,9 +452,22 @@ export const printToPrinterAPI = async (
       }),
     });
 
+    console.log('Response status:', response.status);
+    console.log('Response headers:', response.headers.get('content-type'));
+
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || "Error al imprimir");
+      const contentType = response.headers.get('content-type');
+      let error: any;
+      
+      if (contentType && contentType.includes('application/json')) {
+        error = await response.json();
+      } else {
+        const text = await response.text();
+        console.error('Response text:', text.substring(0, 200));
+        error = { message: `HTTP ${response.status}: ${text.substring(0, 100)}` };
+      }
+      
+      throw new Error(error.message || `Error HTTP ${response.status}`);
     }
 
     const result = await response.json();
