@@ -60,6 +60,11 @@ jobs:
             exit 1
           }
           
+          if (-Not (Test-Path "$backendPath/package.json")) {
+            Write-Error "❌ package.json NO ENCONTRADO - necesario para npm install en runtime"
+            exit 1
+          }
+          
           Write-Host "✅ Backend validado correctamente"
       
       - name: Install frontend dependencies
