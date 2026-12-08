@@ -123,11 +123,9 @@ cd /d "%BACKEND_DIR%"
 REM Iniciar node
 node dist/index.js
 
-REM Si node.exe no se encuentra, mostrar error
-if errorlevel 1 (
-    echo.
-    echo ❌ Error iniciando backend
-    echo Verifica que Node.js esté instalado en tu sistema
-    pause
-    exit /b 1
-)
+REM Si llegamos aquí es porque node terminó (error o cierre)
+echo.
+echo ⚠️  Backend cerrado o error detectado
+echo Por favor contacta soporte si el error persiste
+pause
+exit /b 1
