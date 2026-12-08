@@ -19,7 +19,9 @@ class PrintingService {
      * Convierte HTML a formato de impresora térmica (80mm o 58mm)
      */
     static htmlToThermalText(htmlContent, paperSize = "80mm") {
-        const width = paperSize === "80mm" ? 40 : 30; // Caracteres por línea
+        // Convertir A4 a 80mm para cálculos
+        const effectiveSize = paperSize === "A4" ? "80mm" : paperSize;
+        const width = effectiveSize === "80mm" ? 40 : 30; // Caracteres por línea
         // Remover etiquetas HTML
         let text = htmlContent
             .replace(/<[^>]*>/g, "")
@@ -46,15 +48,17 @@ class PrintingService {
     }
     /**
      * Imprime a una impresora específica usando comandos del sistema
-     * Para Windows: usa Print to File o PrintUI.exe
+     * Para Windows: usa el texto convertido para impresora térmica
      * Para Linux/Mac: usa lp o lpr
      */
     static async printToWindowsPrinter(options) {
         try {
-            // Crear archivo temporal con el contenido HTML
+            // Convertir HTML a formato de impresora térmica
+            const thermalText = this.htmlToThermalText(options.htmlContent, options.paperSize);
+            // Crear archivo temporal con el contenido de texto
             const tempDir = os_1.default.tmpdir();
-            const tempFile = path_1.default.join(tempDir, `ticket_${Date.now()}.html`);
-            fs_1.default.writeFileSync(tempFile, options.htmlContent, "utf-8");
+            const tempFile = path_1.default.join(tempDir, `ticket_${Date.now()}.txt`);
+            fs_1.default.writeFileSync(tempFile, thermalText, "utf-8");
             // Usar PrintUI.exe en Windows para imprimir silenciosamente
             const command = `powershell -Command "Add-Type -AssemblyName System.Printing; $printer = New-Object System.Printing.PrintQueue((New-Object System.Printing.LocalPrintServer), '${options.printerName}'); $printer.InternalVersion"`;
             try {
