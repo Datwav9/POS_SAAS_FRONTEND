@@ -67,35 +67,58 @@ class PrintingService {
             const tempFile = path_1.default.join(tempDir, `ticket_${Date.now()}.txt`);
             fs_1.default.writeFileSync(tempFile, contentToPrint, "utf-8");
             console.log('💾 Archivo temporal guardado en:', tempFile);
-            // Usar PrintUI.exe en Windows para imprimir silenciosamente
-            const command = `powershell -Command "Add-Type -AssemblyName System.Printing; $printer = New-Object System.Printing.PrintQueue((New-Object System.Printing.LocalPrintServer), '${options.printerName}'); $printer.InternalVersion"`;
             try {
-                await execAsync(command);
-                // Si la impresora existe, usar Notepad para imprimir
-                const printCommand = `start /min notepad.exe /p "${tempFile}" > nul`;
-                await execAsync(printCommand);
-                console.log('✅ Comando de impresión ejecutado correctamente');
-                // Limpiar archivo temporal después de 2 segundos
-                setTimeout(() => {
+                // Intentar primero con comando directo (mejor para térmicas)
+                // Usar "print" command de Windows para enviar directo a la impresora
+                const printCommand = `print /d:"\\\\?\\${options.printerName}" "${tempFile}"`;
+                console.log('🔄 Intentando comando directo (print)...');
+                try {
+                    await execAsync(printCommand);
+                    console.log('✅ Impresión exitosa con comando directo');
+                    // Limpiar archivo temporal después de 1 segundo
+                    setTimeout(() => {
+                        try {
+                            fs_1.default.unlinkSync(tempFile);
+                        }
+                        catch (e) {
+                            // Ignorar errores al eliminar
+                        }
+                    }, 1000);
+                    return `Documento enviado a impresora: ${options.printerName}`;
+                }
+                catch (directError) {
+                    // Si falla comando directo, intentar con PowerShell
+                    console.log('⚠️  Comando directo falló, intentando PowerShell...');
+                    const psCommand = `powershell -NoProfile -Command "(Get-Content '${tempFile}') | Out-Printer -Name '${options.printerName}'"`;
                     try {
-                        fs_1.default.unlinkSync(tempFile);
+                        await execAsync(psCommand);
+                        console.log('✅ Impresión exitosa con PowerShell');
+                        setTimeout(() => {
+                            try {
+                                fs_1.default.unlinkSync(tempFile);
+                            }
+                            catch (e) { }
+                        }, 1000);
+                        return `Documento impreso en ${options.printerName}`;
                     }
-                    catch (e) {
-                        // Ignorar errores al eliminar
+                    catch (psError) {
+                        // Si PowerShell falla, intentar con Notepad como último recurso
+                        console.log('⚠️  PowerShell falló, intentando Notepad...');
+                        const notepadCommand = `start /min notepad.exe /p "${tempFile}" > nul`;
+                        await execAsync(notepadCommand);
+                        console.log('✅ Impresión con Notepad ejecutada');
+                        setTimeout(() => {
+                            try {
+                                fs_1.default.unlinkSync(tempFile);
+                            }
+                            catch (e) { }
+                        }, 2000);
+                        return `Documento impreso en ${options.printerName}`;
                     }
-                }, 2000);
-                return `Documento enviado a impresora: ${options.printerName}`;
+                }
             }
             catch (error) {
-                // Si PrintUI falla, intentar con comando print directo
-                const command2 = `print /d:"${options.printerName}" "${tempFile}"`;
-                try {
-                    await execAsync(command2);
-                    return `Documento impreso en ${options.printerName}`;
-                }
-                catch (e) {
-                    throw new Error(`No se pudo imprimir en ${options.printerName}`);
-                }
+                throw new Error(`No se pudo imprimir en ${options.printerName}: ${error.message}`);
             }
         }
         catch (error) {
