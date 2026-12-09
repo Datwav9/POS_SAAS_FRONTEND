@@ -57,10 +57,16 @@ class PrintingService {
             const isPlainText = !options.htmlContent.includes('<');
             // Si es texto plano, usarlo directamente. Si es HTML, convertirlo
             const contentToPrint = isPlainText ? options.htmlContent : this.htmlToThermalText(options.htmlContent, options.paperSize);
+            console.log('\n🖨️  === WINDOWS PRINTER DEBUG ===');
+            console.log('📝 ¿Es texto plano?:', isPlainText);
+            console.log('📏 Largo del contenido a imprimir:', contentToPrint.length);
+            console.log('🖨️  Primeras 200 chars:', contentToPrint.substring(0, 200));
+            console.log('=====================================\n');
             // Crear archivo temporal con el contenido de texto
             const tempDir = os_1.default.tmpdir();
             const tempFile = path_1.default.join(tempDir, `ticket_${Date.now()}.txt`);
             fs_1.default.writeFileSync(tempFile, contentToPrint, "utf-8");
+            console.log('💾 Archivo temporal guardado en:', tempFile);
             // Usar PrintUI.exe en Windows para imprimir silenciosamente
             const command = `powershell -Command "Add-Type -AssemblyName System.Printing; $printer = New-Object System.Printing.PrintQueue((New-Object System.Printing.LocalPrintServer), '${options.printerName}'); $printer.InternalVersion"`;
             try {
@@ -68,6 +74,7 @@ class PrintingService {
                 // Si la impresora existe, usar Notepad para imprimir
                 const printCommand = `start /min notepad.exe /p "${tempFile}" > nul`;
                 await execAsync(printCommand);
+                console.log('✅ Comando de impresión ejecutado correctamente');
                 // Limpiar archivo temporal después de 2 segundos
                 setTimeout(() => {
                     try {
