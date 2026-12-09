@@ -190,10 +190,73 @@ const TicketPreview: React.FC<TicketPreviewProps> = ({ ticketData, onPrint, onCl
 </html>`;
   };
 
+  // Texto plano para impresora térmica (sin HTML ni estilos)
+  const buildPlainTicketText = () => {
+    const taxRate = getTaxRate();
+    const { subtotal, tax, total } = getTicketTotals();
+    const cashReceived = ticketData.cashReceived ? (typeof ticketData.cashReceived === 'number' ? ticketData.cashReceived : parseFloat(ticketData.cashReceived)) : undefined;
+    const change = ticketData.change ? (typeof ticketData.change === 'number' ? ticketData.change : parseFloat(ticketData.change)) : undefined;
+
+    let text = '';
+    
+    // Encabezado
+    if (config?.companyName) text += `${config.companyName}\n`;
+    if (config?.companyPhone) text += `${config.companyPhone}\n`;
+    if (config?.companyEmail) text += `${config.companyEmail}\n`;
+    if (config?.companyRfc) text += `RFC: ${config.companyRfc}\n`;
+    if (config?.companyAddress) text += `${config.companyAddress}\n`;
+    
+    text += '================================\n';
+    
+    if (config?.showTicketNumber) text += `Ticket: ${ticketData.ticketNumber || 'N/A'}\n`;
+    if (config?.showDate) text += `Fecha: ${ticketData.date || new Date().toLocaleString()}\n`;
+    text += `Cajero: ${ticketData.seller || 'N/A'}\n`;
+    if (config?.showCustomer && ticketData.customerName && ticketData.customerName !== 'Mostrador') {
+      text += `Cliente: ${ticketData.customerName}\n`;
+    }
+    
+    text += '================================\n';
+    text += 'PRODUCTO\n';
+    
+    // Productos
+    (ticketData.items || []).forEach((item: any) => {
+      const { quantity, unitPriceWithoutTax, lineSubtotal, lineTax, lineTotal } = getItemBreakdown(item);
+      text += `${item.name || 'Producto'}\n`;
+      text += `  ${quantity} x $${unitPriceWithoutTax.toFixed(2)} = $${lineSubtotal.toFixed(2)}\n`;
+      text += `  IVA (${(taxRate * 100).toFixed(0)}%): $${lineTax.toFixed(2)}\n`;
+      text += `  Total: $${lineTotal.toFixed(2)}\n`;
+    });
+    
+    text += '================================\n';
+    if (config?.showSubtotal) text += `Subtotal: $${subtotal.toFixed(2)}\n`;
+    if (config?.showTaxBreakdown) text += `IVA Total: $${tax.toFixed(2)}\n`;
+    if (config?.showTotal) text += `TOTAL: $${total.toFixed(2)}\n`;
+    
+    if (config?.showPaymentMethod) {
+      text += `Pago: ${ticketData.paymentMethod || 'EFECTIVO'}\n`;
+    }
+    
+    if (cashReceived !== undefined && !isNaN(cashReceived)) {
+      text += `Efectivo: $${cashReceived.toFixed(2)}\n`;
+      text += `Cambio: $${(change || 0).toFixed(2)}\n`;
+    }
+    
+    if (config?.footerNote) {
+      text += `${config.footerNote}\n`;
+    }
+    
+    text += '================================\n';
+    text += '¡GRACIAS POR SU COMPRA!\n';
+    
+    return text;
+  };
+
   // Nueva función de impresión mejorada
   const handlePrint = async () => {
     setIsPrinting(true);
     try {
+      // Usar texto plano para impresoras térmicas
+      const plainText = buildPlainTicketText();
       const html = buildTicketHtml();
       
       // Si hay impresora seleccionada, usar API del backend
@@ -201,7 +264,7 @@ const TicketPreview: React.FC<TicketPreviewProps> = ({ ticketData, onPrint, onCl
         toast.loading('Enviando a impresora...', { id: 'print' });
         const result = await printToPrinterAPI(
           selectedPrinter.deviceName,
-          html,
+          plainText,
           ticketData.ticketNumber || 'venta'
         );
         
