@@ -21,7 +21,7 @@ class PrintingService {
     static htmlToThermalText(htmlContent, paperSize = "80mm") {
         // Convertir A4 a 80mm para cálculos
         const effectiveSize = paperSize === "A4" ? "80mm" : paperSize;
-        const width = effectiveSize === "80mm" ? 40 : 30; // Caracteres por línea
+        const width = effectiveSize === "80mm" ? 80 : 58; // Caracteres por línea: 80mm = 80 chars, 58mm = 58 chars
         // Remover etiquetas HTML
         let text = htmlContent
             .replace(/<[^>]*>/g, "")
