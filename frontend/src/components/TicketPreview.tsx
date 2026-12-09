@@ -197,7 +197,7 @@ const TicketPreview: React.FC<TicketPreviewProps> = ({ ticketData, onPrint, onCl
     const cashReceived = ticketData.cashReceived ? (typeof ticketData.cashReceived === 'number' ? ticketData.cashReceived : parseFloat(ticketData.cashReceived)) : undefined;
     const change = ticketData.change ? (typeof ticketData.change === 'number' ? ticketData.change : parseFloat(ticketData.change)) : undefined;
 
-    const LINE_WIDTH = 42;
+    const LINE_WIDTH = 80;
     const padCenter = (text: string) => {
       const padding = Math.max(0, LINE_WIDTH - text.length);
       return ' '.repeat(Math.floor(padding / 2)) + text;
