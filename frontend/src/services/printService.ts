@@ -434,12 +434,19 @@ export const printToPrinterAPI = async (
   paperSize: "58mm" | "80mm" | "A4" = "80mm"
 ): Promise<{ success: boolean; message: string }> => {
   try {
+    // DEBUG: Log lo que se está enviando
+    console.log('=== PRINT DEBUG ===');
+    console.log('📄 Contenido enviado (primeros 200 chars):', htmlContent.substring(0, 200));
+    console.log('📏 Largo total del contenido:', htmlContent.length);
+    console.log('✅ ¿Tiene HTML tags?:', htmlContent.includes('<'));
+    console.log('🖨️  Impresora:', printerDeviceName);
+    console.log('==================');
+    
     // Asegurar que la URL sea correcta en diferentes contextos
     const baseUrl = process.env.REACT_APP_API_URL || 'http://localhost:3000';
     const url = `${baseUrl}/api/print/document`;
     
     console.log('📤 Enviando a:', url);
-    console.log('🖨️  Impresora:', printerDeviceName);
     
     const response = await fetch(url, {
       method: "POST",

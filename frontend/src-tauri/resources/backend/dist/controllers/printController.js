@@ -10,6 +10,14 @@ const printDocument = async (req, res) => {
                 error: "Faltan parámetros requeridos: printerName, htmlContent, documentNumber",
             });
         }
+        // DEBUG: Log lo que el backend recibe
+        console.log('\n=== BACKEND PRINT DEBUG ===');
+        console.log('📄 Contenido recibido (primeros 200 chars):', htmlContent.substring(0, 200));
+        console.log('📏 Largo total del contenido:', htmlContent.length);
+        console.log('✅ ¿Tiene HTML tags?:', htmlContent.includes('<'));
+        console.log('🖨️  Impresora:', printerName);
+        console.log('📋 Papel:', paperSize);
+        console.log('===========================\n');
         const result = await printingService_1.PrintingService.printDocument({
             printerName,
             htmlContent,
