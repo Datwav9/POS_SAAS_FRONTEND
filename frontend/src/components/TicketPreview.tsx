@@ -190,23 +190,35 @@ const TicketPreview: React.FC<TicketPreviewProps> = ({ ticketData, onPrint, onCl
 </html>`;
   };
 
-  // Texto plano para impresora térmica (sin HTML ni estilos)
+  // Texto plano para impresora térmica de 80mm (sin HTML ni estilos)
   const buildPlainTicketText = () => {
     const taxRate = getTaxRate();
     const { subtotal, tax, total } = getTicketTotals();
     const cashReceived = ticketData.cashReceived ? (typeof ticketData.cashReceived === 'number' ? ticketData.cashReceived : parseFloat(ticketData.cashReceived)) : undefined;
     const change = ticketData.change ? (typeof ticketData.change === 'number' ? ticketData.change : parseFloat(ticketData.change)) : undefined;
 
+    const LINE_WIDTH = 42;
+    const padCenter = (text: string) => {
+      const padding = Math.max(0, LINE_WIDTH - text.length);
+      return ' '.repeat(Math.floor(padding / 2)) + text;
+    };
+    const padRight = (left: string, right: string) => {
+      const spaces = Math.max(1, LINE_WIDTH - left.length - right.length);
+      return left + ' '.repeat(spaces) + right;
+    };
+    const repeat = (char: string, times: number) => char.repeat(times);
+
     let text = '';
     
     // Encabezado
-    if (config?.companyName) text += `${config.companyName}\n`;
-    if (config?.companyPhone) text += `${config.companyPhone}\n`;
-    if (config?.companyEmail) text += `${config.companyEmail}\n`;
-    if (config?.companyRfc) text += `RFC: ${config.companyRfc}\n`;
-    if (config?.companyAddress) text += `${config.companyAddress}\n`;
-    
-    text += '================================\n';
+    text += repeat('=', LINE_WIDTH) + '\n';
+    if (config?.companyName) text += padCenter(config.companyName) + '\n';
+    if (config?.companyPhone) text += padCenter(config.companyPhone) + '\n';
+    if (config?.companyEmail) text += padCenter(config.companyEmail) + '\n';
+    if (config?.companyRfc) text += padCenter(`RFC: ${config.companyRfc}`) + '\n';
+    if (config?.companyAddress) text += padCenter(config.companyAddress) + '\n';
+    text += repeat('=', LINE_WIDTH) + '\n';
+    text += '\n';
     
     if (config?.showTicketNumber) text += `Ticket: ${ticketData.ticketNumber || 'N/A'}\n`;
     if (config?.showDate) text += `Fecha: ${ticketData.date || new Date().toLocaleString()}\n`;
@@ -215,38 +227,59 @@ const TicketPreview: React.FC<TicketPreviewProps> = ({ ticketData, onPrint, onCl
       text += `Cliente: ${ticketData.customerName}\n`;
     }
     
-    text += '================================\n';
+    text += repeat('-', LINE_WIDTH) + '\n';
     text += 'PRODUCTO\n';
+    text += repeat('-', LINE_WIDTH) + '\n';
     
     // Productos
     (ticketData.items || []).forEach((item: any) => {
       const { quantity, unitPriceWithoutTax, lineSubtotal, lineTax, lineTotal } = getItemBreakdown(item);
-      text += `${item.name || 'Producto'}\n`;
-      text += `  ${quantity} x $${unitPriceWithoutTax.toFixed(2)} = $${lineSubtotal.toFixed(2)}\n`;
-      text += `  IVA (${(taxRate * 100).toFixed(0)}%): $${lineTax.toFixed(2)}\n`;
-      text += `  Total: $${lineTotal.toFixed(2)}\n`;
+      
+      // Nombre del producto (dividir si es muy largo)
+      const itemName = item.name || 'Producto';
+      if (itemName.length > LINE_WIDTH) {
+        text += itemName.substring(0, LINE_WIDTH) + '\n';
+        text += itemName.substring(LINE_WIDTH) + '\n';
+      } else {
+        text += itemName + '\n';
+      }
+      
+      // Cantidad x Precio = Subtotal
+      const qtyLine = `  ${quantity}x $${unitPriceWithoutTax.toFixed(2)}`;
+      text += padRight(qtyLine, `$${lineSubtotal.toFixed(2)}`) + '\n';
+      
+      // IVA
+      const ivaLine = `  IVA ${(taxRate * 100).toFixed(0)}%`;
+      text += padRight(ivaLine, `$${lineTax.toFixed(2)}`) + '\n';
+      
+      // Total del producto
+      const totalLine = `  TOTAL ITEM`;
+      text += padRight(totalLine, `$${lineTotal.toFixed(2)}`) + '\n';
+      text += '\n';
     });
     
-    text += '================================\n';
-    if (config?.showSubtotal) text += `Subtotal: $${subtotal.toFixed(2)}\n`;
-    if (config?.showTaxBreakdown) text += `IVA Total: $${tax.toFixed(2)}\n`;
-    if (config?.showTotal) text += `TOTAL: $${total.toFixed(2)}\n`;
+    text += repeat('=', LINE_WIDTH) + '\n';
+    if (config?.showSubtotal) text += padRight('Subtotal:', `$${subtotal.toFixed(2)}`) + '\n';
+    if (config?.showTaxBreakdown) text += padRight('IVA Total:', `$${tax.toFixed(2)}`) + '\n';
+    if (config?.showTotal) text += padRight('TOTAL:', `$${total.toFixed(2)}`) + '\n';
+    text += repeat('=', LINE_WIDTH) + '\n';
+    text += '\n';
     
     if (config?.showPaymentMethod) {
-      text += `Pago: ${ticketData.paymentMethod || 'EFECTIVO'}\n`;
+      text += padRight('Pago:', ticketData.paymentMethod || 'EFECTIVO') + '\n';
     }
     
     if (cashReceived !== undefined && !isNaN(cashReceived)) {
-      text += `Efectivo: $${cashReceived.toFixed(2)}\n`;
-      text += `Cambio: $${(change || 0).toFixed(2)}\n`;
+      text += padRight('Efectivo:', `$${cashReceived.toFixed(2)}`) + '\n';
+      text += padRight('Cambio:', `$${(change || 0).toFixed(2)}`) + '\n';
     }
     
-    if (config?.footerNote) {
-      text += `${config.footerNote}\n`;
-    }
+    text += '\n';
+    if (config?.footerNote) text += padCenter(config.footerNote) + '\n';
     
-    text += '================================\n';
-    text += '¡GRACIAS POR SU COMPRA!\n';
+    text += repeat('=', LINE_WIDTH) + '\n';
+    text += padCenter('¡GRACIAS POR SU COMPRA!') + '\n';
+    text += repeat('=', LINE_WIDTH) + '\n';
     
     return text;
   };
