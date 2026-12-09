@@ -53,12 +53,14 @@ class PrintingService {
      */
     static async printToWindowsPrinter(options) {
         try {
-            // Convertir HTML a formato de impresora térmica
-            const thermalText = this.htmlToThermalText(options.htmlContent, options.paperSize);
+            // Detectar si es texto plano (sin etiquetas HTML) o HTML
+            const isPlainText = !options.htmlContent.includes('<');
+            // Si es texto plano, usarlo directamente. Si es HTML, convertirlo
+            const contentToPrint = isPlainText ? options.htmlContent : this.htmlToThermalText(options.htmlContent, options.paperSize);
             // Crear archivo temporal con el contenido de texto
             const tempDir = os_1.default.tmpdir();
             const tempFile = path_1.default.join(tempDir, `ticket_${Date.now()}.txt`);
-            fs_1.default.writeFileSync(tempFile, thermalText, "utf-8");
+            fs_1.default.writeFileSync(tempFile, contentToPrint, "utf-8");
             // Usar PrintUI.exe en Windows para imprimir silenciosamente
             const command = `powershell -Command "Add-Type -AssemblyName System.Printing; $printer = New-Object System.Printing.PrintQueue((New-Object System.Printing.LocalPrintServer), '${options.printerName}'); $printer.InternalVersion"`;
             try {
@@ -98,11 +100,14 @@ class PrintingService {
      */
     static async printToUnixPrinter(options) {
         try {
+            // Detectar si es texto plano (sin etiquetas HTML) o HTML
+            const isPlainText = !options.htmlContent.includes('<');
+            // Si es texto plano, usarlo directamente. Si es HTML, convertirlo
+            const contentToPrint = isPlainText ? options.htmlContent : this.htmlToThermalText(options.htmlContent, (options.paperSize === "A4" ? "80mm" : options.paperSize));
             // Crear archivo temporal
             const tempDir = os_1.default.tmpdir();
             const tempFile = path_1.default.join(tempDir, `ticket_${Date.now()}.txt`);
-            const thermalText = this.htmlToThermalText(options.htmlContent, (options.paperSize === "A4" ? "80mm" : options.paperSize));
-            fs_1.default.writeFileSync(tempFile, thermalText, "utf-8");
+            fs_1.default.writeFileSync(tempFile, contentToPrint, "utf-8");
             // Usar lp o lpr
             const isLprAvailable = await execAsync("which lpr").then(() => true).catch(() => false);
             const isLpAvailable = await execAsync("which lp").then(() => true).catch(() => false);
