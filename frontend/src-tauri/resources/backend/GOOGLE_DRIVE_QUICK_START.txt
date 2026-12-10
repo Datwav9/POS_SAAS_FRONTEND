@@ -1,0 +1,38 @@
+# 🚀 RESUMEN RÁPIDO: 3 Pasos para Google Drive
+
+## Paso 1️⃣: Obtener Credenciales (5 min)
+```
+1. Ve a: https://console.cloud.google.com
+2. Crea proyecto "POS-SAAS Backup"
+3. Habilita: Google Drive API
+4. Crea credencial: OAuth 2.0 → Aplicación de escritorio
+5. Descarga el archivo JSON
+```
+
+## Paso 2️⃣: Configurar Archivo (1 min)
+```
+1. Renombra el archivo a: google-credentials.json
+2. Colócalo aquí:
+   C:\pos\POS-SAAS-BACKEND\google-credentials.json
+3. Guarda el archivo
+```
+
+## Paso 3️⃣: Autorizar (1 min)
+```
+Opción A - Esperar:
+- Espera a las 7:30 PM
+- Se abrirá navegador automáticamente
+- Haz clic en "Permitir"
+
+Opción B - Ahora:
+- Abre PowerShell
+- Ejecuta: curl -X POST http://localhost:3000/api/backup
+- Autoriza en el navegador
+```
+
+## ✅ Listo!
+Los backups se subirán automáticamente a Google Drive en la carpeta "POS-SAAS Backups"
+
+---
+
+📖 Para guía completa: `GOOGLE_DRIVE_SETUP_GUIA_VISUAL.md`

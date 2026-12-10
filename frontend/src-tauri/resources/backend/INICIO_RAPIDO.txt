@@ -1,0 +1,126 @@
+🎯 GUÍA DE INICIO - BACKEND & CREDENCIALES DE USUARIO
+
+════════════════════════════════════════════════════════════════════
+
+## 1️⃣ CÓMO ARRANCAR EL BACKEND DESDE LA CONSOLA
+
+### RUTA DEL BACKEND:
+```
+C:\pos\POS-SAAS-BACKEND\dist
+```
+
+### OPCIÓN A: Desde PowerShell (Recomendado)
+
+Abre PowerShell como ADMINISTRADOR y ejecuta:
+
+```powershell
+cd C:\pos\POS-SAAS-BACKEND
+node dist\index.js
+```
+
+### OPCIÓN B: Desde cmd.exe
+
+Abre cmd.exe como ADMINISTRADOR y ejecuta:
+
+```cmd
+cd C:\pos\POS-SAAS-BACKEND
+node dist\index.js
+```
+
+### OPCIÓN C: Usando npm
+
+```powershell
+cd C:\pos\POS-SAAS-BACKEND
+npm start
+```
+
+════════════════════════════════════════════════════════════════════
+
+## 2️⃣ CREDENCIALES DE USUARIO POR DEFECTO
+
+### Usuario Administrador:
+📧 Email:    admin@example.com
+🔑 Password: admin123
+
+### Roles disponibles:
+  • ADMIN (Administrador)
+  • MANAGER (Gerente)
+  • CASHIER (Cajero)
+
+════════════════════════════════════════════════════════════════════
+
+## 3️⃣ ¿QUÉ HACER SI FALLA EL LOGIN?
+
+Si recibes un error al intentar iniciar sesión:
+
+### A) Verificar que el backend está corriendo:
+   1. Abre una terminal
+   2. Ve a: cd C:\pos\POS-SAAS-BACKEND
+   3. Ejecuta: node dist\index.js
+   4. Deberías ver: "✅ Servidor corriendo en puerto 3000"
+
+### B) Verificar que la BD existe:
+   BD ubicada en:
+   C:\Users\%USERNAME%\AppData\Local\POS-SAAS\data\pos-saas.db
+
+### C) Recrear el usuario admin (si está corrupto):
+
+   Abre PowerShell como ADMINISTRADOR y ejecuta:
+
+   ```powershell
+   cd C:\pos\POS-SAAS-BACKEND
+   npx ts-node src/seeds/create-admin.ts
+   ```
+
+   Esto recreará el usuario:
+   📧 admin@example.com
+   🔑 admin123
+
+════════════════════════════════════════════════════════════════════
+
+## 4️⃣ CONFIGURACIÓN ACTUAL DEL BACKEND
+
+Puerto:     3000
+BD:         SQLite (C:\Users\%USERNAME%\AppData\Local\POS-SAAS\data\pos-saas.db)
+JWT Secret: tu_clave_secreta_jwt_cambia_esto
+
+Archivo de configuración:
+   C:\pos\POS-SAAS-BACKEND\.env
+
+════════════════════════════════════════════════════════════════════
+
+## 5️⃣ VERIFICACIÓN RÁPIDA
+
+Después de iniciar el backend, puedes verificar que está funcionando:
+
+Abre tu navegador y ve a:
+   http://localhost:3000
+
+Si ves un error 404 pero el servidor responde, ¡está funcionando! ✅
+
+════════════════════════════════════════════════════════════════════
+
+## 6️⃣ TROUBLESHOOTING
+
+PROBLEMA: "Puerto 3000 ya está en uso"
+SOLUCIÓN: Cambia el puerto en C:\pos\POS-SAAS-BACKEND\.env
+   PORT=3001
+
+---
+
+PROBLEMA: "Cannot find module"
+SOLUCIÓN: Instala dependencias:
+   cd C:\pos\POS-SAAS-BACKEND
+   npm install
+
+---
+
+PROBLEMA: "Error de conexión a BD"
+SOLUCIÓN: Verifica que la carpeta existe:
+   C:\Users\%USERNAME%\AppData\Local\POS-SAAS\data\
+
+   Si no existe, créala manualmente.
+
+════════════════════════════════════════════════════════════════════
+
+¡LISTO! 🚀

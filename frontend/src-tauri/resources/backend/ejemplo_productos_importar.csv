@@ -1,0 +1,6 @@
+name,barcode,price,cost,marginPercentage,stock,categoryName,partNumber,brand,description
+Aceite Castrol 10W-40,8711128000019,450.00,250.00,35,50,Aceites y Lubricantes,ACE10W40,Castrol,Aceite mineral para motor
+Filtro de Aire Bosch,8718262009134,280.50,150.00,40,75,Filtros,FBOSCH-AR,Bosch,Filtro de aire original
+Pastillas de Freno Brembo,8020584000127,890.00,500.00,38,30,Frenos,BRM-FR,Brembo,Pastillas de freno delanteras
+Batería Optima Red Top,8023521000031,2450.00,1400.00,36,15,Baterías,OPT-RT55,Optima,Batería de alto rendimiento
+Limpiaparabrisas Bosch,8711128002451,145.00,80.00,45,100,Limpiadores,WIPERS-B,Bosch,Juego de limpiaparabrisas
