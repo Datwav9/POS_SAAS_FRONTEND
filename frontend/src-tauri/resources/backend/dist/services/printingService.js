@@ -22,8 +22,9 @@ class PrintingService {
     static textToEscPos(text, paperSize = "80mm") {
         const encoder = new EscPosEncoder();
         console.log('🔄 Convirtiendo texto a ESC/POS...');
-        // Inicializar impresora
+        // Inicializar impresora con múltiples comandos de reset
         encoder.initialize();
+        encoder.newline();
         // Procesar líneas de texto
         const lines = text.split('\n');
         for (const line of lines) {
@@ -44,7 +45,8 @@ class PrintingService {
                 encoder.line(line);
             }
         }
-        // Alimentar papel y cortar
+        // Alimentar papel, espacios de seguridad y cortar
+        encoder.newline();
         encoder.newline();
         encoder.newline();
         encoder.cut();
