@@ -131,23 +131,22 @@ class PrintingService {
                     }
                     throw new Error(`Impresora '${options.printerName}' no encontrada`);
                 }
-                // Convertir texto a ESC/POS
+                // Usar texto plano en lugar de ESC/POS (reverting to working solution)
                 const isPlainText = !options.htmlContent.includes('<');
                 const contentText = isPlainText ? options.htmlContent : this.htmlToThermalText(options.htmlContent, options.paperSize);
-                const escPosBuffer = this.textToEscPos(contentText, options.paperSize);
-                // Crear archivo temporal con datos binarios ESC/POS
+                // Crear archivo temporal con texto plano
                 const tempDir = os_1.default.tmpdir();
-                const tempFile = path_1.default.join(tempDir, `ticket_${Date.now()}.prn`);
-                fs_1.default.writeFileSync(tempFile, escPosBuffer);
+                const tempFile = path_1.default.join(tempDir, `ticket_${Date.now()}.txt`);
+                fs_1.default.writeFileSync(tempFile, contentText, "utf-8");
                 const stats = fs_1.default.statSync(tempFile);
-                console.log('💾 Archivo ESC/POS guardado:', tempFile);
+                console.log('💾 Archivo de texto guardado:', tempFile);
                 console.log('📄 Tamaño:', stats.size, 'bytes');
-                // Usar comando print de Windows con archivo binario
+                // Usar comando print de Windows con archivo de texto
                 const printCommand = `print /d:"${options.printerName}" "${tempFile}"`;
-                console.log('🔄 Enviando a impresora ESC/POS...');
+                console.log('🔄 Enviando ticket a impresora...');
                 try {
                     const { stdout, stderr } = await execAsync(printCommand);
-                    console.log('✅ Archivo ESC/POS enviado a la impresora');
+                    console.log('✅ Ticket enviado a la impresora');
                     if (stdout)
                         console.log('STDOUT:', stdout);
                     if (stderr)
@@ -159,7 +158,7 @@ class PrintingService {
                         }
                         catch (e) { }
                     }, 3000);
-                    return `Documento ESC/POS enviado a impresora: ${options.printerName}`;
+                    return `Ticket enviado a impresora: ${options.printerName}`;
                 }
                 catch (directError) {
                     console.log('⚠️  Comando print falló, intentando PowerShell...');
