@@ -1,0 +1,165 @@
+import { AppDataSource } from "../config/database";
+import { Printer } from "../entities/Printer";
+import { v4 as uuidv4 } from "uuid";
+
+const printerRepository = AppDataSource.getRepository(Printer);
+
+export class PrinterService {
+  /**
+   * Obtener todas las impresoras registradas
+   */
+  static async getAllPrinters() {
+    return await printerRepository.find({
+      order: { isDefault: "DESC", createdAt: "ASC" }
+    });
+  }
+
+  /**
+   * Obtener impresora por defecto
+   */
+  static async getDefaultPrinter() {
+    return await printerRepository.findOne({
+      where: { isDefault: true }
+    });
+  }
+
+  /**
+   * Obtener impresora por ID
+   */
+  static async getPrinterById(id: string) {
+    return await printerRepository.findOne({
+      where: { id }
+    });
+  }
+
+  /**
+   * Crear/guardar una nueva impresora
+   */
+  static async savePrinter(data: {
+    name: string;
+    deviceName: string;
+    paperSize?: "58mm" | "80mm" | "A4";
+    description?: string;
+  }) {
+    const existingPrinter = await printerRepository.findOne({
+      where: { deviceName: data.deviceName }
+    });
+
+    if (existingPrinter) {
+      existingPrinter.name = data.name;
+      existingPrinter.paperSize = data.paperSize || "80mm";
+      existingPrinter.description = data.description;
+      return await printerRepository.save(existingPrinter);
+    }
+
+    const printer = new Printer();
+    printer.id = uuidv4();
+    printer.name = data.name;
+    printer.deviceName = data.deviceName;
+    printer.paperSize = data.paperSize || "80mm";
+    printer.description = data.description;
+    printer.isDefault = false;
+
+    return await printerRepository.save(printer);
+  }
+
+  /**
+   * Marcar impresora como predeterminada
+   */
+  static async setDefaultPrinter(printerId: string) {
+    // Remover default de todas las demás
+    await printerRepository.update({ isDefault: true }, { isDefault: false });
+
+    // Marcar esta como default
+    return await printerRepository.update({ id: printerId }, { isDefault: true });
+  }
+
+  /**
+   * Actualizar impresora
+   */
+  static async updatePrinter(
+    id: string,
+    data: {
+      name?: string;
+      paperSize?: "58mm" | "80mm" | "A4";
+      description?: string;
+    }
+  ) {
+    return await printerRepository.update({ id }, data);
+  }
+
+  /**
+   * Eliminar impresora
+   */
+  static async deletePrinter(id: string) {
+    return await printerRepository.delete({ id });
+  }
+
+  /**
+   * Detectar impresoras del sistema (Windows)
+   * Usa PowerShell directamente para evitar problemas con node-printer
+   */
+  static async detectSystemPrinters() {
+    try {
+      // Usar PowerShell para listar impresoras de Windows
+      const { exec } = require("child_process");
+      const util = require("util");
+      const execPromise = util.promisify(exec);
+
+      // Comando PowerShell para obtener impresoras
+      const { stdout } = await execPromise(
+        'powershell -NoProfile -Command "Get-Printer | Select-Object Name, Description | ConvertTo-Json"',
+        { encoding: "utf-8" }
+      );
+
+      if (!stdout || stdout.trim() === "") {
+        console.log("No se encontraron impresoras del sistema");
+        return [];
+      }
+
+      try {
+        const printersData = JSON.parse(stdout);
+        const printersList = Array.isArray(printersData)
+          ? printersData
+          : [printersData];
+
+        return printersList.map((p: any) => ({
+          name: p.Name,
+          deviceName: p.Name,
+          description: p.Description || "Impresora detectada del sistema"
+        }));
+      } catch (parseError) {
+        console.error("Error parseando respuesta de PowerShell:", parseError);
+        return [];
+      }
+    } catch (error: any) {
+      console.error("Error detectando impresoras:", error.message);
+      return [];
+    }
+  }
+
+  /**
+   * Obtener información de una impresora del sistema
+   */
+  static async getPrinterInfo(printerName: string) {
+    try {
+      const { exec } = require("child_process");
+      const util = require("util");
+      const execPromise = util.promisify(exec);
+
+      const { stdout } = await execPromise(
+        `powershell -NoProfile -Command "Get-Printer -Name '${printerName}' | ConvertTo-Json"`,
+        { encoding: "utf-8" }
+      );
+
+      if (!stdout || stdout.trim() === "") {
+        return null;
+      }
+
+      return JSON.parse(stdout);
+    } catch (error: any) {
+      console.error("Error obteniendo info de impresora:", error.message);
+      return null;
+    }
+  }
+}

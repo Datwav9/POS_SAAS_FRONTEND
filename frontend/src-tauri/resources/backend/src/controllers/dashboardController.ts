@@ -1,0 +1,220 @@
+import { Request, Response } from "express";
+import { AppDataSource } from "../config/database";
+import { Sale } from "../entities/Sale";
+import { Product } from "../entities/Product";
+import { User } from "../entities/User";
+
+// Obtener los repositorios
+const saleRepo = AppDataSource.getRepository(Sale);
+const productRepo = AppDataSource.getRepository(Product);
+const userRepo = AppDataSource.getRepository(User);
+
+// Función para formatear fechas manualmente
+const formatDate = (date: Date): string => {
+  const days = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+  return days[date.getDay()];
+};
+
+const getStartOfWeek = (date: Date): Date => {
+  const d = new Date(date);
+  const day = d.getDay();
+  const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+  return new Date(d.setDate(diff));
+};
+
+const getEndOfWeek = (date: Date): Date => {
+  const start = getStartOfWeek(date);
+  const end = new Date(start);
+  end.setDate(start.getDate() + 6);
+  end.setHours(23, 59, 59, 999);
+  return end;
+};
+
+const eachDayOfInterval = (start: Date, end: Date): Date[] => {
+  const days: Date[] = [];
+  const current = new Date(start);
+  while (current <= end) {
+    days.push(new Date(current));
+    current.setDate(current.getDate() + 1);
+  }
+  return days;
+};
+
+export const getDashboardStats = async (req: Request, res: Response) => {
+  try {
+    const { range = 'week' } = req.query;
+    
+    // Fechas para el rango
+    const endDate = new Date();
+    let startDate: Date;
+    
+    if (range === 'week') {
+      startDate = new Date();
+      startDate.setDate(endDate.getDate() - 7);
+    } else if (range === 'month') {
+      startDate = new Date();
+      startDate.setDate(endDate.getDate() - 30);
+    } else {
+      startDate = new Date();
+      startDate.setDate(endDate.getDate() - 365);
+    }
+    
+    startDate.setHours(0, 0, 0, 0);
+    
+    // Ventas totales
+    const allSales = await saleRepo.find({ where: { status: "completed" } });
+    const totalSales = allSales.length;
+    let totalRevenue = 0;
+    for (const sale of allSales) {
+      totalRevenue += Number(sale.total);
+    }
+    totalRevenue = Math.round(totalRevenue * 100) / 100;
+    
+    // Productos totales
+    const allProducts = await productRepo.find({ where: { isActive: true } });
+    const totalProducts = allProducts.length;
+    let lowStockProducts = 0;
+    for (const product of allProducts) {
+      if (product.stock <= 5) {
+        lowStockProducts++;
+      }
+    }
+    
+    // Usuarios totales
+    const totalUsers = await userRepo.count({ where: { isActive: true } });
+    
+    // Ventas de hoy
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    
+    let todaySales = 0;
+    let todayRevenue = 0;
+    for (const sale of allSales) {
+      const saleDate = new Date(sale.createdAt);
+      if (saleDate >= today && saleDate < tomorrow) {
+        todaySales++;
+        todayRevenue += Number(sale.total);
+      }
+    }
+    todayRevenue = Math.round(todayRevenue * 100) / 100;
+    
+    // Ventas semanales para gráfica
+    const weekStart = getStartOfWeek(endDate);
+    const weekEnd = getEndOfWeek(endDate);
+    const daysOfWeek = eachDayOfInterval(weekStart, weekEnd);
+    
+    const weeklyRevenue = [];
+    for (const day of daysOfWeek) {
+      const dayStart = new Date(day);
+      dayStart.setHours(0, 0, 0, 0);
+      const dayEnd = new Date(day);
+      dayEnd.setHours(23, 59, 59, 999);
+      
+      let revenue = 0;
+      let salesCount = 0;
+      for (const sale of allSales) {
+        const saleDate = new Date(sale.createdAt);
+        if (saleDate >= dayStart && saleDate <= dayEnd) {
+          revenue += Number(sale.total);
+          salesCount++;
+        }
+      }
+      
+      weeklyRevenue.push({
+        day: formatDate(day),
+        revenue: Math.round(revenue * 100) / 100,
+        sales: salesCount
+      });
+    }
+    
+    // Productos más vendidos
+    const salesWithItems = await saleRepo.find({
+      relations: ["items"],
+      where: { status: "completed" }
+    });
+    
+    const productSales: { [key: string]: { name: string; quantity: number; revenue: number } } = {};
+    for (const sale of salesWithItems) {
+      if (sale.items && sale.items.length > 0) {
+        for (const item of sale.items) {
+          if (!productSales[item.productId]) {
+            productSales[item.productId] = {
+              name: item.productName,
+              quantity: 0,
+              revenue: 0
+            };
+          }
+          productSales[item.productId].quantity += item.quantity;
+          productSales[item.productId].revenue += Number(item.total);
+        }
+      }
+    }
+    
+    const topProducts = Object.values(productSales)
+      .sort((a, b) => b.quantity - a.quantity)
+      .slice(0, 5)
+      .map(p => ({
+        ...p,
+        revenue: Math.round(p.revenue * 100) / 100
+      }));
+    
+    // Ventas por método de pago
+    let cashSales = 0;
+    let cardSales = 0;
+    let transferSales = 0;
+    
+    for (const sale of allSales) {
+      const amount = Number(sale.total);
+      if (sale.paymentMethod === "cash") {
+        cashSales += amount;
+      } else if (sale.paymentMethod === "card") {
+        cardSales += amount;
+      } else if (sale.paymentMethod === "transfer") {
+        transferSales += amount;
+      }
+    }
+    
+    const salesByMethod = [
+      { method: "Efectivo", value: Math.round(cashSales * 100) / 100, color: "#10b981" },
+      { method: "Tarjeta", value: Math.round(cardSales * 100) / 100, color: "#6366f1" },
+      { method: "Transferencia", value: Math.round(transferSales * 100) / 100, color: "#8b5cf6" }
+    ];
+    
+    // Ventas recientes
+    const recentSales = await saleRepo.find({
+      relations: ["user"],
+      order: { createdAt: "DESC" },
+      take: 10
+    });
+    
+    const formattedRecentSales = [];
+    for (const sale of recentSales) {
+      formattedRecentSales.push({
+        ticketNumber: sale.ticketNumber,
+        total: Math.round(Number(sale.total) * 100) / 100,
+        createdAt: sale.createdAt,
+        user: { fullName: sale.user?.fullName || "N/A" }
+      });
+    }
+    
+    res.json({
+      totalSales,
+      totalRevenue,
+      totalProducts,
+      totalUsers,
+      lowStockProducts,
+      todaySales,
+      todayRevenue,
+      weeklyRevenue,
+      topProducts,
+      salesByMethod,
+      recentSales: formattedRecentSales
+    });
+    
+  } catch (error) {
+    console.error("Error en dashboard:", error);
+    res.status(500).json({ message: "Error al obtener estadísticas" });
+  }
+};
