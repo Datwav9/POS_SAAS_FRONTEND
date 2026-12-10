@@ -30,7 +30,8 @@ const register = async (req, res) => {
         });
         await userRepo.save(user);
         // Generar token
-        const token = jsonwebtoken_1.default.sign({ id: user.id, email: user.email, role: user.role }, process.env.JWT_SECRET, { expiresIn: "8h" });
+        const jwtSecret = process.env.JWT_SECRET || 'default-secret-key-change-in-production';
+        const token = jsonwebtoken_1.default.sign({ id: user.id, email: user.email, role: user.role }, jwtSecret, { expiresIn: "8h" });
         res.status(201).json({
             token,
             user: {
@@ -62,7 +63,8 @@ const login = async (req, res) => {
         if (!isValidPassword) {
             return res.status(401).json({ message: "Credenciales inválidas" });
         }
-        const token = jsonwebtoken_1.default.sign({ id: user.id, email: user.email, role: user.role }, process.env.JWT_SECRET, { expiresIn: "8h" });
+        const jwtSecret = process.env.JWT_SECRET || 'default-secret-key-change-in-production';
+        const token = jsonwebtoken_1.default.sign({ id: user.id, email: user.email, role: user.role }, jwtSecret, { expiresIn: "8h" });
         res.json({
             token,
             user: {
