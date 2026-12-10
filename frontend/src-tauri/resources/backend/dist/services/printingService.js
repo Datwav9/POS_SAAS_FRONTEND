@@ -1,7 +1,7 @@
 "use strict";
 /**
  * Servicio de impresión para impresoras térmicas y normales
- * Convierte HTML a formato de impresora térmica y lo envía a la impresora
+ * Convierte texto a formato ESC/POS para impresoras térmicas
  */
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
@@ -13,8 +13,45 @@ const util_1 = require("util");
 const path_1 = __importDefault(require("path"));
 const os_1 = __importDefault(require("os"));
 const fs_1 = __importDefault(require("fs"));
+const EscPosEncoder = require("esc-pos-encoder");
 const execAsync = (0, util_1.promisify)(child_process_1.exec);
 class PrintingService {
+    /**
+     * Convierte texto plano a comandos ESC/POS para impresoras térmicas
+     */
+    static textToEscPos(text, paperSize = "80mm") {
+        const encoder = new EscPosEncoder();
+        console.log('🔄 Convirtiendo texto a ESC/POS...');
+        // Inicializar impresora
+        encoder.initialize();
+        // Procesar líneas de texto
+        const lines = text.split('\n');
+        for (const line of lines) {
+            if (line.trim() === '') {
+                // Línea vacía
+                encoder.newline();
+            }
+            else if (line.includes('====')) {
+                // Línea separadora
+                encoder.line(line);
+            }
+            else if (line.trim().startsWith('$')) {
+                // Línea con precio (alinear a la derecha)
+                encoder.align('right').line(line).align('left');
+            }
+            else {
+                // Texto normal
+                encoder.line(line);
+            }
+        }
+        // Alimentar papel y cortar
+        encoder.newline();
+        encoder.newline();
+        encoder.cut();
+        const result = encoder.encode();
+        console.log('✅ Texto convertido a ESC/POS (', result.length, 'bytes)');
+        return result;
+    }
     /**
      * Convierte HTML a formato de impresora térmica (80mm o 58mm)
      */
@@ -92,37 +129,42 @@ class PrintingService {
                     }
                     throw new Error(`Impresora '${options.printerName}' no encontrada`);
                 }
-                // Intentar primero con comando directo (mejor para térmicas)
-                // Usar "print" command de Windows para enviar directo a la impresora
+                // Convertir texto a ESC/POS
+                const isPlainText = !options.htmlContent.includes('<');
+                const contentText = isPlainText ? options.htmlContent : this.htmlToThermalText(options.htmlContent, options.paperSize);
+                const escPosBuffer = this.textToEscPos(contentText, options.paperSize);
+                // Crear archivo temporal con datos binarios ESC/POS
+                const tempDir = os_1.default.tmpdir();
+                const tempFile = path_1.default.join(tempDir, `ticket_${Date.now()}.prn`);
+                fs_1.default.writeFileSync(tempFile, escPosBuffer);
+                const stats = fs_1.default.statSync(tempFile);
+                console.log('💾 Archivo ESC/POS guardado:', tempFile);
+                console.log('📄 Tamaño:', stats.size, 'bytes');
+                // Usar comando print de Windows con archivo binario
                 const printCommand = `print /d:"${options.printerName}" "${tempFile}"`;
-                console.log('🔄 Intentando comando:', printCommand);
+                console.log('🔄 Enviando a impresora ESC/POS...');
                 try {
                     const { stdout, stderr } = await execAsync(printCommand);
-                    console.log('✅ Impresión enviada con comando directo');
+                    console.log('✅ Archivo ESC/POS enviado a la impresora');
                     if (stdout)
                         console.log('STDOUT:', stdout);
                     if (stderr)
                         console.log('STDERR:', stderr);
-                    // Dar más tiempo antes de borrar el archivo (5 segundos)
                     setTimeout(() => {
                         try {
                             fs_1.default.unlinkSync(tempFile);
                             console.log('🗑️  Archivo temporal eliminado');
                         }
-                        catch (e) {
-                            // Ignorar errores al eliminar
-                        }
-                    }, 5000);
-                    return `Documento enviado a impresora: ${options.printerName}`;
+                        catch (e) { }
+                    }, 3000);
+                    return `Documento ESC/POS enviado a impresora: ${options.printerName}`;
                 }
                 catch (directError) {
-                    // Si falla comando directo, intentar con PowerShell
-                    console.log('⚠️  Comando directo falló:', directError.message);
-                    console.log('🔄 Intentando PowerShell Out-Printer...');
-                    const psCommand = `powershell -NoProfile -Command "Get-Content '${tempFile}' | Out-Printer -Name '${options.printerName}'"`;
+                    console.log('⚠️  Comando print falló, intentando PowerShell...');
+                    const psCommand = `powershell -NoProfile -Command "Get-Content '${tempFile}' -Encoding Byte | Out-Printer -Name '${options.printerName}'"`;
                     try {
                         const { stdout, stderr } = await execAsync(psCommand);
-                        console.log('✅ Impresión exitosa con PowerShell');
+                        console.log('✅ Archivo ESC/POS enviado con PowerShell');
                         if (stdout)
                             console.log('STDOUT:', stdout);
                         if (stderr)
@@ -133,38 +175,17 @@ class PrintingService {
                                 console.log('🗑️  Archivo temporal eliminado');
                             }
                             catch (e) { }
-                        }, 5000);
-                        return `Documento impreso en ${options.printerName}`;
+                        }, 3000);
+                        return `Documento ESC/POS impreso en ${options.printerName}`;
                     }
                     catch (psError) {
-                        // Si PowerShell falla, intentar con Notepad como último recurso
-                        console.log('⚠️  PowerShell falló:', psError.message);
-                        console.log('🔄 Intentando Notepad...');
-                        const notepadCommand = `start /wait notepad.exe /p "${tempFile}"`;
-                        try {
-                            const { stdout, stderr } = await execAsync(notepadCommand);
-                            console.log('✅ Impresión con Notepad ejecutada');
-                            if (stdout)
-                                console.log('STDOUT:', stdout);
-                            if (stderr)
-                                console.log('STDERR:', stderr);
-                            setTimeout(() => {
-                                try {
-                                    fs_1.default.unlinkSync(tempFile);
-                                    console.log('🗑️  Archivo temporal eliminado');
-                                }
-                                catch (e) { }
-                            }, 5000);
-                            return `Documento impreso en ${options.printerName}`;
-                        }
-                        catch (notepadError) {
-                            throw new Error(`Todos los métodos fallaron. Último error: ${notepadError.message}`);
-                        }
+                        console.log('❌ Ambos métodos fallaron:', psError.message);
+                        throw new Error(`No se pudo imprimir: ${psError.message}`);
                     }
                 }
             }
             catch (error) {
-                throw new Error(`No se pudo imprimir en ${options.printerName}: ${error.message}`);
+                throw new Error(`Error en impresión ESC/POS: ${error.message}`);
             }
         }
         catch (error) {
