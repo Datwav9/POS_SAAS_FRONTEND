@@ -32,9 +32,10 @@ export const register = async (req: Request, res: Response) => {
     await userRepo.save(user);
 
     // Generar token
+    const jwtSecret = process.env.JWT_SECRET || 'default-secret-key-change-in-production';
     const token = jwt.sign(
       { id: user.id, email: user.email, role: user.role },
-      process.env.JWT_SECRET!,
+      jwtSecret,
       { expiresIn: "8h" }
     );
 
@@ -73,9 +74,10 @@ export const login = async (req: Request, res: Response) => {
       return res.status(401).json({ message: "Credenciales inválidas" });
     }
 
+    const jwtSecret = process.env.JWT_SECRET || 'default-secret-key-change-in-production';
     const token = jwt.sign(
       { id: user.id, email: user.email, role: user.role },
-      process.env.JWT_SECRET!,
+      jwtSecret,
       { expiresIn: "8h" }
     );
 

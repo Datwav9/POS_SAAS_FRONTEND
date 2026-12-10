@@ -20,18 +20,17 @@ export const printDocument = async (req: Request, res: Response) => {
     console.log('📋 Papel:', paperSize);
     console.log('===========================\n');
 
-    const result = await PrintingService.printDocument({
+    const result = await PrintingService.print({
       printerName,
       htmlContent,
       documentNumber,
       paperSize: paperSize || "80mm",
     });
 
-    if (result.success) {
-      res.json(result);
-    } else {
-      res.status(500).json(result);
-    }
+    res.json({
+      success: true,
+      message: result
+    });
   } catch (error: any) {
     console.error("Error en printDocument:", error);
     res.status(500).json({
