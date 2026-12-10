@@ -71,6 +71,27 @@ class PrintingService {
             console.log('💾 Archivo temporal guardado en:', tempFile);
             console.log('📄 Tamaño del archivo:', stats.size, 'bytes');
             try {
+                // Primero, validar que la impresora existe usando PowerShell
+                console.log('🔍 Validando impresora:', options.printerName);
+                const validateCommand = `powershell -NoProfile -Command "Get-Printer -Name '${options.printerName}' -ErrorAction Stop | Select-Object -ExpandProperty Name"`;
+                try {
+                    const { stdout } = await execAsync(validateCommand);
+                    const printerFound = stdout.trim();
+                    console.log('✅ Impresora encontrada:', printerFound);
+                }
+                catch (validateError) {
+                    console.log('⚠️  Impresora no encontrada. Listando impresoras disponibles...');
+                    try {
+                        const listCommand = `powershell -NoProfile -Command "Get-Printer | Select-Object -ExpandProperty Name"`;
+                        const { stdout: printerList } = await execAsync(listCommand);
+                        console.log('📋 Impresoras disponibles:');
+                        console.log(printerList);
+                    }
+                    catch (e) {
+                        console.log('❌ No se pudo listar impresoras');
+                    }
+                    throw new Error(`Impresora '${options.printerName}' no encontrada`);
+                }
                 // Intentar primero con comando directo (mejor para térmicas)
                 // Usar "print" command de Windows para enviar directo a la impresora
                 const printCommand = `print /d:"${options.printerName}" "${tempFile}"`;
