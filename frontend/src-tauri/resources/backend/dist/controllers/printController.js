@@ -18,18 +18,16 @@ const printDocument = async (req, res) => {
         console.log('🖨️  Impresora:', printerName);
         console.log('📋 Papel:', paperSize);
         console.log('===========================\n');
-        const result = await printingService_1.PrintingService.printDocument({
+        const result = await printingService_1.PrintingService.print({
             printerName,
             htmlContent,
             documentNumber,
             paperSize: paperSize || "80mm",
         });
-        if (result.success) {
-            res.json(result);
-        }
-        else {
-            res.status(500).json(result);
-        }
+        res.json({
+            success: true,
+            message: result
+        });
     }
     catch (error) {
         console.error("Error en printDocument:", error);
