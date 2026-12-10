@@ -1,8 +1,4 @@
 "use strict";
-/**
- * Servicio de impresión para impresoras térmicas y normales
- * Usa texto plano para máxima compatibilidad
- */
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
@@ -15,12 +11,8 @@ const os_1 = __importDefault(require("os"));
 const fs_1 = __importDefault(require("fs"));
 const execAsync = (0, util_1.promisify)(child_process_1.exec);
 class PrintingService {
-    /**
-     * Convierte HTML a formato de impresora térmica (80mm o 58mm)
-     */
     static htmlToThermalText(htmlContent, paperSize = "80mm") {
-        const effectiveSize = paperSize === "A4" ? "80mm" : paperSize;
-        const width = effectiveSize === "80mm" ? 80 : 58;
+        const width = paperSize === "80mm" ? 80 : 58;
         let text = htmlContent
             .replace(/<[^>]*>/g, "")
             .replace(/&nbsp;/g, " ")
@@ -41,56 +33,50 @@ class PrintingService {
         });
         return lines.join("\n");
     }
-    /**
-     * Imprime a una impresora en Windows
-     */
     static async printToWindowsPrinter(options) {
         try {
             const isPlainText = !options.htmlContent.includes('<');
-            const contentToPrint = isPlainText ? options.htmlContent : this.htmlToThermalText(options.htmlContent, options.paperSize);
+            const content = isPlainText ? options.htmlContent : this.htmlToThermalText(options.htmlContent, options.paperSize);
             console.log('\n🖨️  === WINDOWS PRINTER DEBUG ===');
             console.log('📝 ¿Es texto plano?:', isPlainText);
-            console.log('📏 Largo del contenido a imprimir:', contentToPrint.length);
-            console.log('🖨️  Primeras 200 chars:', contentToPrint.substring(0, 200));
+            console.log('📏 Largo:', content.length);
             console.log('=====================================\n');
             const tempDir = os_1.default.tmpdir();
             const tempFile = path_1.default.join(tempDir, `ticket_${Date.now()}.txt`);
-            fs_1.default.writeFileSync(tempFile, contentToPrint, "utf-8");
+            fs_1.default.writeFileSync(tempFile, content, "utf-8");
             const stats = fs_1.default.statSync(tempFile);
-            console.log('💾 Archivo temporal guardado en:', tempFile);
-            console.log('📄 Tamaño del archivo:', stats.size, 'bytes');
+            console.log('💾 Guardado:', tempFile);
+            console.log('📄 Tamaño:', stats.size, 'bytes');
             console.log('🔍 Validando impresora:', options.printerName);
-            const validateCommand = `powershell -NoProfile -Command "Get-Printer -Name '${options.printerName}' -ErrorAction Stop | Select-Object -ExpandProperty Name"`;
+            const validateCommand = `powershell -NoProfile -Command "Get-Printer -Name '${options.printerName}' -ErrorAction Stop"`;
             try {
-                const { stdout } = await execAsync(validateCommand);
-                console.log('✅ Impresora encontrada:', stdout.trim());
+                await execAsync(validateCommand);
+                console.log('✅ Impresora encontrada');
             }
-            catch (validateError) {
-                console.log('⚠️  Impresora no encontrada');
-                throw new Error(`Impresora '${options.printerName}' no encontrada`);
+            catch (e) {
+                throw new Error(`Impresora no encontrada: ${options.printerName}`);
             }
             const printCommand = `print /d:"${options.printerName}" "${tempFile}"`;
             console.log('🔄 Enviando ticket a impresora...');
             try {
-                const { stdout, stderr } = await execAsync(printCommand);
-                console.log('✅ Ticket enviado a la impresora');
+                const { stdout } = await execAsync(printCommand);
+                console.log('✅ Ticket enviado');
                 if (stdout)
                     console.log('STDOUT:', stdout);
                 setTimeout(() => {
                     try {
                         fs_1.default.unlinkSync(tempFile);
-                        console.log('🗑️  Archivo temporal eliminado');
                     }
                     catch (e) { }
                 }, 3000);
-                return `Ticket enviado a impresora: ${options.printerName}`;
+                return `Ticket enviado a: ${options.printerName}`;
             }
             catch (directError) {
-                console.log('⚠️  Comando print falló, intentando PowerShell...');
+                console.log('⚠️  Intentando PowerShell...');
                 const psCommand = `powershell -NoProfile -Command "Get-Content '${tempFile}' -Encoding UTF8 | Out-Printer -Name '${options.printerName}'"`;
                 try {
                     const { stdout } = await execAsync(psCommand);
-                    console.log('✅ Ticket impreso con PowerShell');
+                    console.log('✅ Impreso con PowerShell');
                     if (stdout)
                         console.log('STDOUT:', stdout);
                     setTimeout(() => {
@@ -99,33 +85,29 @@ class PrintingService {
                         }
                         catch (e) { }
                     }, 3000);
-                    return `Ticket impreso en ${options.printerName}`;
+                    return `Ticket impreso: ${options.printerName}`;
                 }
                 catch (psError) {
-                    console.log('❌ Ambos métodos fallaron');
+                    console.log('❌ Error:', psError.message);
                     throw new Error(`No se pudo imprimir: ${psError.message}`);
                 }
             }
         }
         catch (error) {
-            throw new Error(`Error en impresión Windows: ${error.message}`);
+            throw new Error(`Error Windows: ${error.message}`);
         }
     }
-    /**
-     * Imprime a una impresora en sistemas Unix/Linux/Mac
-     */
     static async printToUnixPrinter(options) {
         try {
             const isPlainText = !options.htmlContent.includes('<');
-            const contentToPrint = isPlainText ? options.htmlContent : this.htmlToThermalText(options.htmlContent, options.paperSize);
+            const content = isPlainText ? options.htmlContent : this.htmlToThermalText(options.htmlContent, options.paperSize);
             const tempDir = os_1.default.tmpdir();
             const tempFile = path_1.default.join(tempDir, `ticket_${Date.now()}.txt`);
-            fs_1.default.writeFileSync(tempFile, contentToPrint, "utf-8");
-            const isLprAvailable = await execAsync("which lpr").then(() => true).catch(() => false);
-            if (isLprAvailable) {
+            fs_1.default.writeFileSync(tempFile, content, "utf-8");
+            try {
                 await execAsync(`lpr -P "${options.printerName}" "${tempFile}"`);
             }
-            else {
+            catch (e) {
                 await execAsync(`lp -d "${options.printerName}" "${tempFile}"`);
             }
             setTimeout(() => {
@@ -134,25 +116,18 @@ class PrintingService {
                 }
                 catch (e) { }
             }, 2000);
-            return `Documento impreso en ${options.printerName}`;
+            return `Impreso: ${options.printerName}`;
         }
         catch (error) {
-            throw new Error(`Error en impresión Unix: ${error.message}`);
+            throw new Error(`Error Unix: ${error.message}`);
         }
     }
-    /**
-     * Función principal que elige el sistema operativo y llama al método apropiado
-     */
     static async print(options) {
-        const platform = process.platform;
-        if (platform === "win32") {
+        if (process.platform === "win32") {
             return this.printToWindowsPrinter(options);
         }
-        else if (platform === "linux" || platform === "darwin") {
-            return this.printToUnixPrinter(options);
-        }
         else {
-            throw new Error(`Plataforma no soportada: ${platform}`);
+            return this.printToUnixPrinter(options);
         }
     }
 }
