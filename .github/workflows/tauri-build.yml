@@ -25,7 +25,8 @@ jobs:
       - name: Compile Backend
         run: |
           cd frontend/src-tauri/resources/backend
-          npm install
+          rm -r node_modules -Force -ErrorAction SilentlyContinue
+          npm install --force
           npm run build
       
       - name: Verify Backend Compilation
