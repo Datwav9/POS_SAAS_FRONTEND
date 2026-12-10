@@ -11,123 +11,52 @@ const os_1 = __importDefault(require("os"));
 const fs_1 = __importDefault(require("fs"));
 const execAsync = (0, util_1.promisify)(child_process_1.exec);
 class PrintingService {
-    static htmlToThermalText(htmlContent, paperSize = "80mm") {
-        const width = paperSize === "80mm" ? 80 : 58;
-        let text = htmlContent
-            .replace(/<[^>]*>/g, "")
-            .replace(/&nbsp;/g, " ")
-            .replace(/&#39;/g, "'")
-            .replace(/&quot;/g, '"')
-            .replace(/&amp;/g, "&");
-        const lines = text.split("\n").map((line) => {
-            const trimmed = line.trim();
-            if (trimmed.length === 0)
-                return "";
-            if (trimmed.length <= width)
-                return trimmed;
-            const result = [];
-            for (let i = 0; i < trimmed.length; i += width) {
-                result.push(trimmed.substring(i, i + width));
-            }
-            return result.join("\n");
-        });
-        return lines.join("\n");
-    }
-    static async printToWindowsPrinter(options) {
+    static async print(options) {
         try {
-            const isPlainText = !options.htmlContent.includes('<');
-            const content = isPlainText ? options.htmlContent : this.htmlToThermalText(options.htmlContent, options.paperSize);
-            console.log('\n🖨️  === WINDOWS PRINTER DEBUG ===');
-            console.log('📝 ¿Es texto plano?:', isPlainText);
-            console.log('📏 Largo:', content.length);
-            console.log('=====================================\n');
+            // Paso 1: Limpiar HTML si es necesario
+            const isHtml = options.htmlContent.includes('<');
+            let textContent = options.htmlContent;
+            if (isHtml) {
+                textContent = textContent
+                    .replace(/<[^>]*>/g, "")
+                    .replace(/&nbsp;/g, " ")
+                    .replace(/&#39;/g, "'")
+                    .replace(/&quot;/g, '"')
+                    .replace(/&amp;/g, "&");
+            }
+            console.log('\n📄 IMPRIMIR - Contenido limpio:', textContent.substring(0, 100));
+            // Paso 2: Crear archivo temporal
             const tempDir = os_1.default.tmpdir();
             const tempFile = path_1.default.join(tempDir, `ticket_${Date.now()}.txt`);
-            fs_1.default.writeFileSync(tempFile, content, "utf-8");
-            const stats = fs_1.default.statSync(tempFile);
-            console.log('💾 Guardado:', tempFile);
-            console.log('📄 Tamaño:', stats.size, 'bytes');
-            console.log('🔍 Validando impresora:', options.printerName);
-            const validateCommand = `powershell -NoProfile -Command "Get-Printer -Name '${options.printerName}' -ErrorAction Stop"`;
+            fs_1.default.writeFileSync(tempFile, textContent, "utf-8");
+            console.log('💾 Archivo:', tempFile);
+            console.log('📏 Tamaño:', fs_1.default.statSync(tempFile).size, 'bytes');
+            // Paso 3: Enviar a impresora
+            console.log('🖨️  Enviando a:', options.printerName);
+            const printCmd = `print /d:"${options.printerName}" "${tempFile}"`;
             try {
-                await execAsync(validateCommand);
-                console.log('✅ Impresora encontrada');
-            }
-            catch (e) {
-                throw new Error(`Impresora no encontrada: ${options.printerName}`);
-            }
-            const printCommand = `print /d:"${options.printerName}" "${tempFile}"`;
-            console.log('🔄 Enviando ticket a impresora...');
-            try {
-                const { stdout } = await execAsync(printCommand);
-                console.log('✅ Ticket enviado');
-                if (stdout)
-                    console.log('STDOUT:', stdout);
+                const { stdout, stderr } = await execAsync(printCmd);
+                console.log('✅ ENVIADO');
                 setTimeout(() => {
                     try {
                         fs_1.default.unlinkSync(tempFile);
                     }
                     catch (e) { }
-                }, 3000);
-                return `Ticket enviado a: ${options.printerName}`;
+                }, 2000);
+                return "OK";
             }
-            catch (directError) {
-                console.log('⚠️  Intentando PowerShell...');
-                const psCommand = `powershell -NoProfile -Command "Get-Content '${tempFile}' -Encoding UTF8 | Out-Printer -Name '${options.printerName}'"`;
-                try {
-                    const { stdout } = await execAsync(psCommand);
-                    console.log('✅ Impreso con PowerShell');
-                    if (stdout)
-                        console.log('STDOUT:', stdout);
-                    setTimeout(() => {
-                        try {
-                            fs_1.default.unlinkSync(tempFile);
-                        }
-                        catch (e) { }
-                    }, 3000);
-                    return `Ticket impreso: ${options.printerName}`;
-                }
-                catch (psError) {
-                    console.log('❌ Error:', psError.message);
-                    throw new Error(`No se pudo imprimir: ${psError.message}`);
-                }
-            }
-        }
-        catch (error) {
-            throw new Error(`Error Windows: ${error.message}`);
-        }
-    }
-    static async printToUnixPrinter(options) {
-        try {
-            const isPlainText = !options.htmlContent.includes('<');
-            const content = isPlainText ? options.htmlContent : this.htmlToThermalText(options.htmlContent, options.paperSize);
-            const tempDir = os_1.default.tmpdir();
-            const tempFile = path_1.default.join(tempDir, `ticket_${Date.now()}.txt`);
-            fs_1.default.writeFileSync(tempFile, content, "utf-8");
-            try {
-                await execAsync(`lpr -P "${options.printerName}" "${tempFile}"`);
-            }
-            catch (e) {
-                await execAsync(`lp -d "${options.printerName}" "${tempFile}"`);
-            }
-            setTimeout(() => {
+            catch (err) {
+                console.log('❌ Error print, limpiando...');
                 try {
                     fs_1.default.unlinkSync(tempFile);
                 }
                 catch (e) { }
-            }, 2000);
-            return `Impreso: ${options.printerName}`;
+                throw err;
+            }
         }
         catch (error) {
-            throw new Error(`Error Unix: ${error.message}`);
-        }
-    }
-    static async print(options) {
-        if (process.platform === "win32") {
-            return this.printToWindowsPrinter(options);
-        }
-        else {
-            return this.printToUnixPrinter(options);
+            console.error('ERROR IMPRESION:', error.message);
+            throw error;
         }
     }
 }
