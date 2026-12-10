@@ -66,54 +66,79 @@ class PrintingService {
             const tempDir = os_1.default.tmpdir();
             const tempFile = path_1.default.join(tempDir, `ticket_${Date.now()}.txt`);
             fs_1.default.writeFileSync(tempFile, contentToPrint, "utf-8");
+            // Verificar que el archivo fue guardado correctamente
+            const stats = fs_1.default.statSync(tempFile);
             console.log('💾 Archivo temporal guardado en:', tempFile);
+            console.log('📄 Tamaño del archivo:', stats.size, 'bytes');
             try {
                 // Intentar primero con comando directo (mejor para térmicas)
                 // Usar "print" command de Windows para enviar directo a la impresora
-                const printCommand = `print /d:"\\\\?\\${options.printerName}" "${tempFile}"`;
-                console.log('🔄 Intentando comando directo (print)...');
+                const printCommand = `print /d:"${options.printerName}" "${tempFile}"`;
+                console.log('🔄 Intentando comando:', printCommand);
                 try {
-                    await execAsync(printCommand);
-                    console.log('✅ Impresión exitosa con comando directo');
-                    // Limpiar archivo temporal después de 1 segundo
+                    const { stdout, stderr } = await execAsync(printCommand);
+                    console.log('✅ Impresión enviada con comando directo');
+                    if (stdout)
+                        console.log('STDOUT:', stdout);
+                    if (stderr)
+                        console.log('STDERR:', stderr);
+                    // Dar más tiempo antes de borrar el archivo (5 segundos)
                     setTimeout(() => {
                         try {
                             fs_1.default.unlinkSync(tempFile);
+                            console.log('🗑️  Archivo temporal eliminado');
                         }
                         catch (e) {
                             // Ignorar errores al eliminar
                         }
-                    }, 1000);
+                    }, 5000);
                     return `Documento enviado a impresora: ${options.printerName}`;
                 }
                 catch (directError) {
                     // Si falla comando directo, intentar con PowerShell
-                    console.log('⚠️  Comando directo falló, intentando PowerShell...');
-                    const psCommand = `powershell -NoProfile -Command "(Get-Content '${tempFile}') | Out-Printer -Name '${options.printerName}'"`;
+                    console.log('⚠️  Comando directo falló:', directError.message);
+                    console.log('🔄 Intentando PowerShell Out-Printer...');
+                    const psCommand = `powershell -NoProfile -Command "Get-Content '${tempFile}' | Out-Printer -Name '${options.printerName}'"`;
                     try {
-                        await execAsync(psCommand);
+                        const { stdout, stderr } = await execAsync(psCommand);
                         console.log('✅ Impresión exitosa con PowerShell');
+                        if (stdout)
+                            console.log('STDOUT:', stdout);
+                        if (stderr)
+                            console.log('STDERR:', stderr);
                         setTimeout(() => {
                             try {
                                 fs_1.default.unlinkSync(tempFile);
+                                console.log('🗑️  Archivo temporal eliminado');
                             }
                             catch (e) { }
-                        }, 1000);
+                        }, 5000);
                         return `Documento impreso en ${options.printerName}`;
                     }
                     catch (psError) {
                         // Si PowerShell falla, intentar con Notepad como último recurso
-                        console.log('⚠️  PowerShell falló, intentando Notepad...');
-                        const notepadCommand = `start /min notepad.exe /p "${tempFile}" > nul`;
-                        await execAsync(notepadCommand);
-                        console.log('✅ Impresión con Notepad ejecutada');
-                        setTimeout(() => {
-                            try {
-                                fs_1.default.unlinkSync(tempFile);
-                            }
-                            catch (e) { }
-                        }, 2000);
-                        return `Documento impreso en ${options.printerName}`;
+                        console.log('⚠️  PowerShell falló:', psError.message);
+                        console.log('🔄 Intentando Notepad...');
+                        const notepadCommand = `start /wait notepad.exe /p "${tempFile}"`;
+                        try {
+                            const { stdout, stderr } = await execAsync(notepadCommand);
+                            console.log('✅ Impresión con Notepad ejecutada');
+                            if (stdout)
+                                console.log('STDOUT:', stdout);
+                            if (stderr)
+                                console.log('STDERR:', stderr);
+                            setTimeout(() => {
+                                try {
+                                    fs_1.default.unlinkSync(tempFile);
+                                    console.log('🗑️  Archivo temporal eliminado');
+                                }
+                                catch (e) { }
+                            }, 5000);
+                            return `Documento impreso en ${options.printerName}`;
+                        }
+                        catch (notepadError) {
+                            throw new Error(`Todos los métodos fallaron. Último error: ${notepadError.message}`);
+                        }
                     }
                 }
             }
