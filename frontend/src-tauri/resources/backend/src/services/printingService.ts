@@ -57,9 +57,23 @@ export class PrintingService {
       
       const { stdout, stderr } = await execAsync(printCmd);
       
-      console.log('✅ Comando print ejecutado');
-      if (stdout) console.log('   STDOUT:', stdout);
-      if (stderr) console.log('   STDERR:', stderr);
+      // ⚠️ IMPORTANTE: print /d: devuelve 0 incluso si falla
+      // Revisar STDOUT/STDERR para detectar errores
+      const output = (stdout + stderr).toLowerCase();
+      
+      if (output.includes('no se puede inicializar') || 
+          output.includes('cannot initialize') ||
+          output.includes('error') ||
+          output.includes('fallo')) {
+        console.log('❌ Error detectado en STDOUT/STDERR:');
+        if (stdout) console.log('   STDOUT:', stdout.trim());
+        if (stderr) console.log('   STDERR:', stderr.trim());
+        return false;
+      }
+      
+      console.log('✅ Comando print ejecutado correctamente');
+      if (stdout) console.log('   STDOUT:', stdout.trim());
+      if (stderr) console.log('   STDERR:', stderr.trim());
       
       return true;
     } catch (error: any) {
@@ -74,18 +88,55 @@ export class PrintingService {
   static async tryPowerShellMethod(printerName: string, tempFile: string): Promise<boolean> {
     try {
       console.log('\n🔄 Método 2: Intentando PowerShell Out-Printer...');
-      const psCmd = `powershell -NoProfile -Command "Get-Content -Path '${tempFile}' -Raw | Out-Printer -Name '${printerName}'"`;
+      
+      // Primero verificar que la impresora esté disponible
+      try {
+        const statusCmd = `powershell -NoProfile -Command "Get-PrinterDriver | Where-Object {$_.Name -match '.*'} | Select-Object -First 1"`;
+        await execAsync(statusCmd);
+      } catch (e) {
+        console.log('⚠️  Advertencia: Drivers de impresora no encontrados');
+      }
+      
+      const psCmd = `powershell -NoProfile -Command "Get-Content -Path '${tempFile}' -Raw | Out-Printer -Name '${printerName}' -ErrorAction Stop"`;
       console.log('📋 Comando PowerShell');
       
       const { stdout, stderr } = await execAsync(psCmd);
       
-      console.log('✅ PowerShell Out-Printer ejecutado');
-      if (stdout) console.log('   STDOUT:', stdout);
-      if (stderr) console.log('   STDERR:', stderr);
+      const output = (stdout + stderr).toLowerCase();
+      if (output.includes('error') || output.includes('no existe')) {
+        console.log('❌ Error detectado:');
+        if (stdout) console.log('   STDOUT:', stdout.trim());
+        if (stderr) console.log('   STDERR:', stderr.trim());
+        return false;
+      }
+      
+      console.log('✅ PowerShell Out-Printer ejecutado correctamente');
+      if (stdout) console.log('   STDOUT:', stdout.trim());
+      if (stderr) console.log('   STDERR:', stderr.trim());
       
       return true;
     } catch (error: any) {
       console.log('❌ Método 2 falló:', error.message);
+      return false;
+    }
+  }
+
+  /**
+   * Intenta imprimir usando WinPrint (alternativo a print /d:)
+   */
+  static async tryWinPrintMethod(printerName: string, tempFile: string): Promise<boolean> {
+    try {
+      console.log('\n🔄 Método 2.5: Intentando WinPrint (alternativo)...');
+      const winprintCmd = `rundll32 printui.dll,PrintUIEntry /q /n "${printerName}" /pt "${tempFile}" "${printerName}" ""`;
+      
+      const { stdout, stderr } = await execAsync(winprintCmd);
+      console.log('✅ WinPrint ejecutado');
+      if (stdout) console.log('   STDOUT:', stdout.trim());
+      if (stderr) console.log('   STDERR:', stderr.trim());
+      
+      return true;
+    } catch (error: any) {
+      console.log('❌ Método 2.5 falló:', error.message);
       return false;
     }
   }
@@ -121,20 +172,39 @@ export class PrintingService {
       
       const foundName = stdout.trim();
       console.log('✅ Impresora encontrada:', foundName);
+      
+      // Obtener estado detallado
+      try {
+        const { stdout: statusOutput } = await execAsync(
+          `powershell -NoProfile -Command "Get-Printer -Name '${printerName}' | Select-Object PrinterStatus, State"`
+        );
+        console.log('📊 Estado de impresora:', statusOutput.trim());
+      } catch (e) {
+        // Ignorar si no se puede obtener estado
+      }
+      
       return { exists: true, actualName: foundName };
     } catch (error: any) {
       console.log('⚠️  Impresora NO ENCONTRADA. Listando disponibles...');
       
       try {
         const { stdout } = await execAsync(
-          `powershell -NoProfile -Command "Get-Printer | Select-Object -ExpandProperty Name | ConvertTo-Json"`
+          `powershell -NoProfile -Command "Get-Printer | Select-Object Name, PrinterStatus | ConvertTo-Json"`
         );
         
-        const printers = JSON.parse(stdout);
-        const printersList = Array.isArray(printers) ? printers : [printers];
-        
-        console.log('📋 Impresoras del sistema:');
-        printersList.forEach((p: string) => console.log('   - ' + p));
+        try {
+          const printers = JSON.parse(stdout);
+          const printersList = Array.isArray(printers) ? printers : [printers];
+          
+          console.log('📋 Impresoras del sistema:');
+          printersList.forEach((p: any) => {
+            const status = p.PrinterStatus || 'Desconocido';
+            console.log(`   - ${p.Name} (${status})`);
+          });
+        } catch (parseErr) {
+          console.log('📋 Impresoras disponibles:');
+          console.log(stdout);
+        }
       } catch (e) {
         console.log('❌ No se pudo listar impresoras');
       }
@@ -187,26 +257,33 @@ export class PrintingService {
       // Método 1: print /d: (recomendado)
       printResult = await this.tryPrintCommand(options.printerName, tempFile);
 
+      // Método 2.5: WinPrint (alternativo a print /d:)
+      if (!printResult) {
+        printResult = await this.tryWinPrintMethod(options.printerName, tempFile);
+      }
+
       // Método 2: PowerShell Out-Printer (si falla método 1)
       if (!printResult) {
         printResult = await this.tryPowerShellMethod(options.printerName, tempFile);
       }
 
-      // Método 3: Notepad (último recurso)
+      // Método 3: Notepad (último recurso para texto)
       if (!printResult) {
         printResult = await this.tryNotePadMethod(options.printerName, tempFile);
       }
 
-      // Método 4: ESC/POS si todo falla
+      // Método 4: ESC/POS si todo falla (para impresoras térmicas)
       if (!printResult) {
-        console.log('\n🔄 Método 4: Intentando ESC/POS...');
+        console.log('\n🔄 Método 4: Intentando ESC/POS (para impresoras térmicas)...');
         const escPosBuffer = this.textToEscPos(textContent, options.paperSize as "58mm" | "80mm");
         const escPosFile = path.join(tempDir, `ticket_${Date.now()}.prn`);
         fs.writeFileSync(escPosFile, escPosBuffer);
+        console.log('💾 Archivo ESC/POS:', escPosFile);
         
         printResult = await this.tryPrintCommand(options.printerName, escPosFile);
         
         if (!printResult) {
+          console.log('   Intentando PowerShell con ESC/POS...');
           printResult = await this.tryPowerShellMethod(options.printerName, escPosFile);
         }
         
@@ -217,7 +294,7 @@ export class PrintingService {
       }
 
       if (!printResult) {
-        throw new Error('Todos los métodos de impresión fallaron');
+        throw new Error('Todos los métodos de impresión fallaron. La impresora podría estar: desconectada, sin driver, en pausa/error, o sin permisos.');
       }
 
       console.log('\n✅ IMPRESIÓN COMPLETADA EXITOSAMENTE');
