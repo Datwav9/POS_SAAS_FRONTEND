@@ -107,74 +107,62 @@ export class PrintingService {
         console.log('💾 Archivo ESC/POS guardado:', escPosFile);
         console.log('📏 Tamaño ESC/POS:', escPosBuffer.length, 'bytes');
         
-        // Obtener puerto de la impresora
-        try {
-          const { stdout: portOutput } = await execAsync(
-            `powershell -NoProfile -Command "Get-Printer -Name '${options.printerName}' | Select-Object -ExpandProperty PortName"`
-          );
-          
-          const port = portOutput.trim();
-          console.log('\n📌 Puerto detectado:', port);
-          
-      // Intentar enviar ESC/POS binario directamente via PowerShell
-      console.log('\n🔄 Enviando ESC/POS binario via PowerShell...');
-      
-      // Convertir buffer a string hexadecimal para pasar por PowerShell
-      const hexString = escPosBuffer.toString('hex').toUpperCase();
-      console.log('📋 ESC/POS en hex (primeros 100 chars):', hexString.substring(0, 100));
-      
-      const psCmd = `powershell -NoProfile -Command "
-        try {
-          \\$port = '${port}'
-          \\$hexData = '${hexString}'
-          
-          # Convertir hex a bytes
-          \\$bytes = @()
-          for (\\$i = 0; \\$i -lt \\$hexData.Length; \\$i += 2) {
-            \\$bytes += [byte]::Parse(\\$hexData.Substring(\\$i, 2), 'HexNumber')
-          }
-          
-          Write-Host 'DEBUG: Convertidos' \\$bytes.Count 'bytes desde hex'
-          
-          # Intentar escribir al puerto
-          \\$stream = [System.IO.File]::OpenWrite('\\\\\\\\.\\\\\${port}')
-          \\$stream.Write(\\$bytes, 0, \\$bytes.Count)
-          \\$stream.Flush()
-          \\$stream.Close()
-          
-          Write-Host 'SUCCESS: Bytes enviados al puerto'
-        } catch {
-          Write-Error \\$_.Exception.Message
-          exit 1
-        }
-      "`;
-
-      console.log('🔄 Ejecutando comando PowerShell...');
-      
+        console.log('\n🔄 Enviando ESC/POS binario via PowerShell Out-Printer...');
+        
+        // Leer el archivo binario y pasarlo a Out-Printer
+        const psCmd = `powershell -NoProfile -Command "
       try {
-        const { stdout: psOutput, stderr: psError } = await execAsync(psCmd, { maxBuffer: 10 * 1024 * 1024, timeout: 10000 });
-        
-        console.log('📤 STDOUT:', psOutput.trim());
-        if (psError) console.log('📤 STDERR:', psError.trim());
-        
-        if (psOutput.includes('SUCCESS') || psOutput.includes('enviados')) {
-          console.log('\n✅ IMPRESIÓN COMPLETADA EXITOSAMENTE');
-          console.log('='.repeat(80) + '\n');
-          
-          setTimeout(() => {
-            try { if (tempFile) fs.unlinkSync(tempFile); } catch (e) {}
-            try { if (escPosFile) fs.unlinkSync(escPosFile); } catch (e) {}
-          }, 1000);
-          
-          return "OK";
-        } else {
-          console.log('⚠️  PowerShell no reportó éxito, intentando método alternativo...');
-        }
-      } catch (psError: any) {
-        console.log('⚠️  PowerShell falló:', psError.message);
+        \\$printerName = '${options.printerName.replace(/'/g, "\\'")}' 
+        \\$filePath = '${escPosFile.replace(/\\/g, '\\\\')}'
+            
+        Write-Host 'DEBUG: Leyendo archivo binario'
+        \\$bytes = [System.IO.File]::ReadAllBytes(\\$filePath)
+        Write-Host 'DEBUG: Leidos' \\$bytes.Count 'bytes'
+            
+        Write-Host 'DEBUG: Creando memoria stream'
+        \\$stream = New-Object System.IO.MemoryStream
+        \\$stream.Write(\\$bytes, 0, \\$bytes.Count)
+        \\$stream.Seek(0, 'Begin') | Out-Null
+            
+        Write-Host 'DEBUG: Enviando a impresora'
+        \\$stream | Out-Printer -Name \\$printerName -ErrorAction Stop
+        \\$stream.Close()
+            
+        Write-Host 'SUCCESS: Archivo binario enviado'
+      } catch {
+        Write-Error \\$_.Exception.Message
+        exit 1
       }
-        } catch (portError) {
-          console.log('⚠️  No se pudo obtener puerto, usando Out-Printer...');
+        "`;
+
+        console.log('🔄 Ejecutando PowerShell...');
+        
+        try {
+      const { stdout: psOutput, stderr: psError } = await execAsync(psCmd, { maxBuffer: 10 * 1024 * 1024, timeout: 15000 });
+          
+      console.log('📤 STDOUT:');
+      console.log(psOutput);
+          
+      if (psError) {
+        console.log('📤 STDERR:');
+        console.log(psError);
+      }
+          
+      if (!psOutput.includes('error') && !psOutput.toLowerCase().includes('excepción')) {
+        console.log('\n✅ IMPRESIÓN COMPLETADA EXITOSAMENTE');
+        console.log('='.repeat(80) + '\n');
+            
+        setTimeout(() => {
+          try { if (tempFile) fs.unlinkSync(tempFile); } catch (e) {}
+          try { if (escPosFile) fs.unlinkSync(escPosFile); } catch (e) {}
+        }, 1000);
+            
+        return "OK";
+      } else {
+        console.log('⚠️  PowerShell reportó error, intentando alternativa...');
+      }
+        } catch (psError: any) {
+      console.log('⚠️  PowerShell falló:', psError.message);
         }
       }
       
