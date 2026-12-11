@@ -89,30 +89,21 @@ export class PrintingService {
     try {
       console.log('\n🔄 Método 2: Intentando PowerShell Out-Printer...');
       
-      // Primero verificar que la impresora esté disponible
-      try {
-        const statusCmd = `powershell -NoProfile -Command "Get-PrinterDriver | Where-Object {$_.Name -match '.*'} | Select-Object -First 1"`;
-        await execAsync(statusCmd);
-      } catch (e) {
-        console.log('⚠️  Advertencia: Drivers de impresora no encontrados');
-      }
-      
-      const psCmd = `powershell -NoProfile -Command "Get-Content -Path '${tempFile}' -Raw | Out-Printer -Name '${printerName}' -ErrorAction Stop"`;
-      console.log('📋 Comando PowerShell');
+      const psCmd = `powershell -NoProfile -Command "(Get-Content -Path '${tempFile}' -Raw) | Out-Printer -Name '${printerName}'"`;
+      console.log('📋 Enviando a impresora via PowerShell...');
       
       const { stdout, stderr } = await execAsync(psCmd);
       
       const output = (stdout + stderr).toLowerCase();
-      if (output.includes('error') || output.includes('no existe')) {
+      if (output.includes('error') || output.includes('no existe') || output.includes('cannot find')) {
         console.log('❌ Error detectado:');
         if (stdout) console.log('   STDOUT:', stdout.trim());
         if (stderr) console.log('   STDERR:', stderr.trim());
         return false;
       }
       
-      console.log('✅ PowerShell Out-Printer ejecutado correctamente');
+      console.log('✅ Impresión enviada via PowerShell');
       if (stdout) console.log('   STDOUT:', stdout.trim());
-      if (stderr) console.log('   STDERR:', stderr.trim());
       
       return true;
     } catch (error: any) {
@@ -122,21 +113,33 @@ export class PrintingService {
   }
 
   /**
-   * Intenta imprimir usando WinPrint (alternativo a print /d:)
+   * Intenta imprimir ESC/POS directamente usando PowerShell
    */
-  static async tryWinPrintMethod(printerName: string, tempFile: string): Promise<boolean> {
+  static async tryEscPosPowerShell(printerName: string, escPosBuffer: Buffer): Promise<boolean> {
     try {
-      console.log('\n🔄 Método 2.5: Intentando WinPrint (alternativo)...');
-      const winprintCmd = `rundll32 printui.dll,PrintUIEntry /q /n "${printerName}" /pt "${tempFile}" "${printerName}" ""`;
+      console.log('\n🔄 Intentando ESC/POS via PowerShell (método directo)...');
       
-      const { stdout, stderr } = await execAsync(winprintCmd);
-      console.log('✅ WinPrint ejecutado');
+      // Guardar buffer a archivo temporal
+      const tempDir = os.tmpdir();
+      const escPosFile = path.join(tempDir, `ticket_${Date.now()}.prn`);
+      fs.writeFileSync(escPosFile, escPosBuffer);
+      
+      // Enviar archivo binario a impresora
+      const psCmd = `powershell -NoProfile -Command "Get-Content -Path '${escPosFile}' -Encoding Byte -ReadCount 0 | Out-Printer -Name '${printerName}'"`;
+      
+      const { stdout, stderr } = await execAsync(psCmd);
+      
+      console.log('✅ ESC/POS enviado via PowerShell');
       if (stdout) console.log('   STDOUT:', stdout.trim());
-      if (stderr) console.log('   STDERR:', stderr.trim());
+      
+      // Limpiar archivo
+      setTimeout(() => {
+        try { fs.unlinkSync(escPosFile); } catch (e) {}
+      }, 2000);
       
       return true;
     } catch (error: any) {
-      console.log('❌ Método 2.5 falló:', error.message);
+      console.log('❌ ESC/POS via PowerShell falló:', error.message);
       return false;
     }
   }
@@ -254,43 +257,25 @@ export class PrintingService {
       // Paso 4: Intentar múltiples métodos
       let printResult = false;
 
-      // Método 1: print /d: (recomendado)
+      // Método 1: print /d: (recomendado pero falla en algunas impresoras)
       printResult = await this.tryPrintCommand(options.printerName, tempFile);
 
-      // Método 2.5: WinPrint (alternativo a print /d:)
-      if (!printResult) {
-        printResult = await this.tryWinPrintMethod(options.printerName, tempFile);
-      }
-
-      // Método 2: PowerShell Out-Printer (si falla método 1)
+      // Método 2: PowerShell Out-Printer (alternativa a print /d:)
       if (!printResult) {
         printResult = await this.tryPowerShellMethod(options.printerName, tempFile);
       }
 
-      // Método 3: Notepad (último recurso para texto)
+      // Método 3: ESC/POS (para impresoras térmicas específicamente)
       if (!printResult) {
-        printResult = await this.tryNotePadMethod(options.printerName, tempFile);
+        console.log('\n🔄 Método 3: Intentando ESC/POS (comandos binarios para impresoras térmicas)...');
+        const escPosBuffer = this.textToEscPos(textContent, options.paperSize as "58mm" | "80mm");
+        printResult = await this.tryEscPosPowerShell(options.printerName, escPosBuffer);
       }
 
-      // Método 4: ESC/POS si todo falla (para impresoras térmicas)
+      // Método 4: Notepad (último recurso)
       if (!printResult) {
-        console.log('\n🔄 Método 4: Intentando ESC/POS (para impresoras térmicas)...');
-        const escPosBuffer = this.textToEscPos(textContent, options.paperSize as "58mm" | "80mm");
-        const escPosFile = path.join(tempDir, `ticket_${Date.now()}.prn`);
-        fs.writeFileSync(escPosFile, escPosBuffer);
-        console.log('💾 Archivo ESC/POS:', escPosFile);
-        
-        printResult = await this.tryPrintCommand(options.printerName, escPosFile);
-        
-        if (!printResult) {
-          console.log('   Intentando PowerShell con ESC/POS...');
-          printResult = await this.tryPowerShellMethod(options.printerName, escPosFile);
-        }
-        
-        // Limpiar archivo ESC/POS
-        setTimeout(() => {
-          try { fs.unlinkSync(escPosFile); } catch (e) {}
-        }, 3000);
+        console.log('\n⚠️  Métodos principales fallaron. Abriendo Notepad para impresión manual...');
+        printResult = await this.tryNotePadMethod(options.printerName, tempFile);
       }
 
       if (!printResult) {
