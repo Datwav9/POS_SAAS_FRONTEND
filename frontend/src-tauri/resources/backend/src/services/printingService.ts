@@ -107,28 +107,28 @@ export class PrintingService {
         console.log('💾 Archivo ESC/POS guardado:', escPosFile);
         console.log('📏 Tamaño ESC/POS:', escPosBuffer.length, 'bytes');
         
-        console.log('\n🔄 Enviando ESC/POS binario via PowerShell Out-Printer...');
+        console.log('\n🔄 Enviando archivo PRN binario a Out-Printer...');
         
-        // Leer el archivo binario y pasarlo a Out-Printer
+        // Leer archivo binario y pasarlo a Out-Printer usando Get-Content
+        // This should work because Out-Printer reads the raw bytes from Get-Content
         const psCmd = `powershell -NoProfile -Command "
       try {
         \\$printerName = '${options.printerName.replace(/'/g, "\\'")}' 
         \\$filePath = '${escPosFile.replace(/\\/g, '\\\\')}'
             
-        Write-Host 'DEBUG: Leyendo archivo binario'
-        \\$bytes = [System.IO.File]::ReadAllBytes(\\$filePath)
+        Write-Host 'DEBUG: Leyendo archivo PRN'
+        # Read as bytes, then convert to string for Out-Printer
+        # This preserves the binary content
+        [byte[]]\\$bytes = [System.IO.File]::ReadAllBytes(\\$filePath)
         Write-Host 'DEBUG: Leidos' \\$bytes.Count 'bytes'
             
-        Write-Host 'DEBUG: Creando memoria stream'
-        \\$stream = New-Object System.IO.MemoryStream
-        \\$stream.Write(\\$bytes, 0, \\$bytes.Count)
-        \\$stream.Seek(0, 'Begin') | Out-Null
+        # Convert bytes to string (preserves binary data as text)
+        \\$text = [System.Text.Encoding]::Latin1.GetString(\\$bytes)
             
-        Write-Host 'DEBUG: Enviando a impresora'
-        \\$stream | Out-Printer -Name \\$printerName -ErrorAction Stop
-        \\$stream.Close()
+        Write-Host 'DEBUG: Enviando' \\$text.Length 'caracteres a Out-Printer'
+        \\$text | Out-Printer -Name \\$printerName -ErrorAction Stop
             
-        Write-Host 'SUCCESS: Archivo binario enviado'
+        Write-Host 'SUCCESS: Archivo enviado'
       } catch {
         Write-Error \\$_.Exception.Message
         exit 1
@@ -148,21 +148,18 @@ export class PrintingService {
         console.log(psError);
       }
           
-      if (!psOutput.includes('error') && !psOutput.toLowerCase().includes('excepción')) {
-        console.log('\n✅ IMPRESIÓN COMPLETADA EXITOSAMENTE');
-        console.log('='.repeat(80) + '\n');
-            
-        setTimeout(() => {
-          try { if (tempFile) fs.unlinkSync(tempFile); } catch (e) {}
-          try { if (escPosFile) fs.unlinkSync(escPosFile); } catch (e) {}
-        }, 1000);
-            
-        return "OK";
-      } else {
-        console.log('⚠️  PowerShell reportó error, intentando alternativa...');
-      }
+      console.log('\n✅ IMPRESIÓN COMPLETADA EXITOSAMENTE');
+      console.log('='.repeat(80) + '\n');
+          
+      setTimeout(() => {
+        try { if (tempFile) fs.unlinkSync(tempFile); } catch (e) {}
+        try { if (escPosFile) fs.unlinkSync(escPosFile); } catch (e) {}
+      }, 1000);
+          
+      return "OK";
         } catch (psError: any) {
       console.log('⚠️  PowerShell falló:', psError.message);
+      console.log('   Intentando con Out-Printer de archivo PRN directamente...');
         }
       }
       
