@@ -64,19 +64,42 @@ export class PrintingService {
           \\$printerName = '${options.printerName.replace(/'/g, "\\'")}' 
           \\$filePath = '${tempFile.replace(/\\/g, '\\\\')}'
           
+          Write-Host 'DEBUG: Leyendo archivo de'
+          Write-Host \\$filePath
+          
+          if (-not (Test-Path \\$filePath)) {
+            throw 'Archivo no existe: ' + \\$filePath
+          }
+          
+          Write-Host 'DEBUG: Contenido del archivo:'
           \\$content = Get-Content -Path \\$filePath -Raw -Encoding UTF8
+          Write-Host \\$content.Length 'bytes leidos'
+          
+          Write-Host 'DEBUG: Validando impresora'
+          \\$printer = Get-Printer -Name \\$printerName -ErrorAction Stop
+          Write-Host 'DEBUG: Impresora encontrada:' \\$printer.Name
+          
+          Write-Host 'DEBUG: Enviando a Out-Printer...'
           \\$content | Out-Printer -Name \\$printerName -ErrorAction Stop
           
-          Write-Host 'Impresion enviada'
+          Write-Host 'SUCCESS: Impresion enviada'
         } catch {
           Write-Error \\$_.Exception.Message
           exit 1
         }
       "`;
 
+      console.log('📋 Comando:', psCmd.substring(0, 200) + '...');
+      
       const { stdout, stderr } = await execAsync(psCmd, { maxBuffer: 10 * 1024 * 1024 });
       
-      if (stdout) console.log('   STDOUT:', stdout.trim());
+      console.log('📤 STDOUT completo:');
+      console.log(stdout);
+      
+      if (stderr) {
+        console.log('📤 STDERR:');
+        console.log(stderr);
+      }
       
       console.log('\n✅ IMPRESIÓN COMPLETADA EXITOSAMENTE');
       console.log('='.repeat(80) + '\n');
