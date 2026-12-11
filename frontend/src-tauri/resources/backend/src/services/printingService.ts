@@ -143,6 +143,7 @@ export class PrintingService {
 
   /**
    * Intenta imprimir ESC/POS directamente al puerto de la impresora
+   * Usa comando 'copy' de Windows que es más confiable para datos binarios
    */
   static async tryEscPosDirect(printerName: string, escPosBuffer: Buffer): Promise<boolean> {
     try {
@@ -156,38 +157,30 @@ export class PrintingService {
       console.log('💾 Archivo ESC/POS binario:', escPosFile);
       console.log('📏 Tamaño binario:', escPosBuffer.length, 'bytes');
       
-      // Intentar enviar archivo .prn directamente a la impresora
-      // PowerShell: obtener el puerto y enviar
-      const psCmd = `powershell -NoProfile -Command "
-        try {
-          \\$printerName = '${printerName}'
-          \\$filePath = '${escPosFile}'
-          
-          # Obtener información de la impresora
-          \\$printer = Get-Printer -Name \\$printerName -ErrorAction Stop
-          \\$port = \\$printer.PortName
-          
-          if ([string]::IsNullOrEmpty(\\$port)) {
-            Write-Error 'No se pudo obtener puerto de impresora'
-            exit 1
-          }
-          
-          Write-Host 'Puerto: '$port
-          
-          # Enviar archivo binario al puerto
-          [System.IO.File]::ReadAllBytes(\\$filePath) | Out-File -FilePath \\$port -Encoding Byte -NoNewline
-          
-          Write-Host 'ESC/POS enviado exitosamente'
-        } catch {
-          Write-Error \\$_.Exception.Message
-          exit 1
-        }
-      "`;
+      // Primero, obtener información del puerto
+      let portInfo = '';
+      try {
+        const { stdout } = await execAsync(
+          `powershell -NoProfile -Command "Get-Printer -Name '${printerName}' | Select-Object -ExpandProperty PortName"`
+        );
+        portInfo = stdout.trim();
+        console.log('📌 Puerto obtenido:', portInfo);
+      } catch (e) {
+        console.log('⚠️  No se pudo obtener puerto, intentando COM1 por defecto...');
+        portInfo = 'COM1:';
+      }
       
-      const { stdout, stderr } = await execAsync(psCmd);
+      // Usar comando copy /b para enviar datos binarios
+      // Este es más confiable que PowerShell para datos binarios
+      const copyCmd = `copy /b "${escPosFile}" "${portInfo}"`;
+      console.log('📋 Enviando via comando copy /b...');
+      
+      const { stdout, stderr } = await execAsync(copyCmd);
       
       if (stdout) console.log('   STDOUT:', stdout.trim());
-      if (stderr && !stderr.includes('Write-Error')) console.log('   STDERR:', stderr.trim());
+      if (stderr && !stderr.toLowerCase().includes('error')) console.log('   STDERR:', stderr.trim());
+      
+      console.log('✅ Archivo enviado al puerto');
       
       // Limpiar archivo
       setTimeout(() => {
@@ -197,8 +190,44 @@ export class PrintingService {
       return true;
     } catch (error: any) {
       console.log('❌ Envío directo falló:', error.message);
+      
+      // Si falla, intenta fallback a PowerShell Out-Printer
+      console.log('   Intentando fallback con PowerShell Out-Printer...');
       return false;
     }
+  }
+
+  /**
+   * Intenta múltiples puertos COM si el método directo falla
+   */
+  static async tryMultipleComPorts(escPosBuffer: Buffer): Promise<boolean> {
+    const comPorts = ['COM1:', 'COM3:', 'COM4:', 'LPT1:'];
+    
+    for (const port of comPorts) {
+      try {
+        console.log(`\n🔄 Intentando puerto ${port}...`);
+        
+        const tempDir = os.tmpdir();
+        const escPosFile = path.join(tempDir, `ticket_${Date.now()}.prn`);
+        fs.writeFileSync(escPosFile, escPosBuffer);
+        
+        const copyCmd = `copy /b "${escPosFile}" "${port}"`;
+        const { stdout, stderr } = await execAsync(copyCmd);
+        
+        console.log(`✅ Éxito en puerto ${port}`);
+        
+        setTimeout(() => {
+          try { fs.unlinkSync(escPosFile); } catch (e) {}
+        }, 2000);
+        
+        return true;
+      } catch (error: any) {
+        console.log(`❌ Puerto ${port} falló:`, error.message);
+      }
+    }
+    
+    console.log('❌ Ningún puerto COM funcionó');
+    return false;
   }
 
   /**
@@ -323,6 +352,12 @@ export class PrintingService {
         
         // Intentar enviar ESC/POS directamente al puerto
         printResult = await this.tryEscPosDirect(options.printerName, escPosBuffer);
+        
+        // Si falla, intentar múltiples puertos COM
+        if (!printResult) {
+          console.log('\n🔄 Intentando múltiples puertos COM...');
+          printResult = await this.tryMultipleComPorts(escPosBuffer);
+        }
       }
 
       // Si no es térmica o ESC/POS falla, intentar método tradicional
