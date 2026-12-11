@@ -142,24 +142,52 @@ export class PrintingService {
   }
 
   /**
-   * Intenta imprimir ESC/POS directamente usando PowerShell
+   * Intenta imprimir ESC/POS directamente al puerto de la impresora
    */
-  static async tryEscPosPowerShell(printerName: string, escPosBuffer: Buffer): Promise<boolean> {
+  static async tryEscPosDirect(printerName: string, escPosBuffer: Buffer): Promise<boolean> {
     try {
-      console.log('\n🔄 Intentando ESC/POS via PowerShell (método directo)...');
+      console.log('\n🔄 Enviando ESC/POS directamente al puerto de impresora...');
       
-      // Guardar buffer a archivo temporal
+      // Guardar buffer a archivo temporal binario
       const tempDir = os.tmpdir();
       const escPosFile = path.join(tempDir, `ticket_${Date.now()}.prn`);
       fs.writeFileSync(escPosFile, escPosBuffer);
       
-      // Enviar archivo binario a impresora
-      const psCmd = `powershell -NoProfile -Command "Get-Content -Path '${escPosFile}' -Encoding Byte -ReadCount 0 | Out-Printer -Name '${printerName}'"`;
+      console.log('💾 Archivo ESC/POS binario:', escPosFile);
+      console.log('📏 Tamaño binario:', escPosBuffer.length, 'bytes');
+      
+      // Intentar enviar archivo .prn directamente a la impresora
+      // PowerShell: obtener el puerto y enviar
+      const psCmd = `powershell -NoProfile -Command "
+        try {
+          \\$printerName = '${printerName}'
+          \\$filePath = '${escPosFile}'
+          
+          # Obtener información de la impresora
+          \\$printer = Get-Printer -Name \\$printerName -ErrorAction Stop
+          \\$port = \\$printer.PortName
+          
+          if ([string]::IsNullOrEmpty(\\$port)) {
+            Write-Error 'No se pudo obtener puerto de impresora'
+            exit 1
+          }
+          
+          Write-Host 'Puerto: '$port
+          
+          # Enviar archivo binario al puerto
+          [System.IO.File]::ReadAllBytes(\\$filePath) | Out-File -FilePath \\$port -Encoding Byte -NoNewline
+          
+          Write-Host 'ESC/POS enviado exitosamente'
+        } catch {
+          Write-Error \\$_.Exception.Message
+          exit 1
+        }
+      "`;
       
       const { stdout, stderr } = await execAsync(psCmd);
       
-      console.log('✅ ESC/POS enviado via PowerShell');
       if (stdout) console.log('   STDOUT:', stdout.trim());
+      if (stderr && !stderr.includes('Write-Error')) console.log('   STDERR:', stderr.trim());
       
       // Limpiar archivo
       setTimeout(() => {
@@ -168,7 +196,7 @@ export class PrintingService {
       
       return true;
     } catch (error: any) {
-      console.log('❌ ESC/POS via PowerShell falló:', error.message);
+      console.log('❌ Envío directo falló:', error.message);
       return false;
     }
   }
@@ -292,7 +320,9 @@ export class PrintingService {
       if (isThermalPrinter) {
         console.log('\n📋 Detectada impresora térmica. Usando ESC/POS como método principal...');
         const escPosBuffer = this.textToEscPos(textContent, options.paperSize as "58mm" | "80mm");
-        printResult = await this.tryEscPosPowerShell(options.printerName, escPosBuffer);
+        
+        // Intentar enviar ESC/POS directamente al puerto
+        printResult = await this.tryEscPosDirect(options.printerName, escPosBuffer);
       }
 
       // Si no es térmica o ESC/POS falla, intentar método tradicional
