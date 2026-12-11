@@ -107,46 +107,15 @@ export class PrintingService {
         console.log('💾 Archivo ESC/POS guardado:', escPosFile);
         console.log('📏 Tamaño ESC/POS:', escPosBuffer.length, 'bytes');
         
-        console.log('\n🔄 Enviando archivo PRN binario a Out-Printer...');
+        console.log('\n🔄 Enviando archivo PRN a impresora via Notepad...');
         
-        // Leer archivo binario y pasarlo a Out-Printer usando Get-Content
-        // This should work because Out-Printer reads the raw bytes from Get-Content
-        const psCmd = `powershell -NoProfile -Command "
-      try {
-        \\$printerName = '${options.printerName.replace(/'/g, "\\'")}' 
-        \\$filePath = '${escPosFile.replace(/\\/g, '\\\\')}'
-            
-        Write-Host 'DEBUG: Leyendo archivo PRN'
-        # Read as bytes, then convert to string for Out-Printer
-        # This preserves the binary content
-        [byte[]]\\$bytes = [System.IO.File]::ReadAllBytes(\\$filePath)
-        Write-Host 'DEBUG: Leidos' \\$bytes.Count 'bytes'
-            
-        # Convert bytes to string (preserves binary data as text)
-        \\$text = [System.Text.Encoding]::Latin1.GetString(\\$bytes)
-            
-        Write-Host 'DEBUG: Enviando' \\$text.Length 'caracteres a Out-Printer'
-        \\$text | Out-Printer -Name \\$printerName -ErrorAction Stop
-            
-        Write-Host 'SUCCESS: Archivo enviado'
-      } catch {
-        Write-Error \\$_.Exception.Message
-        exit 1
-      }
-        "`;
-
-        console.log('🔄 Ejecutando PowerShell...');
+        // Usar Notepad para imprimir - funciona con archivos binarios
+        const notepadCmd = `notepad /p "${escPosFile}"`;
+        console.log('📋 Comando:', notepadCmd);
         
         try {
-      const { stdout: psOutput, stderr: psError } = await execAsync(psCmd, { maxBuffer: 10 * 1024 * 1024, timeout: 15000 });
-          
-      console.log('📤 STDOUT:');
-      console.log(psOutput);
-          
-      if (psError) {
-        console.log('📤 STDERR:');
-        console.log(psError);
-      }
+      await execAsync(notepadCmd);
+      console.log('✅ Archivo enviado a Notepad para imprimir');
           
       console.log('\n✅ IMPRESIÓN COMPLETADA EXITOSAMENTE');
       console.log('='.repeat(80) + '\n');
@@ -157,9 +126,9 @@ export class PrintingService {
       }, 1000);
           
       return "OK";
-        } catch (psError: any) {
-      console.log('⚠️  PowerShell falló:', psError.message);
-      console.log('   Intentando con Out-Printer de archivo PRN directamente...');
+        } catch (notepadError: any) {
+      console.log('⚠️  Notepad falló:', notepadError.message);
+      console.log('   Intentando con Out-Printer como fallback...');
         }
       }
       
