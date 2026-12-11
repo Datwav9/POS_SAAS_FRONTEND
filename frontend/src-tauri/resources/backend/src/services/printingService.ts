@@ -16,33 +16,62 @@ interface PrintOptions {
 
 export class PrintingService {
   /**
-   * Convierte texto a ESC/POS (último recurso si print /d: falla)
+   * Convierte texto a ESC/POS (optimizado para impresoras térmicas de 80mm)
    */
   static textToEscPos(text: string, paperSize: "58mm" | "80mm" = "80mm"): Buffer {
     const encoder = new EscPosEncoder();
+    
+    // Inicializar impresora
     encoder.initialize();
     encoder.newline();
     
+    const width = paperSize === "80mm" ? 80 : 58; // Caracteres por línea
+    
+    // Procesar líneas de texto
     const lines = text.split('\n');
+    
     for (const line of lines) {
       if (line.trim() === '') {
+        // Línea vacía
         encoder.newline();
-      } else if (line.includes('====')) {
-        encoder.line(line);
-      } else if (line.trim().startsWith('$')) {
-        encoder.align('right').line(line).align('left');
+      } else if (line.includes('====') || line.includes('----')) {
+        // Línea separadora - ajustar al ancho
+        const separator = line.includes('====') ? '=' : '-';
+        encoder.line(separator.repeat(width));
+      } else if (line.trim().startsWith('$') || line.includes('Total') || line.includes('Subtotal')) {
+        // Línea con precio o totales (alinear a la derecha)
+        const trimmed = line.trim();
+        if (trimmed.length <= width) {
+          const padding = ' '.repeat(Math.max(0, width - trimmed.length));
+          encoder.align('right').line(padding + trimmed).align('left');
+        } else {
+          encoder.line(trimmed.substring(0, width));
+        }
       } else {
-        encoder.line(line);
+        // Texto normal
+        const trimmed = line.trim();
+        if (trimmed.length === 0) {
+          encoder.newline();
+        } else if (trimmed.length <= width) {
+          encoder.line(trimmed);
+        } else {
+          // Dividir líneas largas
+          for (let i = 0; i < trimmed.length; i += width) {
+            encoder.line(trimmed.substring(i, i + width));
+          }
+        }
       }
     }
     
+    // Alimentar papel y cortar
     encoder.newline();
     encoder.newline();
     encoder.newline();
     encoder.cut();
     
     const result = encoder.encode();
-    console.log('✅ Convertido a ESC/POS (', result.length, 'bytes)');
+    console.log('✅ Texto convertido a ESC/POS (', result.length, 'bytes) para papel de', paperSize);
+    
     return result;
   }
 
@@ -257,19 +286,24 @@ export class PrintingService {
       // Paso 4: Intentar múltiples métodos
       let printResult = false;
 
-      // Método 1: print /d: (recomendado pero falla en algunas impresoras)
-      printResult = await this.tryPrintCommand(options.printerName, tempFile);
+      // Para impresoras térmicas (58mm o 80mm), ESC/POS es el mejor método
+      const isThermalPrinter = options.paperSize === "58mm" || options.paperSize === "80mm";
+      
+      if (isThermalPrinter) {
+        console.log('\n📋 Detectada impresora térmica. Usando ESC/POS como método principal...');
+        const escPosBuffer = this.textToEscPos(textContent, options.paperSize as "58mm" | "80mm");
+        printResult = await this.tryEscPosPowerShell(options.printerName, escPosBuffer);
+      }
+
+      // Si no es térmica o ESC/POS falla, intentar método tradicional
+      if (!printResult) {
+        // Método 1: print /d: (recomendado pero falla en algunas impresoras)
+        printResult = await this.tryPrintCommand(options.printerName, tempFile);
+      }
 
       // Método 2: PowerShell Out-Printer (alternativa a print /d:)
       if (!printResult) {
         printResult = await this.tryPowerShellMethod(options.printerName, tempFile);
-      }
-
-      // Método 3: ESC/POS (para impresoras térmicas específicamente)
-      if (!printResult) {
-        console.log('\n🔄 Método 3: Intentando ESC/POS (comandos binarios para impresoras térmicas)...');
-        const escPosBuffer = this.textToEscPos(textContent, options.paperSize as "58mm" | "80mm");
-        printResult = await this.tryEscPosPowerShell(options.printerName, escPosBuffer);
       }
 
       // Método 4: Notepad (último recurso)
