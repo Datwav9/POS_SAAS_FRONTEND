@@ -20,8 +20,24 @@ export const getSalesReport = async (req: Request, res: Response) => {
     const { startDate, endDate, paymentMethod, userId } = req.query;
     
     let query = saleRepo.createQueryBuilder("sale")
-      .leftJoinAndSelect("sale.user", "user")
-      .leftJoinAndSelect("sale.customer", "customer")
+      .select([
+        "sale.id",
+        "sale.ticketNumber",
+        "sale.total",
+        "sale.subtotal",
+        "sale.tax",
+        "sale.paymentMethod",
+        "sale.status",
+        "sale.createdAt",
+        "sale.userId",
+        "sale.customerId",
+        "user.id",
+        "user.fullName",
+        "customer.id",
+        "customer.name"
+      ])
+      .leftJoin("sale.user", "user")
+      .leftJoin("sale.customer", "customer")
       .where("sale.status = :status", { status: "completed" });
     
     if (startDate && typeof startDate === 'string') {
