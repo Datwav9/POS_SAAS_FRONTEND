@@ -44,7 +44,7 @@ export class CashDrawer {
   @Column({ type: "datetime", nullable: true })
   closedAt: Date;
 
-  @Column({ type: "json", nullable: true })
+  @Column({ type: "simple-json", nullable: true })
   notes: any;
 
   @CreateDateColumn()

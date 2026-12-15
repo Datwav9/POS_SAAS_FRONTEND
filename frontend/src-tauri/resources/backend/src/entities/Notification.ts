@@ -39,7 +39,7 @@ export class Notification {
   @Column({ default: false })
   isRead: boolean;
 
-  @Column({ type: "json", nullable: true })
+  @Column({ type: "simple-json", nullable: true })
   metadata: any;
 
   @CreateDateColumn()

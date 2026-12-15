@@ -58,7 +58,7 @@ export class Sale {
   @Column({ type: "varchar", default: "completed" })
   status: SaleStatus;
 
-  @Column({ type: "json", nullable: true })
+  @Column({ type: "simple-json", nullable: true })
   paymentDetails: any;
 
   @CreateDateColumn()
