@@ -18,8 +18,24 @@ const getSalesReport = async (req, res) => {
     try {
         const { startDate, endDate, paymentMethod, userId } = req.query;
         let query = saleRepo.createQueryBuilder("sale")
-            .leftJoinAndSelect("sale.user", "user")
-            .leftJoinAndSelect("sale.customer", "customer")
+            .select([
+            "sale.id",
+            "sale.ticketNumber",
+            "sale.total",
+            "sale.subtotal",
+            "sale.tax",
+            "sale.paymentMethod",
+            "sale.status",
+            "sale.createdAt",
+            "sale.userId",
+            "sale.customerId",
+            "user.id",
+            "user.fullName",
+            "customer.id",
+            "customer.name"
+        ])
+            .leftJoin("sale.user", "user")
+            .leftJoin("sale.customer", "customer")
             .where("sale.status = :status", { status: "completed" });
         if (startDate && typeof startDate === 'string') {
             query = query.andWhere("sale.createdAt >= :startDate", { startDate });
@@ -76,28 +92,31 @@ exports.getSalesReport = getSalesReport;
 const getTopProductsReport = async (req, res) => {
     try {
         const { startDate, endDate, limit = 20 } = req.query;
-        // Obtener todos los sale items con sus ventas
-        const saleItems = await saleItemRepo.find({
-            relations: ["sale"],
-            where: {
-                sale: {
-                    status: "completed"
-                }
-            }
-        });
-        // Filtrar por fecha si es necesario
-        let filteredItems = saleItems;
+        // Obtener todos los sale items con sus ventas usando query builder
+        let query = saleItemRepo.createQueryBuilder("item")
+            .select([
+            "item.id",
+            "item.productId",
+            "item.productName",
+            "item.quantity",
+            "item.unitPrice",
+            "item.total",
+            "sale.id",
+            "sale.createdAt",
+            "sale.status"
+        ])
+            .leftJoin("item.sale", "sale")
+            .where("sale.status = :status", { status: "completed" });
         if (startDate && typeof startDate === 'string') {
-            const start = new Date(startDate);
-            filteredItems = filteredItems.filter(item => item.sale && new Date(item.sale.createdAt) >= start);
+            query = query.andWhere("sale.createdAt >= :startDate", { startDate });
         }
         if (endDate && typeof endDate === 'string') {
-            const end = new Date(endDate);
-            filteredItems = filteredItems.filter(item => item.sale && new Date(item.sale.createdAt) <= end);
+            query = query.andWhere("sale.createdAt <= :endDate", { endDate });
         }
+        const saleItems = await query.getMany();
         // Agrupar por producto
         const productMap = {};
-        for (const item of filteredItems) {
+        for (const item of saleItems) {
             if (!productMap[item.productId]) {
                 productMap[item.productId] = {
                     productId: item.productId,
@@ -198,32 +217,36 @@ exports.getTopCustomersReport = getTopCustomersReport;
 const getProfitReport = async (req, res) => {
     try {
         const { startDate, endDate } = req.query;
-        // Obtener todos los sale items
-        const saleItems = await saleItemRepo.find({
-            relations: ["sale", "product"],
-            where: {
-                sale: {
-                    status: "completed"
-                }
-            }
-        });
-        // Filtrar por fecha
-        let filteredItems = saleItems;
+        // Obtener todos los sale items usando query builder
+        let query = saleItemRepo.createQueryBuilder("item")
+            .select([
+            "item.id",
+            "item.productId",
+            "item.quantity",
+            "item.unitPrice",
+            "item.total",
+            "sale.id",
+            "sale.createdAt",
+            "sale.status",
+            "product.id",
+            "product.cost"
+        ])
+            .leftJoin("item.sale", "sale")
+            .leftJoin("item.product", "product")
+            .where("sale.status = :status", { status: "completed" });
         if (startDate && typeof startDate === 'string') {
-            const start = new Date(startDate);
-            filteredItems = filteredItems.filter(item => item.sale && new Date(item.sale.createdAt) >= start);
+            query = query.andWhere("sale.createdAt >= :startDate", { startDate });
         }
         if (endDate && typeof endDate === 'string') {
-            const end = new Date(endDate);
-            filteredItems = filteredItems.filter(item => item.sale && new Date(item.sale.createdAt) <= end);
+            query = query.andWhere("sale.createdAt <= :endDate", { endDate });
         }
+        const saleItems = await query.getMany();
         let totalRevenue = 0;
         let totalCost = 0;
-        for (const item of filteredItems) {
+        for (const item of saleItems) {
             totalRevenue += Number(item.total);
-            const product = await productRepo.findOne({ where: { id: item.productId } });
-            if (product) {
-                totalCost += (product.cost || 0) * item.quantity;
+            if (item.product) {
+                totalCost += (item.product.cost || 0) * item.quantity;
             }
         }
         const totalProfit = totalRevenue - totalCost;
@@ -287,6 +310,12 @@ const getSalesByHourReport = async (req, res) => {
     try {
         const { startDate, endDate } = req.query;
         let salesQuery = saleRepo.createQueryBuilder("sale")
+            .select([
+            "sale.id",
+            "sale.total",
+            "sale.createdAt",
+            "sale.status"
+        ])
             .where("sale.status = :status", { status: "completed" });
         if (startDate && typeof startDate === 'string') {
             salesQuery = salesQuery.andWhere("sale.createdAt >= :startDate", { startDate });
@@ -324,6 +353,12 @@ const getSalesByWeekdayReport = async (req, res) => {
     try {
         const { startDate, endDate } = req.query;
         let salesQuery = saleRepo.createQueryBuilder("sale")
+            .select([
+            "sale.id",
+            "sale.total",
+            "sale.createdAt",
+            "sale.status"
+        ])
             .where("sale.status = :status", { status: "completed" });
         if (startDate && typeof startDate === 'string') {
             salesQuery = salesQuery.andWhere("sale.createdAt >= :startDate", { startDate });

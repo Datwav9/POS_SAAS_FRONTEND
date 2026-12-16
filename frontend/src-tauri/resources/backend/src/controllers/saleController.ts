@@ -261,9 +261,31 @@ export const getSales = async (req: Request, res: Response) => {
     const { startDate, endDate, status } = req.query;
     
     let query = saleRepo.createQueryBuilder("sale")
-      .leftJoinAndSelect("sale.items", "items")
-      .leftJoinAndSelect("sale.user", "user")
-      .leftJoinAndSelect("sale.customer", "customer")
+      .select([
+        "sale.id",
+        "sale.ticketNumber",
+        "sale.total",
+        "sale.subtotal",
+        "sale.tax",
+        "sale.paymentMethod",
+        "sale.status",
+        "sale.createdAt",
+        "sale.userId",
+        "sale.customerId",
+        "items.id",
+        "items.productId",
+        "items.productName",
+        "items.quantity",
+        "items.unitPrice",
+        "items.total",
+        "user.id",
+        "user.fullName",
+        "customer.id",
+        "customer.name"
+      ])
+      .leftJoin("sale.items", "items")
+      .leftJoin("sale.user", "user")
+      .leftJoin("sale.customer", "customer")
       .orderBy("sale.createdAt", "DESC");
 
     if (startDate && typeof startDate === 'string') {
