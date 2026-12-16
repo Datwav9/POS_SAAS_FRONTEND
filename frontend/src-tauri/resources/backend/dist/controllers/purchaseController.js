@@ -102,11 +102,16 @@ const createPurchase = async (req, res) => {
             return res.status(404).json({ message: "Proveedor no encontrado" });
         }
         // Calcular totales
+        // EL PRECIO INGRESADO YA INCLUYE IVA, así que necesitamos extraerlo
         let subtotal = 0;
         let tax = 0;
         for (const item of items) {
-            subtotal += item.unitCost * item.quantity;
-            tax += (item.unitCost * item.quantity) * 0.16;
+            const totalWithIva = item.unitCost * item.quantity;
+            // Desglosar IVA: total / 1.16 = precio sin IVA
+            const itemSubtotal = totalWithIva / 1.16;
+            const itemTax = totalWithIva - itemSubtotal;
+            subtotal += itemSubtotal;
+            tax += itemTax;
         }
         const total = subtotal + tax;
         // Crear compra con estado 'pending' por defecto
@@ -132,15 +137,19 @@ const createPurchase = async (req, res) => {
         // Crear items de compra y actualizar stock SOLO cuando se complete
         // Por ahora solo guardamos los items sin actualizar stock
         for (const item of items) {
+            // EL PRECIO YA INCLUYE IVA, extraerlo
+            const totalWithIva = item.unitCost * item.quantity;
+            const itemSubtotal = totalWithIva / 1.16;
+            const itemTax = totalWithIva - itemSubtotal;
             const purchaseItem = purchaseItemRepo.create({
                 purchaseId: purchase.id,
                 productId: item.productId,
                 productName: item.productName,
                 quantity: item.quantity,
                 unitCost: item.unitCost,
-                subtotal: item.unitCost * item.quantity,
-                tax: (item.unitCost * item.quantity) * 0.16,
-                total: (item.unitCost * item.quantity) * 1.16
+                subtotal: itemSubtotal,
+                tax: itemTax,
+                total: totalWithIva
             });
             await purchaseItemRepo.save(purchaseItem);
             // NO actualizar stock aquí - solo cuando la compra se complete
@@ -478,12 +487,16 @@ const createBulkPurchaseOrders = async (req, res) => {
                 continue; // Saltar si proveedor no existe
             }
             // Calcular totales
+            // EL PRECIO INGRESADO YA INCLUYE IVA, así que necesitamos extraerlo
             let subtotal = 0;
             let tax = 0;
             for (const item of items) {
-                const itemSubtotal = item.unitCost * item.quantity;
+                const totalWithIva = item.unitCost * item.quantity;
+                // Desglosar IVA: total / 1.16 = precio sin IVA
+                const itemSubtotal = totalWithIva / 1.16;
+                const itemTax = totalWithIva - itemSubtotal;
                 subtotal += itemSubtotal;
-                tax += itemSubtotal * 0.16;
+                tax += itemTax;
             }
             const total = subtotal + tax;
             // Crear compra
@@ -508,15 +521,19 @@ const createBulkPurchaseOrders = async (req, res) => {
             for (const item of items) {
                 const product = await productRepo.findOne({ where: { id: item.productId } });
                 const productName = product?.name || 'Producto desconocido';
+                // EL PRECIO YA INCLUYE IVA, extraerlo
+                const totalWithIva = item.unitCost * item.quantity;
+                const itemSubtotal = totalWithIva / 1.16;
+                const itemTax = totalWithIva - itemSubtotal;
                 const purchaseItem = purchaseItemRepo.create({
                     purchaseId: purchase.id,
                     productId: item.productId,
                     productName,
                     quantity: item.quantity,
                     unitCost: item.unitCost,
-                    subtotal: item.unitCost * item.quantity,
-                    tax: (item.unitCost * item.quantity) * 0.16,
-                    total: (item.unitCost * item.quantity) * 1.16
+                    subtotal: itemSubtotal,
+                    tax: itemTax,
+                    total: totalWithIva
                 });
                 await purchaseItemRepo.save(purchaseItem);
             }
