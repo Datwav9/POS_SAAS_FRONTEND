@@ -35,6 +35,24 @@ interface DrawerStats {
   };
 }
 
+interface ReorderSuggestion {
+  supplier: {
+    id: string;
+    name: string;
+    phone?: string;
+    email?: string;
+  };
+  products: Array<{
+    id: string;
+    name: string;
+    barcode: string;
+    cost: number;
+    currentStock: number;
+    category: string;
+    quantityNeeded?: number;
+  }>;
+}
+
 interface ActiveDrawer {
   id: string;
   initialAmount: number;
@@ -60,6 +78,8 @@ const CashDrawer = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [showCloseModal, setShowCloseModal] = useState(false);
   const [showOrdersConfirmation, setShowOrdersConfirmation] = useState(false);
+  const [reorderSuggestions, setReorderSuggestions] = useState<ReorderSuggestion[]>([]);
+  const [reorderAvailable, setReorderAvailable] = useState(false);
 
   useEffect(() => {
     checkActiveDrawer();
@@ -142,6 +162,10 @@ const CashDrawer = () => {
         `Cierre completado - Efectivo: $${formatNumber(report.actualAmount).toFixed(2)} | ` +
         `Diferencia: $${formatNumber(report.difference).toFixed(2)} (${report.differenceStatus})`
       );
+      
+      // Guardar sugerencias de reorden
+      setReorderAvailable(response.data.reorderAvailable || false);
+      setReorderSuggestions(response.data.reorderSuggestions || []);
       
       setShowCloseModal(false);
       setActiveDrawer(null);
@@ -495,38 +519,86 @@ const CashDrawer = () => {
 
       {/* Modal de confirmación de pedidos a proveedores */}
       {showOrdersConfirmation && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full animate-in fade-in zoom-in duration-300">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full animate-in fade-in zoom-in duration-300 my-8">
             <div className="p-6">
               <div className="flex items-center gap-3 mb-4">
                 <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
                   <Package className="w-6 h-6 text-blue-600" />
                 </div>
-                <h3 className="text-xl font-bold text-slate-800">¿Hacer Pedidos?</h3>
+                <h3 className="text-xl font-bold text-slate-800">
+                  {reorderAvailable ? 'Sugerencias de Reorden' : '¿Deseas Finalizar?'}
+                </h3>
               </div>
 
-              <p className="text-slate-600 mb-6">
-                El turno ha sido cerrado exitosamente. ¿Deseas hacer pedidos a proveedores para productos con bajo stock?
-              </p>
-
-              <div className="flex gap-3">
-                <button
-                  onClick={handleFinishDrawer}
-                  className="flex-1 py-3 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition-all duration-200"
-                >
-                  No, Terminar
-                </button>
-                <button
-                  onClick={() => {
-                    setShowOrdersConfirmation(false);
-                    handleFinishDrawer();
-                  }}
-                  className="flex-1 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2"
-                >
-                  <Package className="w-4 h-4" />
-                  Sí, Hacer Pedidos
-                </button>
-              </div>
+              {reorderAvailable && reorderSuggestions.length > 0 ? (
+                <>
+                  <p className="text-slate-600 mb-4">
+                    Se recomienda hacer pedidos a los siguientes proveedores por productos con bajo stock:
+                  </p>
+                  
+                  <div className="space-y-4 max-h-96 overflow-y-auto mb-6">
+                    {reorderSuggestions.map((suggestion) => (
+                      <div key={suggestion.supplier.id} className="border border-slate-200 rounded-lg p-4">
+                        <h4 className="font-semibold text-slate-800 mb-2">
+                          📦 {suggestion.supplier.name}
+                        </h4>
+                        {suggestion.supplier.phone && (
+                          <p className="text-sm text-slate-600 mb-1">📞 {suggestion.supplier.phone}</p>
+                        )}
+                        {suggestion.supplier.email && (
+                          <p className="text-sm text-slate-600 mb-2">✉️ {suggestion.supplier.email}</p>
+                        )}
+                        <div className="text-sm text-slate-600 space-y-1">
+                          {suggestion.products.slice(0, 3).map((product) => (
+                            <div key={product.id} className="flex justify-between">
+                              <span>{product.name}</span>
+                              <span className="text-orange-600 font-medium">Stock: {product.currentStock}</span>
+                            </div>
+                          ))}
+                          {suggestion.products.length > 3 && (
+                            <p className="text-slate-500 italic">+{suggestion.products.length - 3} productos más</p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  
+                  <div className="flex gap-3">
+                    <button
+                      onClick={() => {
+                        setShowOrdersConfirmation(false);
+                        handleFinishDrawer();
+                      }}
+                      className="flex-1 py-3 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition-all duration-200"
+                    >
+                      Finalizar Después
+                    </button>
+                    <button
+                      onClick={() => navigate('/purchases')}
+                      className="flex-1 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2"
+                    >
+                      <Package className="w-4 h-4" />
+                      Ir a Hacer Pedidos
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="text-slate-600 mb-6">
+                    El turno ha sido cerrado exitosamente.
+                  </p>
+                  
+                  <div className="flex gap-3">
+                    <button
+                      onClick={handleFinishDrawer}
+                      className="flex-1 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200"
+                    >
+                      Finalizar
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>
