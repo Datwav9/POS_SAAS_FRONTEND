@@ -211,7 +211,7 @@ const CashDrawer = () => {
         return;
       }
 
-      const response = await api.post('/purchases/create', {
+      const response = await api.post('/purchases', {
         supplierId: selectedSupplier.supplier.id,
         items,
         notes: `Generado automáticamente al cierre de caja`
@@ -235,7 +235,11 @@ const CashDrawer = () => {
         handleFinishDrawer();
       }
     } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Error al crear orden');
+      console.error('Error al crear orden:', error);
+      const errorMsg = error.response?.data?.message || error.message || 'Error al crear orden';
+      toast.error(errorMsg);
+      console.log('Response data:', error.response?.data);
+      console.log('Status:', error.response?.status);
     } finally {
       setIsLoading(false);
     }
