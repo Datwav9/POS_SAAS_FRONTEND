@@ -163,9 +163,10 @@ const Purchases = () => {
     const product = supplierProducts.find(p => p.id === currentItem.productId);
     if (!product) return;
 
-    const subtotal = currentItem.quantity * currentItem.unitCost;
-    const tax = subtotal * 0.16;
-    const total = subtotal + tax;
+    // El precio ingresado YA INCLUYE IVA (16%)
+    const total = currentItem.quantity * currentItem.unitCost;
+    const subtotal = total / 1.16;
+    const tax = total - subtotal;
 
     const newItem: PurchaseItem = {
       productId: currentItem.productId,

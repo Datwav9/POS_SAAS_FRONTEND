@@ -80,6 +80,9 @@ const CashDrawer = () => {
   const [showOrdersConfirmation, setShowOrdersConfirmation] = useState(false);
   const [reorderSuggestions, setReorderSuggestions] = useState<ReorderSuggestion[]>([]);
   const [reorderAvailable, setReorderAvailable] = useState(false);
+  const [orderQuantities, setOrderQuantities] = useState<{ [key: string]: number }>({});
+  const [showOrderForm, setShowOrderForm] = useState(false);
+  const [selectedSupplier, setSelectedSupplier] = useState<ReorderSuggestion | null>(null);
 
   useEffect(() => {
     checkActiveDrawer();
@@ -187,6 +190,55 @@ const CashDrawer = () => {
       logout();
       navigate('/login');
     }, 500);
+  };
+
+  const handleCreateOrders = async () => {
+    if (!selectedSupplier) return;
+
+    setIsLoading(true);
+    try {
+      const items = selectedSupplier.products
+        .filter(p => (orderQuantities[p.id] || 0) > 0)
+        .map(p => ({
+          productId: p.id,
+          quantity: orderQuantities[p.id] || 0,
+          unitCost: p.cost
+        }));
+
+      if (items.length === 0) {
+        toast.error('Seleccione al menos un producto');
+        setIsLoading(false);
+        return;
+      }
+
+      const response = await api.post('/purchases/create', {
+        supplierId: selectedSupplier.supplier.id,
+        items,
+        notes: `Generado automáticamente al cierre de caja`
+      });
+
+      toast.success('Orden de compra creada exitosamente');
+      
+      // Limpiar cantidades y buscar si hay más proveedores
+      setOrderQuantities({});
+      const remainingSuggestions = reorderSuggestions.filter(
+        s => s.supplier.id !== selectedSupplier.supplier.id
+      );
+
+      if (remainingSuggestions.length > 0) {
+        setReorderSuggestions(remainingSuggestions);
+        setSelectedSupplier(remainingSuggestions[0]);
+        setShowOrderForm(true);
+      } else {
+        setShowOrderForm(false);
+        setShowOrdersConfirmation(false);
+        handleFinishDrawer();
+      }
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Error al crear orden');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const difference = stats && actualCashAmount ? actualCashAmount - stats.expectedCashAmount : 0;
@@ -518,7 +570,7 @@ const CashDrawer = () => {
       )}
 
       {/* Modal de confirmación de pedidos a proveedores */}
-      {showOrdersConfirmation && (
+      {showOrdersConfirmation && !showOrderForm && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full animate-in fade-in zoom-in duration-300 my-8">
             <div className="p-6">
@@ -575,11 +627,14 @@ const CashDrawer = () => {
                       Finalizar Después
                     </button>
                     <button
-                      onClick={() => navigate('/purchases')}
+                      onClick={() => {
+                        setSelectedSupplier(reorderSuggestions[0]);
+                        setShowOrderForm(true);
+                      }}
                       className="flex-1 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2"
                     >
                       <Package className="w-4 h-4" />
-                      Ir a Hacer Pedidos
+                      Comenzar Pedidos
                     </button>
                   </div>
                 </>
@@ -599,6 +654,72 @@ const CashDrawer = () => {
                   </div>
                 </>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showOrderForm && selectedSupplier && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full animate-in fade-in zoom-in duration-300 my-8">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
+                    <Package className="w-6 h-6 text-blue-600" />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-bold text-slate-800">{selectedSupplier.supplier.name}</h3>
+                    <p className="text-sm text-slate-600">Selecciona cantidades a pedir</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-4 max-h-96 overflow-y-auto mb-6">
+                {selectedSupplier.products.map((product) => (
+                  <div key={product.id} className="border border-slate-200 rounded-lg p-4">
+                    <div className="flex justify-between items-start mb-3">
+                      <div>
+                        <p className="font-medium text-slate-800">{product.name}</p>
+                        <p className="text-sm text-slate-600">Stock actual: {product.currentStock}</p>
+                        <p className="text-sm text-slate-600">Código: {product.barcode || 'N/A'}</p>
+                      </div>
+                      <p className="font-semibold text-blue-600">${product.cost.toFixed(2)}</p>
+                    </div>
+                    <input
+                      type="number"
+                      min="0"
+                      value={orderQuantities[product.id] || 0}
+                      onChange={(e) => {
+                        const qty = parseInt(e.target.value) || 0;
+                        setOrderQuantities({
+                          ...orderQuantities,
+                          [product.id]: qty
+                        });
+                      }}
+                      placeholder="Cantidad a pedir"
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setShowOrderForm(false)}
+                  disabled={isLoading}
+                  className="flex-1 py-3 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition-all duration-200 disabled:opacity-50"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={handleCreateOrders}
+                  disabled={isLoading}
+                  className="flex-1 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 disabled:opacity-50 flex items-center justify-center gap-2"
+                >
+                  {isLoading ? 'Creando...' : 'Crear Orden'}
+                </button>
+              </div>
             </div>
           </div>
         </div>
