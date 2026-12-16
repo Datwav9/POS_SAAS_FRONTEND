@@ -17,10 +17,8 @@
   "dependencies": {
     "@headlessui/react": "^2.2.3",
     "@heroicons/react": "^2.0.18",
-    "@tauri-apps/api": "^2.11.5",
-    "@tauri-apps/cli": "^2.11.5",
-    "@tauri-apps/plugin-dialog": "^2.1.0",
-    "@tauri-apps/plugin-fs": "^2.0.0",
+    "@tauri-apps/api": "2.11.1",
+    "@tauri-apps/cli": "2.11.5",
     "axios": "^1.8.4",
     "date-fns": "^4.1.0",
     "esc-pos-encoder": "^3.0.0",

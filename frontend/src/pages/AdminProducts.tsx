@@ -15,7 +15,6 @@ import {
 import api from '../services/api';
 import toast from 'react-hot-toast';
 import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
-import { open } from '@tauri-apps/plugin-dialog';
 
 interface Product {
   id: string;
@@ -422,48 +421,6 @@ const AdminProducts = () => {
       toast.error(errorMsg);
       console.error('Error en importación:', error);
     } finally {
-      setIsBulkUploading(false);
-    }
-  };
-
-  const handleOpenFileDialog = async () => {
-    try {
-      const selected = await open({
-        multiple: false,
-        filters: [
-          { name: 'CSV/XLSX', extensions: ['csv', 'xlsx', 'xls'] }
-        ]
-      });
-
-      if (selected && typeof selected === 'string') {
-        try {
-          // En Tauri, podemos usar fetch para leer el archivo desde la ruta del sistema
-          const fileName = selected.split(/[\\\/]/).pop() || 'archivo';
-          
-          // Determinar tipo MIME basado en extensión
-          let mimeType = 'text/csv';
-          if (fileName.endsWith('.xlsx')) {
-            mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-          } else if (fileName.endsWith('.xls')) {
-            mimeType = 'application/vnd.ms-excel';
-          }
-          
-          // Usar convertFileSrc para convertir la ruta del sistema a una URL de Tauri
-          const response = await fetch(decodeURIComponent(selected.replace(/\\/g, '/')));
-          const blob = await response.blob();
-          const file = new File([blob], fileName, { type: mimeType });
-          
-          setBulkFile(file);
-          toast.success(`Archivo seleccionado: ${fileName}`);
-        } catch (readError) {
-          toast.error('Error al leer el archivo');
-          console.error('Error reading file:', readError);
-        }
-      }
-    } catch (error) {
-      console.error('Error opening file dialog:', error);
-      toast.error('Error al abrir el diálogo de archivos');
-    } finally {
       setIsBulkUploading(false);
     }
   };
@@ -1033,7 +990,7 @@ const AdminProducts = () => {
                         toast.error('Por favor arrastra un archivo CSV o XLSX');
                       }
                     }}
-                    onClick={handleOpenFileDialog}
+                    onClick={() => fileInputRef.current?.click()}
                   >
                     <input
                       ref={fileInputRef}
