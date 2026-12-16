@@ -302,9 +302,65 @@ export const closeDrawer = async (req: Request, res: Response) => {
       }
     };
 
+    // Obtener información de reorden (productos vendidos hoy para reabastecimiento)
+    const SaleItem = AppDataSource.getRepository("SaleItem");
+    const salesItems = await (SaleItem as any)
+      .createQueryBuilder("saleItem")
+      .innerJoinAndSelect("saleItem.sale", "sale")
+      .innerJoinAndSelect("saleItem.product", "product")
+      .leftJoinAndSelect("product.suppliers", "suppliers")
+      .leftJoinAndSelect("product.category", "category")
+      .where("sale.createdAt >= :openedAt", { openedAt: activeDrawer.openedAt })
+      .andWhere("sale.status = :status", { status: "completed" })
+      .andWhere("product.isActive = true")
+      .getMany();
+
+    // Agrupar por proveedor para reorden
+    const reorderBySupplier: { [key: string]: any } = {};
+    
+    for (const item of salesItems) {
+      const product = item.product;
+      if (product.suppliers && product.suppliers.length > 0) {
+        for (const supplier of product.suppliers) {
+          if (!supplier.isActive) continue;
+          
+          if (!reorderBySupplier[supplier.id]) {
+            reorderBySupplier[supplier.id] = {
+              supplier: {
+                id: supplier.id,
+                name: supplier.name,
+                phone: supplier.phone,
+                email: supplier.email
+              },
+              products: []
+            };
+          }
+          
+          const existingProduct = reorderBySupplier[supplier.id].products.find(
+            (p: any) => p.id === product.id
+          );
+          
+          if (!existingProduct) {
+            reorderBySupplier[supplier.id].products.push({
+              id: product.id,
+              name: product.name,
+              barcode: product.barcode,
+              cost: product.cost,
+              currentStock: product.stock,
+              category: product.category?.name || 'Sin categoría'
+            });
+          }
+        }
+      }
+    }
+
+    const reorderSuggestions = Object.values(reorderBySupplier);
+
     res.json({
       message: "Caja cerrada exitosamente",
-      report
+      report,
+      reorderAvailable: reorderSuggestions.length > 0,
+      reorderSuggestions
     });
   } catch (error) {
     console.error("Error al cerrar caja:", error);

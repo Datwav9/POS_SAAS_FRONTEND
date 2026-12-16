@@ -265,9 +265,57 @@ const closeDrawer = async (req, res) => {
                 differenceStatus: differenceNum === 0 ? "exacto" : differenceNum > 0 ? "sobrante" : "faltante"
             }
         };
+        // Obtener información de reorden (productos vendidos hoy para reabastecimiento)
+        const SaleItem = database_1.AppDataSource.getRepository("SaleItem");
+        const salesItems = await SaleItem
+            .createQueryBuilder("saleItem")
+            .innerJoinAndSelect("saleItem.sale", "sale")
+            .innerJoinAndSelect("saleItem.product", "product")
+            .leftJoinAndSelect("product.suppliers", "suppliers")
+            .leftJoinAndSelect("product.category", "category")
+            .where("sale.createdAt >= :openedAt", { openedAt: activeDrawer.openedAt })
+            .andWhere("sale.status = :status", { status: "completed" })
+            .andWhere("product.isActive = true")
+            .getMany();
+        // Agrupar por proveedor para reorden
+        const reorderBySupplier = {};
+        for (const item of salesItems) {
+            const product = item.product;
+            if (product.suppliers && product.suppliers.length > 0) {
+                for (const supplier of product.suppliers) {
+                    if (!supplier.isActive)
+                        continue;
+                    if (!reorderBySupplier[supplier.id]) {
+                        reorderBySupplier[supplier.id] = {
+                            supplier: {
+                                id: supplier.id,
+                                name: supplier.name,
+                                phone: supplier.phone,
+                                email: supplier.email
+                            },
+                            products: []
+                        };
+                    }
+                    const existingProduct = reorderBySupplier[supplier.id].products.find((p) => p.id === product.id);
+                    if (!existingProduct) {
+                        reorderBySupplier[supplier.id].products.push({
+                            id: product.id,
+                            name: product.name,
+                            barcode: product.barcode,
+                            cost: product.cost,
+                            currentStock: product.stock,
+                            category: product.category?.name || 'Sin categoría'
+                        });
+                    }
+                }
+            }
+        }
+        const reorderSuggestions = Object.values(reorderBySupplier);
         res.json({
             message: "Caja cerrada exitosamente",
-            report
+            report,
+            reorderAvailable: reorderSuggestions.length > 0,
+            reorderSuggestions
         });
     }
     catch (error) {
