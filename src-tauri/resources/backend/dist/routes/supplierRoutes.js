@@ -1,0 +1,14 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const supplierController_1 = require("../controllers/supplierController");
+const auth_1 = require("../middlewares/auth");
+const router = (0, express_1.Router)();
+router.use(auth_1.authenticateToken);
+router.use((0, auth_1.authorizeRoles)("admin", "gerente"));
+router.get("/", supplierController_1.getSuppliers);
+router.get("/:id", supplierController_1.getSupplierById);
+router.post("/", supplierController_1.createSupplier);
+router.put("/:id", supplierController_1.updateSupplier);
+router.delete("/:id", supplierController_1.deleteSupplier);
+exports.default = router;
