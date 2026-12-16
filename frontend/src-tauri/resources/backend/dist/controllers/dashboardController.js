@@ -55,8 +55,19 @@ const getDashboardStats = async (req, res) => {
             startDate.setDate(endDate.getDate() - 365);
         }
         startDate.setHours(0, 0, 0, 0);
-        // Ventas totales
-        const allSales = await saleRepo.find({ where: { status: "completed" } });
+        // Ventas totales - Usar query builder para evitar problemas con JSON parsing
+        const allSales = await saleRepo.createQueryBuilder("sale")
+            .select([
+            "sale.id",
+            "sale.ticketNumber",
+            "sale.total",
+            "sale.paymentMethod",
+            "sale.status",
+            "sale.createdAt",
+            "sale.userId"
+        ])
+            .where("sale.status = :status", { status: "completed" })
+            .getMany();
         const totalSales = allSales.length;
         let totalRevenue = 0;
         for (const sale of allSales) {
@@ -115,10 +126,18 @@ const getDashboardStats = async (req, res) => {
             });
         }
         // Productos más vendidos
-        const salesWithItems = await saleRepo.find({
-            relations: ["items"],
-            where: { status: "completed" }
-        });
+        const salesWithItems = await saleRepo.createQueryBuilder("sale")
+            .leftJoinAndSelect("sale.items", "items")
+            .where("sale.status = :status", { status: "completed" })
+            .select([
+            "sale.id",
+            "items.id",
+            "items.productId",
+            "items.productName",
+            "items.quantity",
+            "items.total"
+        ])
+            .getMany();
         const productSales = {};
         for (const sale of salesWithItems) {
             if (sale.items && sale.items.length > 0) {
@@ -164,11 +183,20 @@ const getDashboardStats = async (req, res) => {
             { method: "Transferencia", value: Math.round(transferSales * 100) / 100, color: "#8b5cf6" }
         ];
         // Ventas recientes
-        const recentSales = await saleRepo.find({
-            relations: ["user"],
-            order: { createdAt: "DESC" },
-            take: 10
-        });
+        const recentSales = await saleRepo.createQueryBuilder("sale")
+            .leftJoinAndSelect("sale.user", "user")
+            .select([
+            "sale.id",
+            "sale.ticketNumber",
+            "sale.total",
+            "sale.createdAt",
+            "user.id",
+            "user.fullName"
+        ])
+            .where("sale.status = :status", { status: "completed" })
+            .orderBy("sale.createdAt", "DESC")
+            .take(10)
+            .getMany();
         const formattedRecentSales = [];
         for (const sale of recentSales) {
             formattedRecentSales.push({
