@@ -201,6 +201,7 @@ const CashDrawer = () => {
         .filter(p => (orderQuantities[p.id] || 0) > 0)
         .map(p => ({
           productId: p.id,
+          productName: p.name,
           quantity: orderQuantities[p.id] || 0,
           unitCost: p.cost
         }));
