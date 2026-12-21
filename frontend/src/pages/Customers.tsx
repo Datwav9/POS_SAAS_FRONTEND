@@ -20,6 +20,7 @@ import api from '../services/api';
 import toast from 'react-hot-toast';
 import CustomerCreditModal from '../components/CustomerCreditModal';
 import { handleApiError } from '../utils/errorHandler';
+import { Modal } from '../components/Modal';
 
 interface Customer {
   id: string;
@@ -418,230 +419,206 @@ const Customers = () => {
       </div>
 
       {/* Modal de cliente */}
-      {showModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full my-8">
-            <div className="flex justify-between items-center p-6 border-b border-slate-100">
-              <div>
-                <h2 className="text-xl font-bold bg-gradient-to-r from-red-600 to-yellow-500 bg-clip-text text-transparent">
-                  {editingCustomer ? 'Editar Cliente' : 'Nuevo Cliente'}
-                </h2>
-                <p className="text-sm text-slate-500 mt-1">
-                  {editingCustomer ? 'Modifica los datos del cliente' : 'Agrega un nuevo cliente al sistema'}
-                </p>
-              </div>
-              <button
-                onClick={() => setShowModal(false)}
-                className="p-2 rounded-lg hover:bg-slate-100 transition"
-              >
-                <X className="w-5 h-5 text-slate-500" />
-              </button>
+      <Modal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        title={editingCustomer ? 'Editar Cliente' : 'Nuevo Cliente'}
+        subtitle={editingCustomer ? 'Modifica los datos del cliente' : 'Agrega un nuevo cliente al sistema'}
+        size="lg"
+        actions={
+          <div className="flex justify-end gap-3 w-full flex-wrap">
+            <button
+              type="button"
+              onClick={() => setShowModal(false)}
+              className="px-5 py-2.5 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="customer-form"
+              disabled={isLoading}
+              className="px-5 py-2.5 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-xl font-medium hover:shadow-lg transition disabled:opacity-50 whitespace-nowrap"
+            >
+              {isLoading ? 'Guardando...' : (editingCustomer ? 'Actualizar' : 'Crear')}
+            </button>
+          </div>
+        }
+      >
+        <form id="customer-form" onSubmit={handleSubmit}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Nombre *</label>
+              <input
+                type="text"
+                required
+                value={formData.name}
+                onChange={(e) => setFormData({...formData, name: e.target.value})}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
+              />
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Nombre *</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.name}
-                    onChange={(e) => setFormData({...formData, name: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
-                  />
-                </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Apellidos</label>
+              <input
+                type="text"
+                value={formData.lastName}
+                onChange={(e) => setFormData({...formData, lastName: e.target.value})}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
+              />
+            </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Apellidos</label>
-                  <input
-                    type="text"
-                    value={formData.lastName}
-                    onChange={(e) => setFormData({...formData, lastName: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
-                  />
-                </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Número de Cliente para Facturar</label>
+              <input
+                  type="text"
+                  value={formData.customerNumber}
+                  onChange={(e) => setFormData({...formData, customerNumber: e.target.value})}
+                  placeholder="Ej: CLI-001, CTE-001, etc."
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
+              />
+            </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Número de Cliente para Facturar</label>
-                  <input
-                      type="text"
-                      value={formData.customerNumber}
-                      onChange={(e) => setFormData({...formData, customerNumber: e.target.value})}
-                      placeholder="Ej: CLI-001, CTE-001, etc."
-                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
-                  />
-                </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Email</label>
+              <input
+                type="email"
+                value={formData.email}
+                onChange={(e) => setFormData({...formData, email: e.target.value})}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
+              />
+            </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Email</label>
-                  <input
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => setFormData({...formData, email: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
-                  />
-                </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Teléfono</label>
+              <input
+                type="tel"
+                value={formData.phone}
+                onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
+              />
+            </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Teléfono</label>
-                  <input
-                    type="tel"
-                    value={formData.phone}
-                    onChange={(e) => setFormData({...formData, phone: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
-                  />
-                </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">RFC</label>
+              <input
+                type="text"
+                value={formData.rfc}
+                onChange={(e) => setFormData({...formData, rfc: e.target.value})}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
+              />
+            </div>
 
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Dirección</label>
-                  <input
-                    type="text"
-                    value={formData.address}
-                    onChange={(e) => setFormData({...formData, address: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
-                  />
-                </div>
+            <div className="sm:col-span-2">
+              <label className="block text-sm font-medium text-slate-700 mb-2">Dirección</label>
+              <input
+                type="text"
+                value={formData.address}
+                onChange={(e) => setFormData({...formData, address: e.target.value})}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
+              />
+            </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">RFC</label>
-                  <input
-                    type="text"
-                    value={formData.rfc}
-                    onChange={(e) => setFormData({...formData, rfc: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Límite de crédito</label>
-                  <div className="relative">
-                    <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-500">$</span>
-                    <input
-                      type="number"
-                      step="0.01"
-                      value={formData.creditLimit === '0' ? '' : formData.creditLimit}
-                      onChange={(e) => setFormData({...formData, creditLimit: e.target.value === '' ? '0' : e.target.value})}
-                      placeholder="0.00"
-                      className="w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
-                    />
-                  </div>
-                </div>
-
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Notas</label>
-                  <textarea
-                    rows={3}
-                    value={formData.notes}
-                    onChange={(e) => setFormData({...formData, notes: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
-                    placeholder="Información adicional del cliente..."
-                  />
-                </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Límite de crédito</label>
+              <div className="relative">
+                <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-500">$</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={formData.creditLimit === '0' ? '' : formData.creditLimit}
+                  onChange={(e) => setFormData({...formData, creditLimit: e.target.value === '' ? '0' : e.target.value})}
+                  placeholder="0.00"
+                  className="w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
+                />
               </div>
+            </div>
 
-              <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="px-5 py-2.5 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="px-5 py-2.5 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-xl font-medium hover:shadow-lg transition disabled:opacity-50"
-                >
-                  {isLoading ? 'Guardando...' : (editingCustomer ? 'Actualizar' : 'Crear')}
-                </button>
-              </div>
-            </form>
+            <div className="sm:col-span-2">
+              <label className="block text-sm font-medium text-slate-700 mb-2">Notas</label>
+              <textarea
+                rows={3}
+                value={formData.notes}
+                onChange={(e) => setFormData({...formData, notes: e.target.value})}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
+                placeholder="Información adicional del cliente..."
+              />
+            </div>
           </div>
-        </div>
-      )}
+        </form>
+      </Modal>
 
       {/* Modal de detalles del cliente */}
-      {showDetailModal && selectedCustomer && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full my-8">
-            <div className="sticky top-0 bg-white border-b border-slate-100 p-6 flex justify-between items-center">
-              <div>
-                <h3 className="text-xl font-bold text-slate-800">
-                  {selectedCustomer.name} {selectedCustomer.lastName}
-                </h3>
-                <p className="text-sm text-slate-500">Historial de compras y crédito</p>
+      <Modal
+        isOpen={showDetailModal}
+        onClose={() => setShowDetailModal(false)}
+        title={selectedCustomer ? `${selectedCustomer.name} ${selectedCustomer.lastName}` : 'Cliente'}
+        subtitle="Historial de compras y crédito"
+        size="lg"
+      >
+        {selectedCustomer && (
+          <div className="space-y-6">
+            {/* Estadísticas */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="bg-red-50 rounded-xl p-4 text-center">
+                <p className="text-2xl font-bold text-red-600">
+                  {selectedCustomer.stats?.totalPurchases || 0}
+                </p>
+                <p className="text-xs text-slate-600">Compras</p>
               </div>
-              <button
-                onClick={() => setShowDetailModal(false)}
-                className="p-2 rounded-lg hover:bg-slate-100 transition"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="bg-emerald-50 rounded-xl p-4 text-center">
+                <p className="text-2xl font-bold text-emerald-600 break-words">
+                  {formatCurrency(selectedCustomer.stats?.totalSpent || 0)}
+                </p>
+                <p className="text-xs text-slate-600">Gastado</p>
+              </div>
+              <div className="bg-amber-50 rounded-xl p-4 text-center">
+                <p className="text-2xl font-bold text-amber-600 break-words">
+                  {formatCurrency(selectedCustomer.stats?.availableCredit || 0)}
+                </p>
+                <p className="text-xs text-slate-600">Crédito disponible</p>
+              </div>
             </div>
 
-            <div className="p-6 space-y-6">
-              {/* Estadísticas */}
-              <div className="grid grid-cols-3 gap-4">
-                <div className="bg-red-50 rounded-xl p-4 text-center">
-                  <p className="text-2xl font-bold text-red-600">
-                    {selectedCustomer.stats?.totalPurchases || 0}
-                  </p>
-                  <p className="text-xs text-slate-600">Compras</p>
+            {/* Información de contacto */}
+            <div className="bg-slate-50 rounded-xl p-4 space-y-2">
+              <h4 className="font-semibold text-slate-800 mb-2">Información de contacto</h4>
+              {selectedCustomer.email && (
+                <div className="flex items-center gap-2 text-sm break-words">
+                  <Mail className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                  <span className="break-all">{selectedCustomer.email}</span>
                 </div>
-                <div className="bg-emerald-50 rounded-xl p-4 text-center">
-                  <p className="text-2xl font-bold text-emerald-600">
-                    {formatCurrency(selectedCustomer.stats?.totalSpent || 0)}
-                  </p>
-                  <p className="text-xs text-slate-600">Gastado</p>
+              )}
+              {selectedCustomer.phone && (
+                <div className="flex items-center gap-2 text-sm">
+                  <Phone className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                  <span>{selectedCustomer.phone}</span>
                 </div>
-                <div className="bg-amber-50 rounded-xl p-4 text-center">
-                  <p className="text-2xl font-bold text-amber-600">
-                    {formatCurrency(selectedCustomer.stats?.availableCredit || 0)}
-                  </p>
-                  <p className="text-xs text-slate-600">Crédito disponible</p>
+              )}
+              {selectedCustomer.address && (
+                <div className="flex items-center gap-2 text-sm break-words">
+                  <MapPin className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                  <span className="break-words">{selectedCustomer.address}</span>
                 </div>
-              </div>
-
-              {/* Información de contacto */}
-              <div className="bg-slate-50 rounded-xl p-4 space-y-2">
-                <h4 className="font-semibold text-slate-800 mb-2">Información de contacto</h4>
-                {selectedCustomer.email && (
-                  <div className="flex items-center gap-2 text-sm">
-                    <Mail className="w-4 h-4 text-slate-400" />
-                    <span>{selectedCustomer.email}</span>
-                  </div>
-                )}
-                {selectedCustomer.phone && (
-                  <div className="flex items-center gap-2 text-sm">
-                    <Phone className="w-4 h-4 text-slate-400" />
-                    <span>{selectedCustomer.phone}</span>
-                  </div>
-                )}
-                {selectedCustomer.address && (
-                  <div className="flex items-center gap-2 text-sm">
-                    <MapPin className="w-4 h-4 text-slate-400" />
-                    <span>{selectedCustomer.address}</span>
-                  </div>
-                )}
-                {selectedCustomer.rfc && (
-                  <div className="flex items-center gap-2 text-sm">
-                    <CreditCard className="w-4 h-4 text-slate-400" />
-                    <span>RFC: {selectedCustomer.rfc}</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Notas */}
-              {selectedCustomer.notes && (
-                <div className="bg-slate-50 rounded-xl p-4">
-                  <h4 className="font-semibold text-slate-800 mb-2">Notas</h4>
-                  <p className="text-sm text-slate-600">{selectedCustomer.notes}</p>
+              )}
+              {selectedCustomer.rfc && (
+                <div className="flex items-center gap-2 text-sm">
+                  <CreditCard className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                  <span>RFC: {selectedCustomer.rfc}</span>
                 </div>
               )}
             </div>
+
+            {/* Notas */}
+            {selectedCustomer.notes && (
+              <div className="bg-slate-50 rounded-xl p-4">
+                <h4 className="font-semibold text-slate-800 mb-2">Notas</h4>
+                <p className="text-sm text-slate-600 break-words">{selectedCustomer.notes}</p>
+              </div>
+            )}
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
 
       {/* Modal de crédito del cliente */}
       <CustomerCreditModal 
