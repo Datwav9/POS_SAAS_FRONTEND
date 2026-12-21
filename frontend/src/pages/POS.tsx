@@ -24,6 +24,7 @@ import CustomerSelector from "../components/CustomerSelector";
 import TicketPreview from "../components/TicketPreview";
 import NotificationBell from "../components/NotificationBell";
 import { useBarcodeScanner } from "../hooks/useBarcodeScanner";
+import { Modal } from "../components/Modal";
 
 interface Product {
   id: string;
@@ -627,196 +628,180 @@ const POS = () => {
       </div>
 
       {/* Modal de Pago */}
-      {showPaymentModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full animate-in fade-in zoom-in duration-300">
-            <div className="p-6">
-              <div className="flex justify-between items-center mb-6">
-                <div>
-                  <h3 className="text-xl font-bold bg-gradient-to-r from-red-600 to-yellow-500 bg-clip-text text-transparent">
-                    Procesar Pago
-                  </h3>
-                  <p className="text-sm text-slate-500 mt-1">
-                    Total a pagar: {formatCurrency(grandTotal)}
-                  </p>
-                </div>
-                <button
-                  onClick={() => {
-                    setShowPaymentModal(false);
-                    setCashAmount(null);
-                    setSelectedCustomer(null);
-                  }}
-                  className="p-2 rounded-lg hover:bg-slate-100 transition-all duration-200"
-                >
-                  <X className="w-5 h-5 text-slate-500" />
-                </button>
-              </div>
+      <Modal
+        isOpen={showPaymentModal}
+        onClose={() => {
+          setShowPaymentModal(false);
+          setCashAmount(null);
+          setSelectedCustomer(null);
+        }}
+        title="Procesar Pago"
+        subtitle={`Total a pagar: ${formatCurrency(grandTotal)}`}
+        size="md"
+        actions={
+          <div className="flex gap-3 w-full flex-wrap">
+            <button
+              onClick={() => {
+                setShowPaymentModal(false);
+                setCashAmount(null);
+                setSelectedCustomer(null);
+              }}
+              className="flex-1 py-2.5 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition-all duration-200 whitespace-nowrap"
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={processPayment}
+              disabled={
+                isProcessing ||
+                (paymentMethod === "cash" &&
+                  (cashAmount === null || cashAmount < grandTotal)) ||
+                (paymentMethod === "credit" && !selectedCustomer)
+              }
+              className="flex-1 py-2.5 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+            >
+              {isProcessing ? (
+                <span className="flex items-center justify-center gap-2">
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  Procesando...
+                </span>
+              ) : (
+                "Confirmar Pago"
+              )}
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-5">
+          <CustomerSelector
+            onSelectCustomer={setSelectedCustomer}
+            selectedCustomer={selectedCustomer}
+            showCreditOption={paymentMethod === "credit"}
+          />
 
-              <div className="space-y-5">
-                <CustomerSelector
-                  onSelectCustomer={setSelectedCustomer}
-                  selectedCustomer={selectedCustomer}
-                  showCreditOption={paymentMethod === "credit"}
-                />
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">
-                    Método de Pago
-                  </label>
-                  <div className="grid grid-cols-4 gap-2">
-                    <button
-                      onClick={() => setPaymentMethod("cash")}
-                      className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl transition-all duration-200 ${
-                        paymentMethod === "cash"
-                          ? "bg-gradient-to-r from-red-500 to-yellow-500 text-white shadow-md"
-                          : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                      }`}
-                    >
-                      <Banknote className="w-4 h-4" />
-                      <span className="text-sm font-medium">Efectivo</span>
-                    </button>
-                    <button
-                      onClick={() => setPaymentMethod("card")}
-                      className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl transition-all duration-200 ${
-                        paymentMethod === "card"
-                          ? "bg-gradient-to-r from-red-500 to-yellow-500 text-white shadow-md"
-                          : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                      }`}
-                    >
-                      <CreditCard className="w-4 h-4" />
-                      <span className="text-sm font-medium">Tarjeta</span>
-                    </button>
-                    <button
-                      onClick={() => setPaymentMethod("transfer")}
-                      className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl transition-all duration-200 ${
-                        paymentMethod === "transfer"
-                          ? "bg-gradient-to-r from-red-500 to-yellow-500 text-white shadow-md"
-                          : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                      }`}
-                    >
-                      <span className="text-sm font-medium">Transferencia</span>
-                    </button>
-                    <button
-                      onClick={() => setPaymentMethod("credit")}
-                      className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl transition-all duration-200 ${
-                        paymentMethod === "credit"
-                          ? "bg-gradient-to-r from-red-500 to-yellow-500 text-white shadow-md"
-                          : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                      }`}
-                    >
-                      <User className="w-4 h-4" />
-                      <span className="text-sm font-medium">Crédito</span>
-                    </button>
-                  </div>
-                </div>
-
-                {paymentMethod === "credit" && selectedCustomer && (
-                  <div className="bg-amber-50 rounded-xl p-3 border border-amber-200">
-                    <p className="text-sm text-amber-800">
-                      <strong>Crédito disponible:</strong>{" "}
-                      {formatCurrency(selectedCustomer.creditLimit - selectedCustomer.currentCredit)}
-                    </p>
-                    <p className="text-xs text-amber-600 mt-1">
-                      Esta venta se cargará al crédito del cliente
-                    </p>
-                  </div>
-                )}
-
-                {paymentMethod === "cash" && (
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-2">
-                      Monto Recibido
-                    </label>
-                    <div className="relative">
-                      <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-500 font-medium">
-                        $
-                      </span>
-                      <input
-                        type="number"
-                        value={cashAmount === null ? "" : cashAmount}
-                        onChange={(e) => {
-                          const value = e.target.value;
-                          setCashAmount(value === "" ? null : Number(value));
-                        }}
-                        onFocus={(e) => {
-                          if (cashAmount === null || cashAmount === 0) {
-                            e.target.select();
-                          }
-                        }}
-                        placeholder="0.00"
-                        step="0.01"
-                        className="w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
-                        autoFocus
-                      />
-                    </div>
-                    {cashAmount !== null && cashAmount > 0 && (
-                      <div
-                        className={`mt-3 p-3 rounded-xl ${
-                          cashAmount >= grandTotal
-                            ? "bg-emerald-50 border border-emerald-200"
-                            : "bg-red-50 border border-red-200"
-                        }`}
-                      >
-                        {cashAmount >= grandTotal ? (
-                          <div className="flex justify-between items-center">
-                            <span className="text-sm text-emerald-700">
-                              Cambio:
-                            </span>
-                            <span className="text-2xl font-bold text-emerald-700">
-                              ${(cashAmount - grandTotal).toFixed(2)}
-                            </span>
-                          </div>
-                        ) : (
-                          <div className="flex justify-between items-center">
-                            <span className="text-sm text-red-700">
-                              Faltante:
-                            </span>
-                            <span className="text-2xl font-bold text-red-700">
-                              ${(grandTotal - cashAmount).toFixed(2)}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                <div className="flex gap-3 pt-4">
-                  <button
-                    onClick={() => {
-                      setShowPaymentModal(false);
-                      setCashAmount(null);
-                      setSelectedCustomer(null);
-                    }}
-                    className="flex-1 py-2.5 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition-all duration-200"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    onClick={processPayment}
-                    disabled={
-                      isProcessing ||
-                      (paymentMethod === "cash" &&
-                        (cashAmount === null || cashAmount < grandTotal)) ||
-                      (paymentMethod === "credit" && !selectedCustomer)
-                    }
-                    className="flex-1 py-2.5 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {isProcessing ? (
-                      <span className="flex items-center justify-center gap-2">
-                        <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                        Procesando...
-                      </span>
-                    ) : (
-                      "Confirmar Pago"
-                    )}
-                  </button>
-                </div>
-              </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">
+              Método de Pago
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button
+                onClick={() => setPaymentMethod("cash")}
+                className={`flex items-center justify-center gap-1 py-2.5 px-4 rounded-xl transition-all duration-200 flex-wrap ${
+                  paymentMethod === "cash"
+                    ? "bg-gradient-to-r from-red-500 to-yellow-500 text-white shadow-md"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                <Banknote className="w-4 h-4" />
+                <span className="text-xs sm:text-sm font-medium">Efectivo</span>
+              </button>
+              <button
+                onClick={() => setPaymentMethod("card")}
+                className={`flex items-center justify-center gap-1 py-2.5 px-4 rounded-xl transition-all duration-200 flex-wrap ${
+                  paymentMethod === "card"
+                    ? "bg-gradient-to-r from-red-500 to-yellow-500 text-white shadow-md"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                <CreditCard className="w-4 h-4" />
+                <span className="text-xs sm:text-sm font-medium">Tarjeta</span>
+              </button>
+              <button
+                onClick={() => setPaymentMethod("transfer")}
+                className={`flex items-center justify-center gap-1 py-2.5 px-4 rounded-xl transition-all duration-200 flex-wrap ${
+                  paymentMethod === "transfer"
+                    ? "bg-gradient-to-r from-red-500 to-yellow-500 text-white shadow-md"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                <span className="text-xs sm:text-sm font-medium">Transf</span>
+              </button>
+              <button
+                onClick={() => setPaymentMethod("credit")}
+                className={`flex items-center justify-center gap-1 py-2.5 px-4 rounded-xl transition-all duration-200 flex-wrap ${
+                  paymentMethod === "credit"
+                    ? "bg-gradient-to-r from-red-500 to-yellow-500 text-white shadow-md"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                <User className="w-4 h-4" />
+                <span className="text-xs sm:text-sm font-medium">Crédito</span>
+              </button>
             </div>
           </div>
+
+          {paymentMethod === "credit" && selectedCustomer && (
+            <div className="bg-amber-50 rounded-xl p-3 border border-amber-200">
+              <p className="text-sm text-amber-800 break-words">
+                <strong>Crédito disponible:</strong>{" "}
+                {formatCurrency(selectedCustomer.creditLimit - selectedCustomer.currentCredit)}
+              </p>
+              <p className="text-xs text-amber-600 mt-1">
+                Esta venta se cargará al crédito del cliente
+              </p>
+            </div>
+          )}
+
+          {paymentMethod === "cash" && (
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">
+                Monto Recibido
+              </label>
+              <div className="relative">
+                <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-500 font-medium">
+                  $
+                </span>
+                <input
+                  type="number"
+                  value={cashAmount === null ? "" : cashAmount}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setCashAmount(value === "" ? null : Number(value));
+                  }}
+                  onFocus={(e) => {
+                    if (cashAmount === null || cashAmount === 0) {
+                      e.target.select();
+                    }
+                  }}
+                  placeholder="0.00"
+                  step="0.01"
+                  className="w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
+                  autoFocus
+                />
+              </div>
+              {cashAmount !== null && cashAmount > 0 && (
+                <div
+                  className={`mt-3 p-3 rounded-xl ${
+                    cashAmount >= grandTotal
+                      ? "bg-emerald-50 border border-emerald-200"
+                      : "bg-red-50 border border-red-200"
+                  }`}
+                >
+                  {cashAmount >= grandTotal ? (
+                    <div className="flex justify-between items-center flex-wrap gap-2">
+                      <span className="text-sm text-emerald-700">
+                        Cambio:
+                      </span>
+                      <span className="text-2xl font-bold text-emerald-700 break-words">
+                        ${(cashAmount - grandTotal).toFixed(2)}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="flex justify-between items-center flex-wrap gap-2">
+                      <span className="text-sm text-red-700">
+                        Faltante:
+                      </span>
+                      <span className="text-2xl font-bold text-red-700 break-words">
+                        ${(grandTotal - cashAmount).toFixed(2)}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </div>
-      )}
+      </Modal>
 
       {/* Vista previa del ticket */}
       {showTicketPreview && lastSaleData && (
@@ -828,73 +813,61 @@ const POS = () => {
       )}
 
       {/* Modal Editar Precio */}
-      {editingItemId && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full animate-in fade-in zoom-in duration-300">
-            <div className="p-6">
-              <div className="flex justify-between items-center mb-6">
-                <h3 className="text-xl font-bold bg-gradient-to-r from-red-600 to-yellow-500 bg-clip-text text-transparent">
-                  Editar Precio
-                </h3>
-                <button
-                  onClick={() => setEditingItemId(null)}
-                  className="p-2 rounded-lg hover:bg-slate-100 transition-all duration-200"
-                >
-                  <X className="w-5 h-5 text-slate-500" />
-                </button>
-              </div>
-
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">
-                    Nuevo Precio
-                  </label>
-                  <div className="relative">
-                    <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-500 font-medium">
-                      $
-                    </span>
-                    <input
-                      type="number"
-                      value={editingPrice}
-                      onChange={(e) => setEditingPrice(e.target.value)}
-                      onFocus={(e) => e.target.select()}
-                      placeholder="0.00"
-                      step="0.01"
-                      min="0"
-                      className="w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
-                      autoFocus
-                    />
-                  </div>
-                </div>
-
-                <div className="flex gap-3 pt-4 border-t border-slate-100">
-                  <button
-                    onClick={() => setEditingItemId(null)}
-                    className="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition-all duration-200"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    onClick={() => {
-                      const newPrice = parseFloat(editingPrice);
-                      if (!isNaN(newPrice) && newPrice >= 0) {
-                        updatePrice(editingItemId, newPrice);
-                        toast.success('Precio actualizado');
-                        setEditingItemId(null);
-                      } else {
-                        toast.error('Ingresa un precio válido');
-                      }
-                    }}
-                    className="flex-1 px-4 py-2.5 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200"
-                  >
-                    Guardar
-                  </button>
-                </div>
-              </div>
+      <Modal
+        isOpen={!!editingItemId}
+        onClose={() => setEditingItemId(null)}
+        title="Editar Precio"
+        size="sm"
+        actions={
+          <div className="flex gap-3 w-full flex-wrap">
+            <button
+              onClick={() => setEditingItemId(null)}
+              className="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition-all duration-200 whitespace-nowrap"
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={() => {
+                const newPrice = parseFloat(editingPrice);
+                if (!isNaN(newPrice) && newPrice >= 0) {
+                  updatePrice(editingItemId, newPrice);
+                  toast.success('Precio actualizado');
+                  setEditingItemId(null);
+                } else {
+                  toast.error('Ingresa un precio válido');
+                }
+              }}
+              className="flex-1 px-4 py-2.5 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 whitespace-nowrap"
+            >
+              Guardar
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">
+              Nuevo Precio
+            </label>
+            <div className="relative">
+              <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-500 font-medium">
+                $
+              </span>
+              <input
+                type="number"
+                value={editingPrice}
+                onChange={(e) => setEditingPrice(e.target.value)}
+                onFocus={(e) => e.target.select()}
+                placeholder="0.00"
+                step="0.01"
+                min="0"
+                className="w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
+                autoFocus
+              />
             </div>
           </div>
         </div>
-      )}
+      </Modal>
     </div>
   );
 };
