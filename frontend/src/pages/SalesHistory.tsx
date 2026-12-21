@@ -18,6 +18,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import PrintService from '../services/printService';
 import TicketPreview from '../components/TicketPreview';
+import { Modal } from '../components/Modal';
 
 interface Sale {
   id: string;
@@ -456,139 +457,130 @@ const SalesHistory = () => {
       </div>
 
       {/* Modal de Detalles - Actualizado con información del cliente */}
-      {showDetailModal && selectedSale && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-auto">
-            <div className="sticky top-0 bg-white border-b border-slate-100 p-6 flex justify-between items-center">
-              <div>
-                <h3 className="text-xl font-bold text-slate-800">Detalle de Venta</h3>
-                <p className="text-sm text-slate-500">Ticket: {selectedSale.ticketNumber}</p>
+      <Modal
+        isOpen={showDetailModal && !!selectedSale}
+        onClose={() => setShowDetailModal(false)}
+        title="Detalle de Venta"
+        subtitle={selectedSale ? `Ticket: ${selectedSale.ticketNumber}` : ''}
+        size="lg"
+        actions={
+          <div className="flex gap-3 w-full flex-wrap">
+            <button
+              onClick={() => selectedSale && handleDownloadPDF(selectedSale)}
+              className="flex-1 py-2.5 bg-blue-100 text-blue-700 rounded-xl font-medium hover:bg-blue-200 transition flex items-center justify-center gap-2 whitespace-nowrap"
+            >
+              <Download className="w-4 h-4" />
+              Descargar
+            </button>
+            <button
+              onClick={() => {
+                setShowDetailModal(false);
+                selectedSale && handlePrintTicket(selectedSale);
+              }}
+              className="flex-1 py-2.5 bg-green-100 text-green-700 rounded-xl font-medium hover:bg-green-200 transition flex items-center justify-center gap-2 whitespace-nowrap"
+            >
+              <Printer className="w-4 h-4" />
+              Imprimir
+            </button>
+            <button
+              onClick={() => setShowDetailModal(false)}
+              className="flex-1 py-2.5 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-xl font-medium hover:shadow-lg transition whitespace-nowrap"
+            >
+              Cerrar
+            </button>
+          </div>
+        }
+      >
+        {selectedSale && (
+          <div className="space-y-6">
+            {/* Información general */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="bg-slate-50 rounded-xl p-4">
+                <p className="text-sm text-slate-500">Fecha</p>
+                <p className="font-medium text-slate-800 break-words">
+                  {format(new Date(selectedSale.createdAt), 'dd/MM/yyyy HH:mm:ss', { locale: es })}
+                </p>
               </div>
-              <button
-                onClick={() => setShowDetailModal(false)}
-                className="p-2 rounded-lg hover:bg-slate-100 transition"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="bg-slate-50 rounded-xl p-4">
+                <p className="text-sm text-slate-500">Atendido por</p>
+                <p className="font-medium text-slate-800 break-words">{selectedSale.user?.fullName || 'N/A'}</p>
+              </div>
+              
+              {/* Información del cliente - NUEVO */}
+              <div className="bg-red-50 rounded-xl p-4 sm:col-span-2">
+                <div className="flex items-center gap-2 mb-2">
+                  <User className="w-4 h-4 text-red-600" />
+                  <p className="text-sm font-semibold text-red-700">Cliente</p>
+                </div>
+                {selectedSale.customer ? (
+                  <div className="space-y-1">
+                    <p className="font-medium text-slate-800 break-words">
+                      {selectedSale.customer.name} {selectedSale.customer.lastName || ''}
+                    </p>
+                    {selectedSale.customer.email && (
+                      <p className="text-sm text-slate-600 break-words">Email: {selectedSale.customer.email}</p>
+                    )}
+                    {selectedSale.customer.phone && (
+                      <p className="text-sm text-slate-600 break-words">Teléfono: {selectedSale.customer.phone}</p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-slate-600">Venta de mostrador (sin cliente registrado)</p>
+                )}
+              </div>
+
+              <div className="bg-slate-50 rounded-xl p-4">
+                <p className="text-sm text-slate-500">Método de pago</p>
+                <p className="font-medium text-slate-800 break-words">
+                  {getPaymentMethodLabel(selectedSale.paymentMethod).label}
+                </p>
+              </div>
+              <div className="bg-slate-50 rounded-xl p-4">
+                <p className="text-sm text-slate-500">Estado</p>
+                <p className="font-medium text-slate-800 break-words">
+                  {getStatusLabel(selectedSale.status).label}
+                </p>
+              </div>
             </div>
 
-            <div className="p-6 space-y-6">
-              {/* Información general */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="bg-slate-50 rounded-xl p-4">
-                  <p className="text-sm text-slate-500">Fecha</p>
-                  <p className="font-medium text-slate-800">
-                    {format(new Date(selectedSale.createdAt), 'dd/MM/yyyy HH:mm:ss', { locale: es })}
-                  </p>
-                </div>
-                <div className="bg-slate-50 rounded-xl p-4">
-                  <p className="text-sm text-slate-500">Atendido por</p>
-                  <p className="font-medium text-slate-800">{selectedSale.user?.fullName || 'N/A'}</p>
-                </div>
-                
-                {/* Información del cliente - NUEVO */}
-                <div className="bg-red-50 rounded-xl p-4 col-span-2">
-                  <div className="flex items-center gap-2 mb-2">
-                    <User className="w-4 h-4 text-red-600" />
-                    <p className="text-sm font-semibold text-red-700">Cliente</p>
-                  </div>
-                  {selectedSale.customer ? (
-                    <div className="space-y-1">
-                      <p className="font-medium text-slate-800">
-                        {selectedSale.customer.name} {selectedSale.customer.lastName || ''}
+            {/* Productos */}
+            <div>
+              <h4 className="font-semibold text-slate-800 mb-3">Productos</h4>
+              <div className="space-y-2">
+                {selectedSale.items?.map((item, idx) => (
+                  <div key={idx} className="flex justify-between items-center p-3 bg-slate-50 rounded-xl flex-wrap gap-2">
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-slate-800 break-words">{item.productName}</p>
+                      <p className="text-sm text-slate-500 break-words">
+                        {item.quantity} x {formatCurrency(item.unitPrice)}
                       </p>
-                      {selectedSale.customer.email && (
-                        <p className="text-sm text-slate-600">Email: {selectedSale.customer.email}</p>
-                      )}
-                      {selectedSale.customer.phone && (
-                        <p className="text-sm text-slate-600">Teléfono: {selectedSale.customer.phone}</p>
-                      )}
                     </div>
-                  ) : (
-                    <p className="text-slate-600">Venta de mostrador (sin cliente registrado)</p>
-                  )}
-                </div>
-
-                <div className="bg-slate-50 rounded-xl p-4">
-                  <p className="text-sm text-slate-500">Método de pago</p>
-                  <p className="font-medium text-slate-800">
-                    {getPaymentMethodLabel(selectedSale.paymentMethod).label}
-                  </p>
-                </div>
-                <div className="bg-slate-50 rounded-xl p-4">
-                  <p className="text-sm text-slate-500">Estado</p>
-                  <p className="font-medium text-slate-800">
-                    {getStatusLabel(selectedSale.status).label}
-                  </p>
-                </div>
-              </div>
-
-              {/* Productos */}
-              <div>
-                <h4 className="font-semibold text-slate-800 mb-3">Productos</h4>
-                <div className="space-y-2">
-                  {selectedSale.items?.map((item, idx) => (
-                    <div key={idx} className="flex justify-between items-center p-3 bg-slate-50 rounded-xl">
-                      <div>
-                        <p className="font-medium text-slate-800">{item.productName}</p>
-                        <p className="text-sm text-slate-500">
-                          {item.quantity} x {formatCurrency(item.unitPrice)}
-                        </p>
-                      </div>
-                      <p className="font-semibold text-red-600">{formatCurrency(item.total)}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Totales */}
-              <div className="border-t border-slate-100 pt-4">
-                <div className="space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-slate-500">Subtotal</span>
-                    <span className="text-slate-800">{formatCurrency(selectedSale.subtotal)}</span>
+                    <p className="font-semibold text-red-600 break-words">{formatCurrency(item.total)}</p>
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-slate-500">IVA (16%)</span>
-                    <span className="text-slate-800">{formatCurrency(selectedSale.tax)}</span>
-                  </div>
-                  <div className="flex justify-between text-lg font-bold pt-2">
-                    <span className="text-slate-800">Total</span>
-                    <span className="text-red-600">{formatCurrency(selectedSale.total)}</span>
-                  </div>
-                </div>
+                ))}
               </div>
+            </div>
 
-              {/* Botones */}
-              <div className="flex gap-3 pt-4">
-                <button
-                  onClick={() => handleDownloadPDF(selectedSale)}
-                  className="flex-1 py-2.5 bg-blue-100 text-blue-700 rounded-xl font-medium hover:bg-blue-200 transition flex items-center justify-center gap-2"
-                >
-                  <Download className="w-4 h-4" />
-                  Descargar PDF
-                </button>
-                <button
-                  onClick={() => {
-                    setShowDetailModal(false);
-                    handlePrintTicket(selectedSale);
-                  }}
-                  className="flex-1 py-2.5 bg-green-100 text-green-700 rounded-xl font-medium hover:bg-green-200 transition flex items-center justify-center gap-2"
-                >
-                  <Printer className="w-4 h-4" />
-                  Imprimir
-                </button>
-                <button
-                  onClick={() => setShowDetailModal(false)}
-                  className="flex-1 py-2.5 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-xl font-medium hover:shadow-lg transition"
-                >
-                  Cerrar
-                </button>
+            {/* Totales */}
+            <div className="border-t border-slate-100 pt-4">
+              <div className="space-y-2">
+                <div className="flex justify-between text-sm flex-wrap gap-2">
+                  <span className="text-slate-500">Subtotal</span>
+                  <span className="text-slate-800 break-words">{formatCurrency(selectedSale.subtotal)}</span>
+                </div>
+                <div className="flex justify-between text-sm flex-wrap gap-2">
+                  <span className="text-slate-500">IVA (16%)</span>
+                  <span className="text-slate-800 break-words">{formatCurrency(selectedSale.tax)}</span>
+                </div>
+                <div className="flex justify-between text-lg font-bold pt-2 flex-wrap gap-2">
+                  <span className="text-slate-800">Total</span>
+                  <span className="text-red-600 break-words">{formatCurrency(selectedSale.total)}</span>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
 
       {/* Ticket Preview Modal */}
       {showTicketPreview && selectedSale && (
