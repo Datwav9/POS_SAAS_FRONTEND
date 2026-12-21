@@ -13,6 +13,7 @@ import {
 import api from '../services/api';
 import toast from 'react-hot-toast';
 import { handleApiError } from '../utils/errorHandler';
+import { Modal } from '../components/Modal';
 
 interface Category {
   id: string;
@@ -277,102 +278,89 @@ const Categories = () => {
       </div>
 
       {/* Modal de categoría */}
-      {showModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full">
-            <div className="flex justify-between items-center p-6 border-b border-slate-100">
-              <div>
-                <h2 className="text-xl font-bold bg-gradient-to-r from-red-600 to-yellow-500 bg-clip-text text-transparent">
-                  {editingCategory ? 'Editar Categoría' : 'Nueva Categoría'}
-                </h2>
-                <p className="text-sm text-slate-500 mt-1">
-                  {editingCategory ? 'Modifica los datos de la categoría' : 'Agrega una nueva categoría'}
-                </p>
-              </div>
-              <button
-                onClick={() => setShowModal(false)}
-                className="p-2 rounded-lg hover:bg-slate-100 transition"
+      <Modal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        title={editingCategory ? 'Editar Categoría' : 'Nueva Categoría'}
+        subtitle={editingCategory ? 'Modifica los datos de la categoría' : 'Agrega una nueva categoría'}
+        size="md"
+        actions={
+          <div className="flex justify-end gap-3 w-full flex-wrap">
+            <button
+              type="button"
+              onClick={() => setShowModal(false)}
+              className="px-5 py-2.5 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="category-form"
+              disabled={isLoading}
+              className="px-5 py-2.5 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-xl font-medium hover:shadow-lg transition disabled:opacity-50 whitespace-nowrap"
+            >
+              {isLoading ? 'Guardando...' : (editingCategory ? 'Actualizar' : 'Crear')}
+            </button>
+          </div>
+        }
+      >
+        <form id="category-form" onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">Nombre *</label>
+            <input
+              type="text"
+              required
+              value={formData.name}
+              onChange={(e) => setFormData({...formData, name: e.target.value})}
+              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
+              placeholder="Ej: Ropa, Electrónica, Alimentos..."
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">Descripción</label>
+            <textarea
+              rows={2}
+              value={formData.description}
+              onChange={(e) => setFormData({...formData, description: e.target.value})}
+              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
+              placeholder="Descripción opcional..."
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Icono</label>
+              <select
+                value={formData.icon}
+                onChange={(e) => setFormData({...formData, icon: e.target.value})}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
               >
-                <X className="w-5 h-5 text-slate-500" />
-              </button>
+                {iconOptions.map(icon => (
+                  <option key={icon} value={icon}>{icon}</option>
+                ))}
+              </select>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">Nombre *</label>
-                <input
-                  type="text"
-                  required
-                  value={formData.name}
-                  onChange={(e) => setFormData({...formData, name: e.target.value})}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
-                  placeholder="Ej: Ropa, Electrónica, Alimentos..."
-                />
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Color</label>
+              <div className="flex gap-2 flex-wrap">
+                {colorOptions.map(color => (
+                  <button
+                    key={color}
+                    type="button"
+                    onClick={() => setFormData({...formData, color})}
+                    className={`w-8 h-8 rounded-full transition-all duration-200 ${
+                      formData.color === color ? 'ring-2 ring-offset-2 ring-indigo-500' : ''
+                    }`}
+                    style={{ backgroundColor: color }}
+                  />
+                ))}
               </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">Descripción</label>
-                <textarea
-                  rows={2}
-                  value={formData.description}
-                  onChange={(e) => setFormData({...formData, description: e.target.value})}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
-                  placeholder="Descripción opcional..."
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Icono</label>
-                  <select
-                    value={formData.icon}
-                    onChange={(e) => setFormData({...formData, icon: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
-                  >
-                    {iconOptions.map(icon => (
-                      <option key={icon} value={icon}>{icon}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Color</label>
-                  <div className="flex gap-2 flex-wrap">
-                    {colorOptions.map(color => (
-                      <button
-                        key={color}
-                        type="button"
-                        onClick={() => setFormData({...formData, color})}
-                        className={`w-8 h-8 rounded-full transition-all duration-200 ${
-                          formData.color === color ? 'ring-2 ring-offset-2 ring-indigo-500' : ''
-                        }`}
-                        style={{ backgroundColor: color }}
-                      />
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="px-5 py-2.5 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="px-5 py-2.5 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-xl font-medium hover:shadow-lg transition disabled:opacity-50"
-                >
-                  {isLoading ? 'Guardando...' : (editingCategory ? 'Actualizar' : 'Crear')}
-                </button>
-              </div>
-            </form>
+            </div>
           </div>
-        </div>
-      )}
+        </form>
+      </Modal>
     </div>
   );
 };
