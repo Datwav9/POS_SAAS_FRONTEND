@@ -17,6 +17,7 @@ import {
 import api from '../services/api';
 import toast from 'react-hot-toast';
 import { handleApiError } from '../utils/errorHandler';
+import { Modal } from '../components/Modal';
 
 interface Supplier {
   id: string;
@@ -299,138 +300,126 @@ const Suppliers = () => {
       </div>
 
       {/* Modal de proveedor */}
-      {showModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full my-8">
-            <div className="flex justify-between items-center p-6 border-b border-slate-100">
-              <div>
-                <h2 className="text-xl font-bold bg-gradient-to-r from-red-600 to-yellow-500 bg-clip-text text-transparent">
-                  {editingSupplier ? 'Editar Proveedor' : 'Nuevo Proveedor'}
-                </h2>
-                <p className="text-sm text-slate-500 mt-1">
-                  {editingSupplier ? 'Modifica los datos del proveedor' : 'Agrega un nuevo proveedor'}
-                </p>
-              </div>
-              <button
-                onClick={() => setShowModal(false)}
-                className="p-2 rounded-lg hover:bg-slate-100 transition"
-              >
-                <X className="w-5 h-5 text-slate-500" />
-              </button>
+      {/* Modal de proveedor */}
+      <Modal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        title={editingSupplier ? 'Editar Proveedor' : 'Nuevo Proveedor'}
+        subtitle={editingSupplier ? 'Modifica los datos del proveedor' : 'Agrega un nuevo proveedor'}
+        size="lg"
+        actions={
+          <div className="flex justify-end gap-3 w-full flex-wrap">
+            <button
+              type="button"
+              onClick={() => setShowModal(false)}
+              className="px-5 py-2.5 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="supplier-form"
+              disabled={isLoading}
+              className="px-5 py-2.5 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-xl font-medium hover:shadow-lg transition disabled:opacity-50 whitespace-nowrap"
+            >
+              {isLoading ? 'Guardando...' : (editingSupplier ? 'Actualizar' : 'Crear')}
+            </button>
+          </div>
+        }
+      >
+        <form id="supplier-form" onSubmit={handleSubmit}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="sm:col-span-2">
+              <label className="block text-sm font-medium text-slate-700 mb-2">Nombre *</label>
+              <input
+                type="text"
+                required
+                value={formData.name}
+                onChange={(e) => setFormData({...formData, name: e.target.value})}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
+                placeholder="Nombre de la empresa"
+              />
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Nombre *</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.name}
-                    onChange={(e) => setFormData({...formData, name: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
-                    placeholder="Nombre de la empresa"
-                  />
-                </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Persona de contacto</label>
+              <input
+                type="text"
+                value={formData.contactName}
+                onChange={(e) => setFormData({...formData, contactName: e.target.value})}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
+                placeholder="Nombre del contacto"
+              />
+            </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Persona de contacto</label>
-                  <input
-                    type="text"
-                    value={formData.contactName}
-                    onChange={(e) => setFormData({...formData, contactName: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
-                    placeholder="Nombre del contacto"
-                  />
-                </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Email</label>
+              <input
+                type="email"
+                value={formData.email}
+                onChange={(e) => setFormData({...formData, email: e.target.value})}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
+                placeholder="correo@proveedor.com"
+              />
+            </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Email</label>
-                  <input
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => setFormData({...formData, email: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
-                    placeholder="correo@proveedor.com"
-                  />
-                </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Teléfono</label>
+              <input
+                type="tel"
+                value={formData.phone}
+                onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
+                placeholder="55 1234 5678"
+              />
+            </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Teléfono</label>
-                  <input
-                    type="tel"
-                    value={formData.phone}
-                    onChange={(e) => setFormData({...formData, phone: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
-                    placeholder="55 1234 5678"
-                  />
-                </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">RFC</label>
+              <input
+                type="text"
+                value={formData.rfc}
+                onChange={(e) => setFormData({...formData, rfc: e.target.value})}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
+                placeholder="XXX000000XXX"
+              />
+            </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">RFC</label>
-                  <input
-                    type="text"
-                    value={formData.rfc}
-                    onChange={(e) => setFormData({...formData, rfc: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
-                    placeholder="XXX000000XXX"
-                  />
-                </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Sitio web</label>
+              <input
+                type="url"
+                value={formData.website}
+                onChange={(e) => setFormData({...formData, website: e.target.value})}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
+                placeholder="https://..."
+              />
+            </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Sitio web</label>
-                  <input
-                    type="url"
-                    value={formData.website}
-                    onChange={(e) => setFormData({...formData, website: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
-                    placeholder="https://..."
-                  />
-                </div>
+            <div className="sm:col-span-2">
+              <label className="block text-sm font-medium text-slate-700 mb-2">Dirección</label>
+              <input
+                type="text"
+                value={formData.address}
+                onChange={(e) => setFormData({...formData, address: e.target.value})}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
+                placeholder="Dirección completa"
+              />
+            </div>
 
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Dirección</label>
-                  <input
-                    type="text"
-                    value={formData.address}
-                    onChange={(e) => setFormData({...formData, address: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
-                    placeholder="Dirección completa"
-                  />
-                </div>
-
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Notas</label>
-                  <textarea
-                    rows={3}
-                    value={formData.notes}
-                    onChange={(e) => setFormData({...formData, notes: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
-                    placeholder="Información adicional..."
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="px-5 py-2.5 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="px-5 py-2.5 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-xl font-medium hover:shadow-lg transition disabled:opacity-50"
-                >
-                  {isLoading ? 'Guardando...' : (editingSupplier ? 'Actualizar' : 'Crear')}
-                </button>
-              </div>
-            </form>
+            <div className="sm:col-span-2">
+              <label className="block text-sm font-medium text-slate-700 mb-2">Notas</label>
+              <textarea
+                rows={3}
+                value={formData.notes}
+                onChange={(e) => setFormData({...formData, notes: e.target.value})}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
+                placeholder="Información adicional..."
+              />
+            </div>
           </div>
-        </div>
-      )}
+        </form>
+      </Modal>
     </div>
   );
 };
