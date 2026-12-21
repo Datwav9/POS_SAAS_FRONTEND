@@ -15,6 +15,7 @@ import {
 import api from '../services/api';
 import toast from 'react-hot-toast';
 import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
+import { Modal } from '../components/Modal';
 
 interface Product {
   id: string;
@@ -621,422 +622,386 @@ const AdminProducts = () => {
       </div>
 
       {/* Modal de producto */}
-      {showModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full my-8 animate-in fade-in zoom-in duration-300">
-            <div className="flex justify-between items-center p-6 border-b border-slate-100">
-              <div>
-                <h2 className="text-xl font-bold bg-gradient-to-r from-red-600 to-yellow-500 bg-clip-text text-transparent">
-                  {editingProduct ? 'Editar Producto' : 'Nuevo Producto'}
-                </h2>
-                <p className="text-sm text-slate-500 mt-1">
-                  {editingProduct ? 'Modifica los datos del producto' : 'Agrega un nuevo producto al inventario'}
-                </p>
-              </div>
-              <button
-                onClick={() => setShowModal(false)}
-                className="p-2 rounded-lg hover:bg-slate-100 transition-all duration-200"
-              >
-                <X className="w-5 h-5 text-slate-500" />
-              </button>
+      <Modal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        title={editingProduct ? 'Editar Producto' : 'Nuevo Producto'}
+        subtitle={editingProduct ? 'Modifica los datos del producto' : 'Agrega un nuevo producto al inventario'}
+        size="lg"
+        actions={
+          <div className="flex justify-end gap-3 w-full flex-wrap">
+            <button
+              type="button"
+              onClick={() => setShowModal(false)}
+              className="px-5 py-2.5 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition-all duration-200"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="product-form"
+              disabled={isLoading}
+              className="px-5 py-2.5 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 disabled:opacity-50 whitespace-nowrap"
+            >
+              {isLoading ? 'Guardando...' : (editingProduct ? 'Actualizar' : 'Crear')}
+            </button>
+          </div>
+        }
+      >
+        <form id="product-form" onSubmit={handleSubmit}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="sm:col-span-2">
+              <label className="block text-sm font-medium text-slate-700 mb-2">Nombre *</label>
+              <input
+                type="text"
+                required
+                value={formData.name}
+                onChange={(e) => setFormData({...formData, name: e.target.value})}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
+              />
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Nombre *</label>
+            <div className="sm:col-span-2">
+              <label className="block text-sm font-medium text-slate-700 mb-2">Código de barras</label>
+              <div className="flex gap-2 flex-wrap">
+                <div className="flex-1 relative min-w-[200px]">
                   <input
                     type="text"
-                    required
-                    value={formData.name}
-                    onChange={(e) => setFormData({...formData, name: e.target.value})}
+                    data-barcode-input="true"
+                    placeholder="Escanea un código de barras o escribelo manualmente"
+                    value={formData.barcode}
+                    onChange={(e) => setFormData({...formData, barcode: e.target.value})}
                     className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
                   />
-                </div>
-
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Código de barras</label>
-                  <div className="flex gap-2">
-                    <div className="flex-1 relative">
-                      <input
-                        type="text"
-                        data-barcode-input="true"
-                        placeholder="Escanea un código de barras o escribelo manualmente"
-                        value={formData.barcode}
-                        onChange={(e) => setFormData({...formData, barcode: e.target.value})}
-                        className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
-                      />
-                      {scannerDetected && (
-                        <div className="absolute right-3 top-1/2 transform -translate-y-1/2 flex items-center gap-1">
-                          <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                          <span className="text-xs text-green-600 font-medium">Scanner Activo</span>
-                        </div>
-                      )}
+                  {scannerDetected && (
+                    <div className="absolute right-3 top-1/2 transform -translate-y-1/2 flex items-center gap-1">
+                      <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                      <span className="text-xs text-green-600 font-medium">Scanner Activo</span>
                     </div>
-                    {!formData.barcode && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={testScanner}
-                          title="Prueba el scanner escaneando ahora"
-                          className="px-4 py-2.5 bg-green-100 text-green-700 rounded-xl font-medium hover:bg-green-200 transition-all duration-200 flex items-center gap-2 whitespace-nowrap"
-                        >
-                          📱
-                          <span className="text-sm">Probar</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleGenerateBarcode}
-                          disabled={isGeneratingBarcode || !editingProduct}
-                          title={!editingProduct ? 'Guarda el producto primero para generar barcode' : ''}
-                          className="px-4 py-2.5 bg-red-100 text-red-700 rounded-xl font-medium hover:bg-red-200 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 whitespace-nowrap"
-                        >
-                          <Barcode className="w-4 h-4" />
-                          {isGeneratingBarcode ? 'Generando...' : 'Generar'}
-                        </button>
-                      </>
-                    )}
-                  </div>
-                  <p className="text-xs text-slate-500 mt-2 flex items-center gap-2">
-                    {scannerDetected ? (
-                      <>
-                        <span className="w-2 h-2 bg-green-500 rounded-full"></span>
-                        <span>✓ Scanner detectado - listo para escanear</span>
-                      </>
-                    ) : (
-                      <>
-                        <Barcode className="w-3 h-3" />
-                        <span>Scanner compatible - escaneará automáticamente</span>
-                      </>
-                    )}
-                  </p>
+                  )}
                 </div>
-
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Categoría</label>
-                  <select
-                    value={formData.categoryId}
-                    onChange={(e) => setFormData({...formData, categoryId: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
-                  >
-                    <option value="">Sin categoría</option>
-                    {categories.map(cat => (
-                      <option key={cat.id} value={cat.id}>
-                        {cat.icon} {cat.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Proveedores</label>
-                  <select
-                    multiple
-                    value={formData.supplierIds}
-                    onChange={(e) => {
-                      const selected = Array.from(e.target.selectedOptions, option => option.value);
-                      setFormData({...formData, supplierIds: selected});
-                    }}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200 min-h-[100px]"
-                  >
-                    {suppliers.map(supp => (
-                      <option key={supp.id} value={supp.id}>
-                        {supp.name}
-                      </option>
-                    ))}
-                  </select>
-                  <p className="text-xs text-slate-500 mt-1">Usa Ctrl+Click para seleccionar múltiples proveedores</p>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Costo</label>
-                  <input
-                      type="number"
-                      step="0.01"
-                      value={formData.cost}
-                      onChange={(e) => {
-                        const cost = parseFloat(e.target.value) || 0;
-                        const margin = formData.marginPercentage || 35;
-                        setFormData({
-                          ...formData,
-                          cost: e.target.value,
-                          price: (cost * (1 + margin / 100)).toString()
-                        });
-                      }}
-                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Precio *</label>
-                  <input
-                    type="number"
-                    required
-                    step="0.01"
-                    value={formData.price}
-                    onChange={(e) => setFormData({...formData, price: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
-                  />
-                </div>
-
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">
-                    Margen de Ganancia (%)
-                  </label>
-                  <input
-                    type="number"
-                    value={formData.marginPercentage || 35}
-                    onChange={(e) => {
-                      const margin = parseFloat(e.target.value) || 35;
-                      setFormData({
-                        ...formData,
-                        marginPercentage: margin,
-                        price: formData.cost
-                          ? (parseFloat(formData.cost.toString()) * (1 + margin / 100)).toString()
-                          : formData.price
-                      });
-                    }}
-                    step="0.01"
-                    min="0"
-                    placeholder="35"
-                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Stock inicial *</label>
-                  <input
-                    type="number"
-                    required
-                    value={formData.stock}
-                    onChange={(e) => setFormData({...formData, stock: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Número de Parte</label>
-                  <input
-                    type="text"
-                     placeholder="Código de pieza, referencia..."
-                    value={formData.partNumber}
-                    onChange={(e) => setFormData({...formData, partNumber: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Marca</label>
-                  <input
-                    type="text"
-                    placeholder="Fabricante, marca..."
-                    value={formData.brand}
-                    onChange={(e) => setFormData({...formData, brand: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">IVA (%)</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={formData.taxRate}
-                    onChange={(e) => setFormData({...formData, taxRate: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
-                  />
-                </div>
-
-                <div className="md:col-span-2">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={formData.requiresExpiry}
-                      onChange={(e) => setFormData({...formData, requiresExpiry: e.target.checked})}
-                      className="w-4 h-4 rounded border-slate-300 text-red-600 focus:ring-red-500"
-                    />
-                    <span className="text-sm font-medium text-slate-700">Producto con fecha de caducidad</span>
-                  </label>
-                </div>
-
-                {formData.requiresExpiry && (
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-2">Fecha de caducidad</label>
-                    <input
-                      type="date"
-                      value={formData.expiryDate}
-                      onChange={(e) => setFormData({...formData, expiryDate: e.target.value})}
-                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
-                    />
-                  </div>
+                {!formData.barcode && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={testScanner}
+                      title="Prueba el scanner escaneando ahora"
+                      className="px-4 py-2.5 bg-green-100 text-green-700 rounded-xl font-medium hover:bg-green-200 transition-all duration-200 flex items-center gap-2 whitespace-nowrap"
+                    >
+                      📱
+                      <span className="text-sm">Probar</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleGenerateBarcode}
+                      disabled={isGeneratingBarcode || !editingProduct}
+                      title={!editingProduct ? 'Guarda el producto primero para generar barcode' : ''}
+                      className="px-4 py-2.5 bg-red-100 text-red-700 rounded-xl font-medium hover:bg-red-200 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 whitespace-nowrap"
+                    >
+                      <Barcode className="w-4 h-4" />
+                      {isGeneratingBarcode ? 'Generando...' : 'Generar'}
+                    </button>
+                  </>
                 )}
-
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Descripción</label>
-                  <textarea
-                    rows={3}
-                    value={formData.description}
-                    onChange={(e) => setFormData({...formData, description: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
-                    placeholder="Descripción del producto..."
-                  />
-                </div>
               </div>
+              <p className="text-xs text-slate-500 mt-2 flex items-center gap-2">
+                {scannerDetected ? (
+                  <>
+                    <span className="w-2 h-2 bg-green-500 rounded-full"></span>
+                    <span>✓ Scanner detectado - listo para escanear</span>
+                  </>
+                ) : (
+                  <>
+                    <Barcode className="w-3 h-3" />
+                    <span>Scanner compatible - escaneará automáticamente</span>
+                  </>
+                )}
+              </p>
+            </div>
 
-              <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="px-5 py-2.5 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition-all duration-200"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="px-5 py-2.5 bg-gradient-to-r from-red-500 to-yellow-500 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 disabled:opacity-50"
-                >
-                  {isLoading ? 'Guardando...' : (editingProduct ? 'Actualizar' : 'Crear')}
-                </button>
+            <div className="sm:col-span-2">
+              <label className="block text-sm font-medium text-slate-700 mb-2">Categoría</label>
+              <select
+                value={formData.categoryId}
+                onChange={(e) => setFormData({...formData, categoryId: e.target.value})}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
+              >
+                <option value="">Sin categoría</option>
+                {categories.map(cat => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.icon} {cat.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="block text-sm font-medium text-slate-700 mb-2">Proveedores</label>
+              <select
+                multiple
+                value={formData.supplierIds}
+                onChange={(e) => {
+                  const selected = Array.from(e.target.selectedOptions, option => option.value);
+                  setFormData({...formData, supplierIds: selected});
+                }}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200 min-h-[100px]"
+              >
+                {suppliers.map(supp => (
+                  <option key={supp.id} value={supp.id}>
+                    {supp.name}
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-slate-500 mt-1">Usa Ctrl+Click para seleccionar múltiples proveedores</p>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Costo</label>
+              <input
+                  type="number"
+                  step="0.01"
+                  value={formData.cost}
+                  onChange={(e) => {
+                    const cost = parseFloat(e.target.value) || 0;
+                    const margin = formData.marginPercentage || 35;
+                    setFormData({
+                      ...formData,
+                      cost: e.target.value,
+                      price: (cost * (1 + margin / 100)).toString()
+                    });
+                  }}
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Precio *</label>
+              <input
+                type="number"
+                required
+                step="0.01"
+                value={formData.price}
+                onChange={(e) => setFormData({...formData, price: e.target.value})}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">
+                Margen de Ganancia (%)
+              </label>
+              <input
+                type="number"
+                value={formData.marginPercentage || 35}
+                onChange={(e) => {
+                  const margin = parseFloat(e.target.value) || 35;
+                  setFormData({
+                    ...formData,
+                    marginPercentage: margin,
+                    price: formData.cost
+                      ? (parseFloat(formData.cost.toString()) * (1 + margin / 100)).toString()
+                      : formData.price
+                  });
+                }}
+                step="0.01"
+                min="0"
+                placeholder="35"
+                className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Stock inicial *</label>
+              <input
+                type="number"
+                required
+                value={formData.stock}
+                onChange={(e) => setFormData({...formData, stock: e.target.value})}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Número de Parte</label>
+              <input
+                type="text"
+                 placeholder="Código de pieza, referencia..."
+                value={formData.partNumber}
+                onChange={(e) => setFormData({...formData, partNumber: e.target.value})}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Marca</label>
+              <input
+                type="text"
+                placeholder="Fabricante, marca..."
+                value={formData.brand}
+                onChange={(e) => setFormData({...formData, brand: e.target.value})}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">IVA (%)</label>
+              <input
+                type="number"
+                step="0.01"
+                value={formData.taxRate}
+                onChange={(e) => setFormData({...formData, taxRate: e.target.value})}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={formData.requiresExpiry}
+                  onChange={(e) => setFormData({...formData, requiresExpiry: e.target.checked})}
+                  className="w-4 h-4 rounded border-slate-300 text-red-600 focus:ring-red-500"
+                />
+                <span className="text-sm font-medium text-slate-700">Producto con fecha de caducidad</span>
+              </label>
+            </div>
+
+            {formData.requiresExpiry && (
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-2">Fecha de caducidad</label>
+                <input
+                  type="date"
+                  value={formData.expiryDate}
+                  onChange={(e) => setFormData({...formData, expiryDate: e.target.value})}
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
+                />
               </div>
-            </form>
+            )}
+
+            <div className="sm:col-span-2">
+              <label className="block text-sm font-medium text-slate-700 mb-2">Descripción</label>
+              <textarea
+                rows={3}
+                value={formData.description}
+                onChange={(e) => setFormData({...formData, description: e.target.value})}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
+                placeholder="Descripción del producto..."
+              />
+            </div>
           </div>
-        </div>
-      )}
+        </form>
+      </Modal>
 
       {/* Modal de código de barras generado */}
-      {showBarcodeModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full animate-in fade-in zoom-in duration-300">
-            <div className="p-6">
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="text-lg font-bold text-slate-800">Código de Barras Generado</h2>
-                <button
-                  onClick={() => setShowBarcodeModal(false)}
-                  className="p-2 rounded-lg hover:bg-slate-100 transition-all duration-200"
-                >
-                  <X className="w-5 h-5 text-slate-500" />
-                </button>
-              </div>
-
-              <div className="bg-slate-50 p-6 rounded-xl flex flex-col items-center gap-4 my-4">
-                <svg ref={barcodeSvgRef} style={{ maxWidth: '100%' }}></svg>
-                <p className="text-center text-slate-600 font-mono text-sm">{generatedBarcode}</p>
-              </div>
-
-              <div className="flex gap-3 justify-end">
-                <button
-                  onClick={handleDownloadBarcode}
-                  className="px-4 py-2 bg-blue-100 text-blue-700 rounded-xl font-medium hover:bg-blue-200 transition-all duration-200 flex items-center gap-2"
-                >
-                  <Download className="w-4 h-4" />
-                  Descargar
-                </button>
-                <button
-                  onClick={handlePrintBarcode}
-                  className="px-4 py-2 bg-red-500 text-white rounded-xl font-medium hover:bg-indigo-600 transition-all duration-200"
-                >
-                  Imprimir
-                </button>
-                <button
-                  onClick={() => setShowBarcodeModal(false)}
-                  className="px-4 py-2 bg-slate-200 text-slate-700 rounded-xl font-medium hover:bg-slate-300 transition-all duration-200"
-                >
-                  Cerrar
-                </button>
-              </div>
-            </div>
-          </div>
+      <Modal
+        isOpen={showBarcodeModal}
+        onClose={() => setShowBarcodeModal(false)}
+        title="Código de Barras Generado"
+        size="sm"
+      >
+        <div className="bg-slate-50 p-6 rounded-xl flex flex-col items-center gap-4">
+          <svg ref={barcodeSvgRef} style={{ maxWidth: '100%' }}></svg>
+          <p className="text-center text-slate-600 font-mono text-sm break-words">{generatedBarcode}</p>
         </div>
-      )}
+
+        <div className="flex gap-3 justify-end flex-wrap pt-4 border-t border-slate-100 mt-4">
+          <button
+            onClick={handleDownloadBarcode}
+            className="px-4 py-2 bg-blue-100 text-blue-700 rounded-xl font-medium hover:bg-blue-200 transition-all duration-200 flex items-center gap-2 whitespace-nowrap"
+          >
+            <Download className="w-4 h-4" />
+            Descargar
+          </button>
+          <button
+            onClick={handlePrintBarcode}
+            className="px-4 py-2 bg-red-500 text-white rounded-xl font-medium hover:bg-indigo-600 transition-all duration-200 whitespace-nowrap"
+          >
+            Imprimir
+          </button>
+          <button
+            onClick={() => setShowBarcodeModal(false)}
+            className="px-4 py-2 bg-slate-200 text-slate-700 rounded-xl font-medium hover:bg-slate-300 transition-all duration-200 whitespace-nowrap"
+          >
+            Cerrar
+          </button>
+        </div>
+      </Modal>
 
       {/* Modal de importación masiva */}
-      {showBulkUploadModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full animate-in fade-in zoom-in duration-300">
-            <div className="p-6">
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="text-lg font-bold text-slate-800">Importar Productos</h2>
-                <button
-                  onClick={() => setShowBulkUploadModal(false)}
-                  className="p-2 rounded-lg hover:bg-slate-100 transition-all duration-200"
-                >
-                  <X className="w-5 h-5 text-slate-500" />
-                </button>
-              </div>
-
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">
-                    Selecciona un archivo CSV o XLSX
-                  </label>
-                  <div
-                    className="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center cursor-pointer hover:border-blue-500 hover:bg-blue-50 transition-all duration-200"
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      e.currentTarget.classList.add('border-blue-500', 'bg-blue-50');
-                    }}
-                    onDragLeave={(e) => {
-                      e.currentTarget.classList.remove('border-blue-500', 'bg-blue-50');
-                    }}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      e.currentTarget.classList.remove('border-blue-500', 'bg-blue-50');
-                      const file = e.dataTransfer.files[0];
-                      if (file && (file.name.endsWith('.csv') || file.name.endsWith('.xlsx'))) {
-                        setBulkFile(file);
-                      } else {
-                        toast.error('Por favor arrastra un archivo CSV o XLSX');
-                      }
-                    }}
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept=".csv,.xlsx"
-                      onChange={(e) => {
-                        if (e.target.files?.[0]) {
-                          setBulkFile(e.target.files[0]);
-                        }
-                      }}
-                      className="hidden"
-                    />
-                    <Download className="w-8 h-8 mx-auto mb-2 text-slate-400" />
-                    <p className="text-sm font-medium text-slate-700">
-                      {bulkFile ? bulkFile.name : 'Haz clic o arrastra un archivo'}
-                    </p>
-                    <p className="text-xs text-slate-500 mt-1">CSV o XLSX</p>
-                  </div>
-                </div>
-
-                <div className="bg-slate-50 p-3 rounded-lg">
-                  <p className="text-xs text-slate-600">
-                    <strong>Formato esperado:</strong> name, barcode, price, cost, stock, categoryName, etc.
-                  </p>
-                </div>
-
-                <div className="flex gap-3 justify-end">
-                  <button
-                    onClick={() => setShowBulkUploadModal(false)}
-                    className="px-4 py-2 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition-all duration-200"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    onClick={handleBulkUpload}
-                    disabled={!bulkFile || isBulkUploading}
-                    className="px-4 py-2 bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 disabled:opacity-50 flex items-center gap-2"
-                  >
-                    {isBulkUploading ? 'Importando...' : 'Importar'}
-                  </button>
-                </div>
-              </div>
+      <Modal
+        isOpen={showBulkUploadModal}
+        onClose={() => setShowBulkUploadModal(false)}
+        title="Importar Productos"
+        size="sm"
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">
+              Selecciona un archivo CSV o XLSX
+            </label>
+            <div
+              className="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center cursor-pointer hover:border-blue-500 hover:bg-blue-50 transition-all duration-200"
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.currentTarget.classList.add('border-blue-500', 'bg-blue-50');
+              }}
+              onDragLeave={(e) => {
+                e.currentTarget.classList.remove('border-blue-500', 'bg-blue-50');
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                e.currentTarget.classList.remove('border-blue-500', 'bg-blue-50');
+                const file = e.dataTransfer.files[0];
+                if (file && (file.name.endsWith('.csv') || file.name.endsWith('.xlsx'))) {
+                  setBulkFile(file);
+                } else {
+                  toast.error('Por favor arrastra un archivo CSV o XLSX');
+                }
+              }}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".csv,.xlsx"
+                onChange={(e) => {
+                  if (e.target.files?.[0]) {
+                    setBulkFile(e.target.files[0]);
+                  }
+                }}
+                className="hidden"
+              />
+              <Download className="w-8 h-8 mx-auto mb-2 text-slate-400" />
+              <p className="text-sm font-medium text-slate-700 break-words">
+                {bulkFile ? bulkFile.name : 'Haz clic o arrastra un archivo'}
+              </p>
+              <p className="text-xs text-slate-500 mt-1">CSV o XLSX</p>
             </div>
           </div>
+
+          <div className="bg-slate-50 p-3 rounded-lg">
+            <p className="text-xs text-slate-600 break-words">
+              <strong>Formato esperado:</strong> name, barcode, price, cost, stock, categoryName, etc.
+            </p>
+          </div>
+
+          <div className="flex gap-3 justify-end flex-wrap pt-4 border-t border-slate-100">
+            <button
+              onClick={() => setShowBulkUploadModal(false)}
+              className="px-4 py-2 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition-all duration-200 whitespace-nowrap"
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={handleBulkUpload}
+              disabled={!bulkFile || isBulkUploading}
+              className="px-4 py-2 bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 disabled:opacity-50 flex items-center gap-2 whitespace-nowrap"
+            >
+              {isBulkUploading ? 'Importando...' : 'Importar'}
+            </button>
+          </div>
         </div>
-      )}
+      </Modal>
     </div>
   );
 };
