@@ -12,10 +12,12 @@ import {
   TrendingUp,
   AlertCircle,
   Sparkles,
-  Package
+  Package,
+  X
 } from 'lucide-react';
 import api from '../services/api';
 import toast from 'react-hot-toast';
+import { Modal } from '../components/Modal';
 
 interface DrawerStats {
   totalSales: number;
@@ -464,271 +466,251 @@ const CashDrawer = () => {
       </div>
 
       {/* Modal de cierre de caja */}
-      {showCloseModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full animate-in fade-in zoom-in duration-300">
-            <div className="p-6">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center">
-                  <AlertCircle className="w-5 h-5 text-red-600" />
-                </div>
-                <h3 className="text-xl font-bold text-slate-800">Arqueo de Caja</h3>
-              </div>
-              
-              <div className="space-y-4">
-                <div className="bg-amber-50 p-4 rounded-xl border border-amber-100">
-                  <p className="text-sm text-slate-600 mb-2">Según el sistema:</p>
-                  <p className="text-xl font-bold text-amber-700">
-                    Debería haber: ${formatNumber(stats?.expectedCashAmount).toFixed(2)} en efectivo
-                  </p>
-                </div>
+      <Modal
+        isOpen={showCloseModal}
+        onClose={() => {
+          setShowCloseModal(false);
+          setActualCashAmount(stats?.expectedCashAmount || 0);
+          setClosingNotes('');
+        }}
+        title="Arqueo de Caja"
+        size="md"
+        actions={
+          <div className="flex gap-3 w-full flex-wrap">
+            <button
+              onClick={() => {
+                setShowCloseModal(false);
+                setActualCashAmount(stats?.expectedCashAmount || 0);
+                setClosingNotes('');
+              }}
+              className="flex-1 py-3 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition-all duration-200 whitespace-nowrap"
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={handleCloseDrawer}
+              disabled={isLoading || actualCashAmount <= 0}
+              className="flex-1 py-3 bg-gradient-to-r from-red-500 to-rose-600 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 disabled:opacity-50 whitespace-nowrap"
+            >
+              {isLoading ? (
+                <span className="flex items-center justify-center gap-2">
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  Cerrando...
+                </span>
+              ) : (
+                'Confirmar Cierre'
+              )}
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          <div className="bg-amber-50 p-4 rounded-xl border border-amber-100">
+            <p className="text-sm text-slate-600 mb-2">Según el sistema:</p>
+            <p className="text-xl font-bold text-amber-700 break-words">
+              Debería haber: ${formatNumber(stats?.expectedCashAmount).toFixed(2)} en efectivo
+            </p>
+          </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">
-                    Monto REAL en efectivo <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-500 font-medium">$</span>
-                    <input
-                      type="number"
-                      value={actualCashAmount}
-                      onChange={(e) => setActualCashAmount(parseFloat(e.target.value) || 0)}
-                      className="w-full pl-8 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
-                      placeholder="0.00"
-                      step="0.01"
-                      min="0"
-                      autoFocus
-                    />
-                  </div>
-                  {actualCashAmount > 0 && (
-                    <div className={`mt-3 p-3 rounded-xl ${
-                      difference === 0 ? 'bg-emerald-50 border border-emerald-200' : 
-                      difference > 0 ? 'bg-amber-50 border border-amber-200' : 
-                      'bg-red-50 border border-red-200'
-                    }`}>
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium">
-                          {difference === 0 && '✅ Monto exacto'}
-                          {difference > 0 && '⚠️ Sobrante en caja'}
-                          {difference < 0 && '❌ Faltante en caja'}
-                        </span>
-                        <span className={`text-xl font-bold ${
-                          difference === 0 ? 'text-emerald-700' : 
-                          difference > 0 ? 'text-amber-700' : 
-                          'text-red-700'
-                        }`}>
-                          ${Math.abs(difference).toFixed(2)}
-                        </span>
-                      </div>
-                      {difference < 0 && (
-                        <p className="text-xs text-red-600 mt-2">
-                          ¡POSIBLE ROBO O ERROR! Verifica el conteo.
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">
-                    Notas del arqueo
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={closingNotes}
-                    onChange={(e) => setClosingNotes(e.target.value)}
-                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
-                    placeholder="Ej: Billetes de $500, monedas, observaciones..."
-                  />
-                </div>
-
-                <div className="flex gap-3 pt-4">
-                  <button
-                    onClick={() => {
-                      setShowCloseModal(false);
-                      setActualCashAmount(stats?.expectedCashAmount || 0);
-                      setClosingNotes('');
-                    }}
-                    className="flex-1 py-3 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition-all duration-200"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    onClick={handleCloseDrawer}
-                    disabled={isLoading || actualCashAmount <= 0}
-                    className="flex-1 py-3 bg-gradient-to-r from-red-500 to-rose-600 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 disabled:opacity-50"
-                  >
-                    {isLoading ? (
-                      <span className="flex items-center justify-center gap-2">
-                        <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                        Cerrando...
-                      </span>
-                    ) : (
-                      'Confirmar Cierre'
-                    )}
-                  </button>
-                </div>
-              </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">
+              Monto REAL en efectivo <span className="text-red-500">*</span>
+            </label>
+            <div className="relative">
+              <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-500 font-medium">$</span>
+              <input
+                type="number"
+                value={actualCashAmount}
+                onChange={(e) => setActualCashAmount(parseFloat(e.target.value) || 0)}
+                className="w-full pl-8 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
+                placeholder="0.00"
+                step="0.01"
+                min="0"
+                autoFocus
+              />
             </div>
+            {actualCashAmount > 0 && (
+              <div className={`mt-3 p-3 rounded-xl ${
+                difference === 0 ? 'bg-emerald-50 border border-emerald-200' : 
+                difference > 0 ? 'bg-amber-50 border border-amber-200' : 
+                'bg-red-50 border border-red-200'
+              }`}>
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <span className="text-sm font-medium break-words">
+                    {difference === 0 && '✅ Monto exacto'}
+                    {difference > 0 && '⚠️ Sobrante en caja'}
+                    {difference < 0 && '❌ Faltante en caja'}
+                  </span>
+                  <span className={`text-xl font-bold break-words ${
+                    difference === 0 ? 'text-emerald-700' : 
+                    difference > 0 ? 'text-amber-700' : 
+                    'text-red-700'
+                  }`}>
+                    ${Math.abs(difference).toFixed(2)}
+                  </span>
+                </div>
+                {difference < 0 && (
+                  <p className="text-xs text-red-600 mt-2">
+                    ¡POSIBLE ROBO O ERROR! Verifica el conteo.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">
+              Notas del arqueo
+            </label>
+            <textarea
+              rows={3}
+              value={closingNotes}
+              onChange={(e) => setClosingNotes(e.target.value)}
+              className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
+              placeholder="Ej: Billetes de $500, monedas, observaciones..."
+            />
           </div>
         </div>
-      )}
+      </Modal>
 
       {/* Modal de confirmación de pedidos a proveedores */}
-      {showOrdersConfirmation && !showOrderForm && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full animate-in fade-in zoom-in duration-300 my-8">
-            <div className="p-6">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
-                  <Package className="w-6 h-6 text-blue-600" />
-                </div>
-                <h3 className="text-xl font-bold text-slate-800">
-                  {reorderAvailable ? 'Sugerencias de Reorden' : '¿Deseas Finalizar?'}
-                </h3>
-              </div>
-
-              {reorderAvailable && reorderSuggestions.length > 0 ? (
-                <>
-                  <p className="text-slate-600 mb-4">
-                    Se recomienda hacer pedidos a los siguientes proveedores por productos con bajo stock:
-                  </p>
-                  
-                  <div className="space-y-4 max-h-96 overflow-y-auto mb-6">
-                    {reorderSuggestions.map((suggestion) => (
-                      <div key={suggestion.supplier.id} className="border border-slate-200 rounded-lg p-4">
-                        <h4 className="font-semibold text-slate-800 mb-2">
-                          📦 {suggestion.supplier.name}
-                        </h4>
-                        {suggestion.supplier.phone && (
-                          <p className="text-sm text-slate-600 mb-1">📞 {suggestion.supplier.phone}</p>
-                        )}
-                        {suggestion.supplier.email && (
-                          <p className="text-sm text-slate-600 mb-2">✉️ {suggestion.supplier.email}</p>
-                        )}
-                        <div className="text-sm text-slate-600 space-y-1">
-                          {suggestion.products.slice(0, 3).map((product) => (
-                            <div key={product.id} className="flex justify-between">
-                              <span>{product.name}</span>
-                              <span className="text-orange-600 font-medium">Stock: {product.currentStock}</span>
-                            </div>
-                          ))}
-                          {suggestion.products.length > 3 && (
-                            <p className="text-slate-500 italic">+{suggestion.products.length - 3} productos más</p>
-                          )}
-                        </div>
+      <Modal
+        isOpen={showOrdersConfirmation && !showOrderForm}
+        onClose={() => setShowOrdersConfirmation(false)}
+        title={reorderAvailable ? 'Sugerencias de Reorden' : '¿Deseas Finalizar?'}
+        size="lg"
+      >
+        {reorderAvailable && reorderSuggestions.length > 0 ? (
+          <div className="space-y-6">
+            <p className="text-slate-600 break-words">
+              Se recomienda hacer pedidos a los siguientes proveedores por productos con bajo stock:
+            </p>
+            
+            <div className="space-y-4 max-h-96 overflow-y-auto">
+              {reorderSuggestions.map((suggestion) => (
+                <div key={suggestion.supplier.id} className="border border-slate-200 rounded-lg p-4">
+                  <h4 className="font-semibold text-slate-800 mb-2 break-words">
+                    📦 {suggestion.supplier.name}
+                  </h4>
+                  {suggestion.supplier.phone && (
+                    <p className="text-sm text-slate-600 mb-1">📞 {suggestion.supplier.phone}</p>
+                  )}
+                  {suggestion.supplier.email && (
+                    <p className="text-sm text-slate-600 mb-2 break-all">✉️ {suggestion.supplier.email}</p>
+                  )}
+                  <div className="text-sm text-slate-600 space-y-1">
+                    {suggestion.products.slice(0, 3).map((product) => (
+                      <div key={product.id} className="flex justify-between flex-wrap gap-2">
+                        <span className="break-words">{product.name}</span>
+                        <span className="text-orange-600 font-medium flex-shrink-0">Stock: {product.currentStock}</span>
                       </div>
                     ))}
-                  </div>
-                  
-                  <div className="flex gap-3">
-                    <button
-                      onClick={() => {
-                        setShowOrdersConfirmation(false);
-                        handleFinishDrawer();
-                      }}
-                      className="flex-1 py-3 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition-all duration-200"
-                    >
-                      Finalizar Después
-                    </button>
-                    <button
-                      onClick={() => {
-                        setSelectedSupplier(reorderSuggestions[0]);
-                        setShowOrderForm(true);
-                      }}
-                      className="flex-1 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2"
-                    >
-                      <Package className="w-4 h-4" />
-                      Comenzar Pedidos
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <p className="text-slate-600 mb-6">
-                    El turno ha sido cerrado exitosamente.
-                  </p>
-                  
-                  <div className="flex gap-3">
-                    <button
-                      onClick={handleFinishDrawer}
-                      className="flex-1 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200"
-                    >
-                      Finalizar
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {showOrderForm && selectedSupplier && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full animate-in fade-in zoom-in duration-300 my-8">
-            <div className="p-6">
-              <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
-                    <Package className="w-6 h-6 text-blue-600" />
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-bold text-slate-800">{selectedSupplier.supplier.name}</h3>
-                    <p className="text-sm text-slate-600">Selecciona cantidades a pedir</p>
+                    {suggestion.products.length > 3 && (
+                      <p className="text-slate-500 italic">+{suggestion.products.length - 3} productos más</p>
+                    )}
                   </div>
                 </div>
-              </div>
-
-              <div className="space-y-4 max-h-96 overflow-y-auto mb-6">
-                {selectedSupplier.products.map((product) => (
-                  <div key={product.id} className="border border-slate-200 rounded-lg p-4">
-                    <div className="flex justify-between items-start mb-3">
-                      <div>
-                        <p className="font-medium text-slate-800">{product.name}</p>
-                        <p className="text-sm text-slate-600">Stock actual: {product.currentStock}</p>
-                        <p className="text-sm text-slate-600">Código: {product.barcode || 'N/A'}</p>
-                      </div>
-                      <p className="font-semibold text-blue-600">${product.cost.toFixed(2)}</p>
-                    </div>
-                    <input
-                      type="number"
-                      min="0"
-                      value={orderQuantities[product.id] || 0}
-                      onChange={(e) => {
-                        const qty = parseInt(e.target.value) || 0;
-                        setOrderQuantities({
-                          ...orderQuantities,
-                          [product.id]: qty
-                        });
-                      }}
-                      placeholder="Cantidad a pedir"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                ))}
-              </div>
-
-              <div className="flex gap-3">
-                <button
-                  onClick={() => setShowOrderForm(false)}
-                  disabled={isLoading}
-                  className="flex-1 py-3 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition-all duration-200 disabled:opacity-50"
-                >
-                  Cancelar
-                </button>
-                <button
-                  onClick={handleCreateOrders}
-                  disabled={isLoading}
-                  className="flex-1 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 disabled:opacity-50 flex items-center justify-center gap-2"
-                >
-                  {isLoading ? 'Creando...' : 'Crear Orden'}
-                </button>
-              </div>
+              ))}
+            </div>
+            
+            <div className="border-t border-slate-100 pt-4 flex gap-3 flex-wrap">
+              <button
+                onClick={() => {
+                  setShowOrdersConfirmation(false);
+                  handleFinishDrawer();
+                }}
+                className="flex-1 py-3 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition-all duration-200 whitespace-nowrap"
+              >
+                Finalizar Después
+              </button>
+              <button
+                onClick={() => {
+                  setSelectedSupplier(reorderSuggestions[0]);
+                  setShowOrderForm(true);
+                }}
+                className="flex-1 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2 whitespace-nowrap"
+              >
+                <Package className="w-4 h-4" />
+                Comenzar Pedidos
+              </button>
             </div>
           </div>
-        </div>
-      )}
+        ) : (
+          <div className="space-y-6">
+            <p className="text-slate-600">
+              El turno ha sido cerrado exitosamente.
+            </p>
+            
+            <div className="border-t border-slate-100 pt-4 flex gap-3">
+              <button
+                onClick={handleFinishDrawer}
+                className="flex-1 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 whitespace-nowrap"
+              >
+                Finalizar
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Modal de formulario de pedidos */}
+      <Modal
+        isOpen={showOrderForm && selectedSupplier !== null}
+        onClose={() => setShowOrderForm(false)}
+        title={selectedSupplier?.supplier.name || 'Crear Orden'}
+        subtitle="Selecciona cantidades a pedir"
+        size="lg"
+      >
+        {selectedSupplier && (
+          <div className="space-y-6">
+            <div className="space-y-4 max-h-96 overflow-y-auto">
+              {selectedSupplier.products.map((product) => (
+                <div key={product.id} className="border border-slate-200 rounded-lg p-4">
+                  <div className="flex justify-between items-start mb-3 flex-wrap gap-2">
+                    <div className="min-w-0">
+                      <p className="font-medium text-slate-800 break-words">{product.name}</p>
+                      <p className="text-sm text-slate-600">Stock actual: {product.currentStock}</p>
+                      <p className="text-sm text-slate-600 break-all">Código: {product.barcode || 'N/A'}</p>
+                    </div>
+                    <p className="font-semibold text-blue-600 flex-shrink-0">${product.cost.toFixed(2)}</p>
+                  </div>
+                  <input
+                    type="number"
+                    min="0"
+                    value={orderQuantities[product.id] || 0}
+                    onChange={(e) => {
+                      const qty = parseInt(e.target.value) || 0;
+                      setOrderQuantities({
+                        ...orderQuantities,
+                        [product.id]: qty
+                      });
+                    }}
+                    placeholder="Cantidad a pedir"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div className="border-t border-slate-100 pt-4 flex gap-3 flex-wrap">
+              <button
+                onClick={() => setShowOrderForm(false)}
+                disabled={isLoading}
+                className="flex-1 py-3 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition-all duration-200 disabled:opacity-50 whitespace-nowrap"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleCreateOrders}
+                disabled={isLoading}
+                className="flex-1 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 disabled:opacity-50 flex items-center justify-center gap-2 whitespace-nowrap"
+              >
+                {isLoading ? 'Creando...' : 'Crear Orden'}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 };
