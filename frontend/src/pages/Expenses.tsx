@@ -19,6 +19,7 @@ import {
 import api from '../services/api';
 import toast from 'react-hot-toast';
 import { handleApiError } from '../utils/errorHandler';
+import { Modal } from '../components/Modal';
 
 interface Category {
   id: string;
@@ -502,338 +503,302 @@ const Expenses = () => {
       </div>
 
       {/* Modal de gasto */}
-      {showModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full my-8">
-            <div className="flex justify-between items-center p-6 border-b border-slate-100">
-              <div>
-                <h2 className="text-xl font-bold bg-gradient-to-r from-rose-600 to-pink-600 bg-clip-text text-transparent">
-                  {editingExpense ? 'Editar Gasto' : 'Nuevo Gasto'}
-                </h2>
-                <p className="text-sm text-slate-500 mt-1">
-                  {editingExpense ? 'Modifica los datos del gasto' : 'Registra un nuevo gasto'}
-                </p>
-              </div>
-              <button
-                onClick={() => {
-                  setShowModal(false);
-                  resetForm();
-                }}
-                className="p-2 rounded-lg hover:bg-slate-100 transition"
-              >
-                <X className="w-5 h-5 text-slate-500" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">Descripción *</label>
-                <input
-                  type="text"
-                  required
-                  value={formData.description}
-                  onChange={(e) => setFormData({...formData, description: e.target.value})}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
-                  placeholder="Ej: Compra de materiales"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">Categoría *</label>
-                <select
-                  required
-                  value={formData.categoryId}
-                  onChange={(e) => setFormData({...formData, categoryId: e.target.value})}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
-                >
-                  <option value="">Seleccione una categoría</option>
-                  {categories.map(cat => (
-                    <option key={cat.id} value={cat.id}>{cat.icon} {cat.name}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Monto *</label>
-                  <div className="relative">
-                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500">$</span>
-                    <input
-                      type="number"
-                      required
-                      step="0.01"
-                      value={formData.amount}
-                      onChange={(e) => setFormData({...formData, amount: e.target.value})}
-                      className="w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
-                      placeholder="0.00"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Fecha</label>
-                  <input
-                    type="date"
-                    value={formData.expenseDate}
-                    onChange={(e) => setFormData({...formData, expenseDate: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Método de pago</label>
-                  <select
-                    value={formData.paymentMethod}
-                    onChange={(e) => setFormData({...formData, paymentMethod: e.target.value as any})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
-                  >
-                    <option value="cash">Efectivo</option>
-                    <option value="card">Tarjeta</option>
-                    <option value="transfer">Transferencia</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Proveedor</label>
-                  <input
-                    type="text"
-                    value={formData.provider}
-                    onChange={(e) => setFormData({...formData, provider: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
-                    placeholder="Nombre del proveedor"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">Notas</label>
-                <textarea
-                  rows={3}
-                  value={formData.notes}
-                  onChange={(e) => setFormData({...formData, notes: e.target.value})}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
-                  placeholder="Información adicional..."
-                />
-              </div>
-
-              <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowModal(false);
-                    resetForm();
-                  }}
-                  className="px-5 py-2.5 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="px-5 py-2.5 bg-gradient-to-r from-rose-500 to-pink-600 text-white rounded-xl font-medium hover:shadow-lg transition disabled:opacity-50"
-                >
-                  {isLoading ? 'Guardando...' : (editingExpense ? 'Actualizar' : 'Registrar')}
-                </button>
-              </div>
-            </form>
+      {/* Modal de gasto */}
+      <Modal
+        isOpen={showModal}
+        onClose={() => {
+          setShowModal(false);
+          resetForm();
+        }}
+        title={editingExpense ? 'Editar Gasto' : 'Nuevo Gasto'}
+        subtitle={editingExpense ? 'Modifica los datos del gasto' : 'Registra un nuevo gasto'}
+        size="md"
+        actions={
+          <div className="flex justify-end gap-3 w-full flex-wrap">
+            <button
+              type="button"
+              onClick={() => {
+                setShowModal(false);
+                resetForm();
+              }}
+              className="px-5 py-2.5 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="expense-form"
+              disabled={isLoading}
+              className="px-5 py-2.5 bg-gradient-to-r from-rose-500 to-pink-600 text-white rounded-xl font-medium hover:shadow-lg transition disabled:opacity-50 whitespace-nowrap"
+            >
+              {isLoading ? 'Guardando...' : (editingExpense ? 'Actualizar' : 'Registrar')}
+            </button>
           </div>
-        </div>
-      )}
+        }
+      >
+        <form id="expense-form" onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">Descripción *</label>
+            <input
+              type="text"
+              required
+              value={formData.description}
+              onChange={(e) => setFormData({...formData, description: e.target.value})}
+              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
+              placeholder="Ej: Compra de materiales"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">Categoría *</label>
+            <select
+              required
+              value={formData.categoryId}
+              onChange={(e) => setFormData({...formData, categoryId: e.target.value})}
+              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
+            >
+              <option value="">Seleccione una categoría</option>
+              {categories.map(cat => (
+                <option key={cat.id} value={cat.id}>{cat.icon} {cat.name}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Monto *</label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500">$</span>
+                <input
+                  type="number"
+                  required
+                  step="0.01"
+                  value={formData.amount}
+                  onChange={(e) => setFormData({...formData, amount: e.target.value})}
+                  className="w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
+                  placeholder="0.00"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Fecha</label>
+              <input
+                type="date"
+                value={formData.expenseDate}
+                onChange={(e) => setFormData({...formData, expenseDate: e.target.value})}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Método de pago</label>
+              <select
+                value={formData.paymentMethod}
+                onChange={(e) => setFormData({...formData, paymentMethod: e.target.value as any})}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
+              >
+                <option value="cash">Efectivo</option>
+                <option value="card">Tarjeta</option>
+                <option value="transfer">Transferencia</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Proveedor</label>
+              <input
+                type="text"
+                value={formData.provider}
+                onChange={(e) => setFormData({...formData, provider: e.target.value})}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
+                placeholder="Nombre del proveedor"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">Notas</label>
+            <textarea
+              rows={3}
+              value={formData.notes}
+              onChange={(e) => setFormData({...formData, notes: e.target.value})}
+              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
+              placeholder="Información adicional..."
+            />
+          </div>
+        </form>
+      </Modal>
 
       {/* Modal de categoría */}
-      {showCategoryModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full my-8">
-            <div className="flex justify-between items-center p-6 border-b border-slate-100">
-              <div>
-                <h2 className="text-xl font-bold bg-gradient-to-r from-rose-600 to-pink-600 bg-clip-text text-transparent">
-                  {editingCategory ? 'Editar Categoría' : 'Nueva Categoría'}
-                </h2>
-                <p className="text-sm text-slate-500 mt-1">
-                  {editingCategory ? 'Modifica los datos de la categoría' : 'Agrega una nueva categoría de gasto'}
-                </p>
-              </div>
-              <button
-                onClick={() => {
-                  setShowCategoryModal(false);
-                  resetCategoryForm();
-                }}
-                className="p-2 rounded-lg hover:bg-slate-100 transition"
+      <Modal
+        isOpen={showCategoryModal}
+        onClose={() => {
+          setShowCategoryModal(false);
+          resetCategoryForm();
+        }}
+        title={editingCategory ? 'Editar Categoría' : 'Nueva Categoría'}
+        subtitle={editingCategory ? 'Modifica los datos de la categoría' : 'Agrega una nueva categoría de gasto'}
+        size="md"
+        actions={
+          <div className="flex justify-end gap-3 w-full flex-wrap">
+            <button
+              type="button"
+              onClick={() => {
+                setShowCategoryModal(false);
+                resetCategoryForm();
+              }}
+              className="px-5 py-2.5 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="category-form"
+              disabled={isLoading}
+              className="px-5 py-2.5 bg-gradient-to-r from-rose-500 to-pink-600 text-white rounded-xl font-medium hover:shadow-lg transition disabled:opacity-50 whitespace-nowrap"
+            >
+              {isLoading ? 'Guardando...' : (editingCategory ? 'Actualizar' : 'Crear')}
+            </button>
+          </div>
+        }
+      >
+        <form id="category-form" onSubmit={handleCategorySubmit} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">Nombre *</label>
+            <input
+              type="text"
+              required
+              value={categoryForm.name}
+              onChange={(e) => setCategoryForm({...categoryForm, name: e.target.value})}
+              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
+              placeholder="Ej: Alimentación, Transporte, etc."
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">Descripción</label>
+            <textarea
+              rows={2}
+              value={categoryForm.description}
+              onChange={(e) => setCategoryForm({...categoryForm, description: e.target.value})}
+              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
+              placeholder="Descripción opcional..."
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Icono</label>
+              <select
+                value={categoryForm.icon}
+                onChange={(e) => setCategoryForm({...categoryForm, icon: e.target.value})}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
               >
-                <X className="w-5 h-5 text-slate-500" />
-              </button>
+                {iconOptions.map(icon => (
+                  <option key={icon} value={icon}>{icon}</option>
+                ))}
+              </select>
             </div>
-
-            <form onSubmit={handleCategorySubmit} className="p-6 space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">Nombre *</label>
-                <input
-                  type="text"
-                  required
-                  value={categoryForm.name}
-                  onChange={(e) => setCategoryForm({...categoryForm, name: e.target.value})}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
-                  placeholder="Ej: Alimentación, Transporte, etc."
-                />
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Color</label>
+              <div className="flex gap-2 flex-wrap">
+                {colorOptions.map(color => (
+                  <button
+                    key={color}
+                    type="button"
+                    onClick={() => setCategoryForm({...categoryForm, color})}
+                    className={`w-8 h-8 rounded-full transition-all duration-200 ${
+                      categoryForm.color === color ? 'ring-2 ring-offset-2 ring-rose-500' : ''
+                    }`}
+                    style={{ backgroundColor: color }}
+                  />
+                ))}
               </div>
+            </div>
+          </div>
 
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">Descripción</label>
-                <textarea
-                  rows={2}
-                  value={categoryForm.description}
-                  onChange={(e) => setCategoryForm({...categoryForm, description: e.target.value})}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
-                  placeholder="Descripción opcional..."
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Icono</label>
-                  <select
-                    value={categoryForm.icon}
-                    onChange={(e) => setCategoryForm({...categoryForm, icon: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
-                  >
-                    {iconOptions.map(icon => (
-                      <option key={icon} value={icon}>{icon}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Color</label>
-                  <div className="flex gap-2 flex-wrap">
-                    {colorOptions.map(color => (
-                      <button
-                        key={color}
-                        type="button"
-                        onClick={() => setCategoryForm({...categoryForm, color})}
-                        className={`w-8 h-8 rounded-full transition-all duration-200 ${
-                          categoryForm.color === color ? 'ring-2 ring-offset-2 ring-rose-500' : ''
-                        }`}
-                        style={{ backgroundColor: color }}
-                      />
-                    ))}
+          {/* Lista de categorías existentes */}
+          <div className="border-t border-slate-100 pt-4">
+            <h3 className="font-semibold text-slate-800 mb-3">Categorías existentes</h3>
+            <div className="space-y-2 max-h-48 overflow-y-auto">
+              {categories.map(cat => (
+                <div key={cat.id} className="flex justify-between items-center p-3 bg-slate-50 rounded-xl">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-xl flex-shrink-0">{cat.icon}</span>
+                    <div className="min-w-0">
+                      <p className="font-medium text-slate-800 break-words">{cat.name}</p>
+                      {cat.description && <p className="text-xs text-slate-500 break-words">{cat.description}</p>}
+                    </div>
+                  </div>
+                  <div className="flex gap-2 flex-shrink-0 ml-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingCategory(cat);
+                        setCategoryForm({
+                          name: cat.name,
+                          description: cat.description || '',
+                          icon: cat.icon || '💰',
+                          color: cat.color || '#6366f1'
+                        });
+                      }}
+                      className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 transition"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteCategory(cat)}
+                      className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 transition"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
-              </div>
+              ))}
+            </div>
+          </div>
+        </form>
+      </Modal>
 
-              <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowCategoryModal(false);
-                    resetCategoryForm();
-                  }}
-                  className="px-5 py-2.5 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="px-5 py-2.5 bg-gradient-to-r from-rose-500 to-pink-600 text-white rounded-xl font-medium hover:shadow-lg transition disabled:opacity-50"
-                >
-                  {isLoading ? 'Guardando...' : (editingCategory ? 'Actualizar' : 'Crear')}
-                </button>
+      {/* Modal de reporte */}
+      <Modal
+        isOpen={showReport}
+        onClose={() => setShowReport(false)}
+        title="Reporte de Gastos"
+        subtitle="Resumen de gastos del período"
+        size="lg"
+      >
+        {reportData && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="bg-gradient-to-r from-rose-500 to-pink-600 rounded-xl p-4 text-white">
+                <p className="text-sm opacity-90">Total Gastos</p>
+                <p className="text-2xl font-bold break-words">{reportData.summary?.totalExpenses || 0}</p>
               </div>
-            </form>
+              <div className="bg-gradient-to-r from-red-500 to-yellow-500 rounded-xl p-4 text-white">
+                <p className="text-sm opacity-90">Monto Total</p>
+                <p className="text-2xl font-bold break-words">{formatCurrency(reportData.summary?.totalAmount || 0)}</p>
+              </div>
+            </div>
 
-            {/* Lista de categorías existentes */}
-            <div className="border-t border-slate-100 p-6">
-              <h3 className="font-semibold text-slate-800 mb-3">Categorías existentes</h3>
-              <div className="space-y-2 max-h-64 overflow-y-auto">
-                {categories.map(cat => (
-                  <div key={cat.id} className="flex justify-between items-center p-3 bg-slate-50 rounded-xl">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xl">{cat.icon}</span>
-                      <div>
-                        <p className="font-medium text-slate-800">{cat.name}</p>
-                        {cat.description && <p className="text-xs text-slate-500">{cat.description}</p>}
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => {
-                          setEditingCategory(cat);
-                          setCategoryForm({
-                            name: cat.name,
-                            description: cat.description || '',
-                            icon: cat.icon || '💰',
-                            color: cat.color || '#6366f1'
-                          });
-                        }}
-                        className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 transition"
-                      >
-                        <Pencil className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => handleDeleteCategory(cat)}
-                        className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 transition"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+            <div>
+              <h3 className="font-semibold text-slate-800 mb-3">Gastos por Categoría</h3>
+              <div className="space-y-2">
+                {reportData.expensesByCategory?.map((cat: any) => (
+                  <div key={cat.category} className="flex justify-between items-center p-3 bg-slate-50 rounded-xl flex-wrap gap-2">
+                    <span className="break-words">{cat.category}</span>
+                    <div className="flex gap-4 flex-shrink-0">
+                      <span className="text-sm text-slate-500">{cat.count} gastos</span>
+                      <span className="font-semibold text-rose-600 break-words">{formatCurrency(cat.amount)}</span>
                     </div>
                   </div>
                 ))}
               </div>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* Modal de reporte */}
-      {showReport && reportData && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full my-8">
-            <div className="flex justify-between items-center p-6 border-b border-slate-100">
-              <div>
-                <h2 className="text-xl font-bold bg-gradient-to-r from-rose-600 to-pink-600 bg-clip-text text-transparent">
-                  Reporte de Gastos
-                </h2>
-                <p className="text-sm text-slate-500 mt-1">
-                  Resumen de gastos del período
-                </p>
-              </div>
-              <button
-                onClick={() => setShowReport(false)}
-                className="p-2 rounded-lg hover:bg-slate-100 transition"
-              >
-                <X className="w-5 h-5 text-slate-500" />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-6">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="bg-gradient-to-r from-rose-500 to-pink-600 rounded-xl p-4 text-white">
-                  <p className="text-sm opacity-90">Total Gastos</p>
-                  <p className="text-2xl font-bold">{reportData.summary?.totalExpenses || 0}</p>
-                </div>
-                <div className="bg-gradient-to-r from-red-500 to-yellow-500 rounded-xl p-4 text-white">
-                  <p className="text-sm opacity-90">Monto Total</p>
-                  <p className="text-2xl font-bold">{formatCurrency(reportData.summary?.totalAmount || 0)}</p>
-                </div>
-              </div>
-
-              <div>
-                <h3 className="font-semibold text-slate-800 mb-3">Gastos por Categoría</h3>
-                <div className="space-y-2">
-                  {reportData.expensesByCategory?.map((cat: any) => (
-                    <div key={cat.category} className="flex justify-between items-center p-3 bg-slate-50 rounded-xl">
-                      <span>{cat.category}</span>
-                      <div className="flex gap-4">
-                        <span className="text-sm text-slate-500">{cat.count} gastos</span>
-                        <span className="font-semibold text-rose-600">{formatCurrency(cat.amount)}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 };
