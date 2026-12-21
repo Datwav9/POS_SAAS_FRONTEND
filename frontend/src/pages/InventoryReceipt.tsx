@@ -4,6 +4,7 @@ import { ArrowLeft, Search, Package, Plus, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useBarcodeScanner } from "../hooks/useBarcodeScanner";
 import api from "../services/api";
+import { Modal } from "../components/Modal";
 
 interface Product {
   id: string;
@@ -193,156 +194,148 @@ export const InventoryReceipt: React.FC = () => {
       </div>
 
       {/* Modal de ingreso */}
-      {showModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
-            <div className="sticky top-0 bg-white border-b p-6 flex justify-between items-center">
-              <h2 className="text-xl font-bold text-slate-900">Agregar Stock</h2>
-              <button
-                onClick={() => setShowModal(false)}
-                className="text-slate-400 hover:text-slate-600"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleAddStock} className="p-6 space-y-4">
-              {/* Búsqueda de producto */}
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">
-                  Buscar Producto
-                </label>
-                <div className="relative">
-                  <Search className="absolute left-3 top-3 w-5 h-5 text-slate-400" />
-                  <input
-                    ref={searchRef}
-                    type="text"
-                    value={searchQuery}
-                    onChange={handleSearch}
-                    placeholder="Por nombre, barcode o número de parte..."
-                    data-barcode-input
-                    className="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                  />
-                  {isScannerActive && (
-                    <div className="absolute right-3 top-3 w-3 h-3 bg-green-500 rounded-full animate-pulse" />
-                  )}
-
-                  {/* Lista de productos encontrados */}
-                  {products.length > 0 && (
-                    <div className="absolute top-full left-0 right-0 mt-1 bg-white border rounded-lg shadow-lg max-h-48 overflow-y-auto z-10">
-                      {products.map(product => (
-                        <button
-                          key={product.id}
-                          type="button"
-                          onClick={() => handleSelectProduct(product)}
-                          className="w-full text-left px-4 py-2 hover:bg-blue-50 border-b last:border-b-0 transition"
-                        >
-                          <div className="font-medium text-slate-900">{product.name}</div>
-                          <div className="text-sm text-slate-500">
-                            {product.barcode} {product.category && `• ${product.category.name}`}
-                          </div>
-                          <div className="text-xs text-slate-400">
-                            Stock actual: {product.stock}
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Producto seleccionado */}
-              {selectedProduct && (
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                  <div className="flex items-start gap-3">
-                    <Package className="w-5 h-5 text-blue-600 mt-1 flex-shrink-0" />
-                    <div className="flex-1">
-                      <div className="font-bold text-slate-900">{selectedProduct.name}</div>
-                      <div className="text-sm text-slate-600">
-                        Barcode: {selectedProduct.barcode}
-                      </div>
-                      <div className="text-sm text-slate-600">
-                        Stock actual: <span className="font-bold">{selectedProduct.stock}</span>
-                      </div>
-                      <div className="text-sm text-slate-600">
-                        Precio: ${Number(selectedProduct.price).toFixed(2)}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedProduct(null)}
-                      className="text-red-500 hover:text-red-700"
-                    >
-                      <Trash2 className="w-5 h-5" />
-                    </button>
-                  </div>
-                </div>
+      <Modal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        title="Agregar Stock"
+        size="md"
+        actions={
+          <div className="flex gap-3 w-full flex-wrap">
+            <button
+              type="button"
+              onClick={() => setShowModal(false)}
+              className="flex-1 px-4 py-2 border border-slate-200 rounded-lg text-slate-700 hover:bg-slate-50 transition whitespace-nowrap"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="inventory-form"
+              disabled={loading || !selectedProduct || !quantity}
+              className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-slate-300 transition whitespace-nowrap"
+            >
+              {loading ? "Guardando..." : "Confirmar"}
+            </button>
+          </div>
+        }
+      >
+        <form id="inventory-form" onSubmit={handleAddStock} className="space-y-4">
+          {/* Búsqueda de producto */}
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">
+              Buscar Producto
+            </label>
+            <div className="relative">
+              <Search className="absolute left-3 top-3 w-5 h-5 text-slate-400" />
+              <input
+                ref={searchRef}
+                type="text"
+                value={searchQuery}
+                onChange={handleSearch}
+                placeholder="Por nombre, barcode o número de parte..."
+                data-barcode-input
+                className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+              />
+              {isScannerActive && (
+                <div className="absolute right-3 top-3 w-3 h-3 bg-green-500 rounded-full animate-pulse" />
               )}
 
-              {/* Cantidad */}
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">
-                  Cantidad a Ingresar
-                </label>
-                <input
-                  id="quantity"
-                  type="number"
-                  value={quantity}
-                  onChange={e => setQuantity(e.target.value)}
-                  placeholder="0"
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                />
-              </div>
+              {/* Lista de productos encontrados */}
+              {products.length > 0 && (
+                <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg max-h-48 overflow-y-auto z-10">
+                  {products.map(product => (
+                    <button
+                      key={product.id}
+                      type="button"
+                      onClick={() => handleSelectProduct(product)}
+                      className="w-full text-left px-4 py-2 hover:bg-blue-50 border-b border-slate-100 last:border-b-0 transition"
+                    >
+                      <div className="font-medium text-slate-900 break-words">{product.name}</div>
+                      <div className="text-sm text-slate-500 break-words">
+                        {product.barcode} {product.category && `• ${product.category.name}`}
+                      </div>
+                      <div className="text-xs text-slate-400">
+                        Stock actual: {product.stock}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
 
-              {/* Referencia */}
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">
-                  Referencia (Opcional)
-                </label>
-                <input
-                  type="text"
-                  value={reference}
-                  onChange={e => setReference(e.target.value)}
-                  placeholder="Número de compra, factura, etc."
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                />
-              </div>
-
-              {/* Notas */}
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">
-                  Notas (Opcional)
-                </label>
-                <textarea
-                  value={notes}
-                  onChange={e => setNotes(e.target.value)}
-                  placeholder="Observaciones adicionales..."
-                  rows={3}
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none resize-none"
-                />
-              </div>
-
-              {/* Botones */}
-              <div className="flex gap-3 pt-4">
+          {/* Producto seleccionado */}
+          {selectedProduct && (
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <div className="flex items-start gap-3 flex-wrap">
+                <Package className="w-5 h-5 text-blue-600 mt-1 flex-shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <div className="font-bold text-slate-900 break-words">{selectedProduct.name}</div>
+                  <div className="text-sm text-slate-600 break-words">
+                    Barcode: {selectedProduct.barcode}
+                  </div>
+                  <div className="text-sm text-slate-600">
+                    Stock actual: <span className="font-bold">{selectedProduct.stock}</span>
+                  </div>
+                  <div className="text-sm text-slate-600 break-words">
+                    Precio: ${Number(selectedProduct.price).toFixed(2)}
+                  </div>
+                </div>
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
-                  className="flex-1 px-4 py-2 border rounded-lg text-slate-700 hover:bg-slate-50 transition"
+                  onClick={() => setSelectedProduct(null)}
+                  className="text-red-500 hover:text-red-700 flex-shrink-0"
                 >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading || !selectedProduct || !quantity}
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-slate-300 transition"
-                >
-                  {loading ? "Guardando..." : "Confirmar"}
+                  <Trash2 className="w-5 h-5" />
                 </button>
               </div>
-            </form>
+            </div>
+          )}
+
+          {/* Cantidad */}
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">
+              Cantidad a Ingresar
+            </label>
+            <input
+              id="quantity"
+              type="number"
+              value={quantity}
+              onChange={e => setQuantity(e.target.value)}
+              placeholder="0"
+              className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+            />
           </div>
-        </div>
-      )}
+
+          {/* Referencia */}
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">
+              Referencia (Opcional)
+            </label>
+            <input
+              type="text"
+              value={reference}
+              onChange={e => setReference(e.target.value)}
+              placeholder="Número de compra, factura, etc."
+              className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+            />
+          </div>
+
+          {/* Notas */}
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">
+              Notas (Opcional)
+            </label>
+            <textarea
+              value={notes}
+              onChange={e => setNotes(e.target.value)}
+              placeholder="Observaciones adicionales..."
+              rows={3}
+              className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none resize-none"
+            />
+          </div>
+        </form>
+      </Modal>
 
       {/* Historial de movimientos */}
       <div className="bg-white rounded-xl shadow-sm">
