@@ -401,8 +401,24 @@ const exportToPDF = async (req, res) => {
         if (type === 'sales') {
             // Obtener datos de ventas
             let query = saleRepo.createQueryBuilder("sale")
-                .leftJoinAndSelect("sale.user", "user")
-                .leftJoinAndSelect("sale.customer", "customer")
+                .select([
+                "sale.id",
+                "sale.ticketNumber",
+                "sale.total",
+                "sale.subtotal",
+                "sale.tax",
+                "sale.paymentMethod",
+                "sale.status",
+                "sale.createdAt",
+                "sale.userId",
+                "sale.customerId",
+                "user.id",
+                "user.fullName",
+                "customer.id",
+                "customer.name"
+            ])
+                .leftJoin("sale.user", "user")
+                .leftJoin("sale.customer", "customer")
                 .where("sale.status = :status", { status: "completed" });
             if (startDate && typeof startDate === 'string') {
                 query = query.andWhere("sale.createdAt >= :startDate", { startDate });
@@ -441,26 +457,30 @@ const exportToPDF = async (req, res) => {
             await pdfService_1.PDFService.generateSalesReport(data, res);
         }
         else if (type === 'products') {
-            // Obtener top productos
-            const saleItems = await saleItemRepo.find({
-                relations: ["sale"],
-                where: {
-                    sale: {
-                        status: "completed"
-                    }
-                }
-            });
-            let filteredItems = saleItems;
+            // Obtener top productos usando query builder
+            let query = saleItemRepo.createQueryBuilder("item")
+                .select([
+                "item.id",
+                "item.productId",
+                "item.productName",
+                "item.quantity",
+                "item.unitPrice",
+                "item.total",
+                "sale.id",
+                "sale.createdAt",
+                "sale.status"
+            ])
+                .leftJoin("item.sale", "sale")
+                .where("sale.status = :status", { status: "completed" });
             if (startDate && typeof startDate === 'string') {
-                const start = new Date(startDate);
-                filteredItems = filteredItems.filter(item => item.sale && new Date(item.sale.createdAt) >= start);
+                query = query.andWhere("sale.createdAt >= :startDate", { startDate });
             }
             if (endDate && typeof endDate === 'string') {
-                const end = new Date(endDate);
-                filteredItems = filteredItems.filter(item => item.sale && new Date(item.sale.createdAt) <= end);
+                query = query.andWhere("sale.createdAt <= :endDate", { endDate });
             }
+            const saleItems = await query.getMany();
             const productMap = {};
-            for (const item of filteredItems) {
+            for (const item of saleItems) {
                 if (!productMap[item.productId]) {
                     productMap[item.productId] = {
                         productId: item.productId,
@@ -489,7 +509,19 @@ const exportToPDF = async (req, res) => {
         else if (type === 'customers') {
             // Obtener top clientes
             let query = saleRepo.createQueryBuilder("sale")
-                .leftJoinAndSelect("sale.customer", "customer")
+                .select([
+                "sale.id",
+                "sale.total",
+                "sale.customerId",
+                "sale.createdAt",
+                "sale.status",
+                "customer.id",
+                "customer.name",
+                "customer.lastName",
+                "customer.email",
+                "customer.phone"
+            ])
+                .leftJoin("sale.customer", "customer")
                 .where("sale.status = :status", { status: "completed" })
                 .andWhere("sale.customerId IS NOT NULL");
             if (startDate && typeof startDate === 'string') {
@@ -529,31 +561,36 @@ const exportToPDF = async (req, res) => {
             await pdfService_1.PDFService.generateTopCustomersReport(data, res);
         }
         else if (type === 'profit') {
-            // Obtener utilidades
-            const saleItems = await saleItemRepo.find({
-                relations: ["sale", "product"],
-                where: {
-                    sale: {
-                        status: "completed"
-                    }
-                }
-            });
-            let filteredItems = saleItems;
+            // Obtener utilidades usando query builder
+            let query = saleItemRepo.createQueryBuilder("item")
+                .select([
+                "item.id",
+                "item.productId",
+                "item.quantity",
+                "item.unitPrice",
+                "item.total",
+                "sale.id",
+                "sale.createdAt",
+                "sale.status",
+                "product.id",
+                "product.cost"
+            ])
+                .leftJoin("item.sale", "sale")
+                .leftJoin("item.product", "product")
+                .where("sale.status = :status", { status: "completed" });
             if (startDate && typeof startDate === 'string') {
-                const start = new Date(startDate);
-                filteredItems = filteredItems.filter(item => item.sale && new Date(item.sale.createdAt) >= start);
+                query = query.andWhere("sale.createdAt >= :startDate", { startDate });
             }
             if (endDate && typeof endDate === 'string') {
-                const end = new Date(endDate);
-                filteredItems = filteredItems.filter(item => item.sale && new Date(item.sale.createdAt) <= end);
+                query = query.andWhere("sale.createdAt <= :endDate", { endDate });
             }
+            const saleItems = await query.getMany();
             let totalRevenue = 0;
             let totalCost = 0;
-            for (const item of filteredItems) {
+            for (const item of saleItems) {
                 totalRevenue += Number(item.total);
-                const product = await productRepo.findOne({ where: { id: item.productId } });
-                if (product) {
-                    totalCost += (product.cost || 0) * item.quantity;
+                if (item.product) {
+                    totalCost += (item.product.cost || 0) * item.quantity;
                 }
             }
             const totalProfit = totalRevenue - totalCost;
