@@ -671,16 +671,42 @@ const Purchases = () => {
       </html>
     `;
 
-    const printWindow = window.open('', '_blank', 'width=900,height=600');
-    if (printWindow) {
-      printWindow.document.write(printHtml);
-      printWindow.document.close();
+    // Crear un iframe oculto para la impresión (funciona mejor en Tauri que window.open)
+    const iframe = document.createElement('iframe');
+    iframe.style.display = 'none';
+    iframe.style.position = 'absolute';
+    document.body.appendChild(iframe);
+
+    try {
+      const doc = iframe.contentDocument || iframe.contentWindow?.document;
+      if (!doc) {
+        throw new Error('No se pudo acceder al documento del iframe');
+      }
+
+      doc.open();
+      doc.write(printHtml);
+      doc.close();
+
       setTimeout(() => {
-        printWindow.focus();
-        printWindow.print();
-      }, 250);
-    } else {
-      toast.error('No se pudo abrir la ventana de impresión');
+        try {
+          iframe.contentWindow?.focus();
+          iframe.contentWindow?.print();
+          toast.success('Orden de compra enviada a impresora');
+          
+          // Limpiar el iframe después de un tiempo
+          setTimeout(() => {
+            document.body.removeChild(iframe);
+          }, 1000);
+        } catch (err) {
+          console.error('Error al imprimir:', err);
+          toast.error('Error al enviar a impresora');
+          document.body.removeChild(iframe);
+        }
+      }, 500);
+    } catch (err) {
+      console.error('Error al crear documento de impresión:', err);
+      toast.error('Error al preparar el documento para impresión');
+      document.body.removeChild(iframe);
     }
   };
 
